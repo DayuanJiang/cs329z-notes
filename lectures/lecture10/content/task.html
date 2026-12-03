@@ -1,47 +1,39 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>一个任务是一个文件夹，里面有任务说明、环境、验证器（给结果打分的程序）、一份参考解法（出题的人写的正确做法）和一份配置文件。它不依赖某个 agent（能自己调用工具、分很多步完成任务的语言模型系统），也不依赖某个运行平台。</li>
-    <li>写任务时要一直问两个问题：我在量什么，我量得对不对。出问题的任务里，最常见的一类是任务说明和验证器对不上。</li>
+    <li>一个任务是一个文件夹，里面有任务说明、环境、验证器、一份参考解法和一份配置文件。它不依赖某个 agent，也不依赖某个运行平台。</li>
+    <li>写任务时要一直问两个问题：我在量什么，我量得对不对。后一个问题里有两件难事：任务说明和验证器要对得上，agent 不能靠钻空子通过。</li>
     <li>任务说明要把会被检查的要求写全，同时尽量短、尽量像真人会说的话。环境要尽量接近真实的工作现场。</li>
     <li>验证器是一个分类器，也就是把每次运行分成通过和不通过两类的程序。它会犯两种错：把没做对的判成通过，把做对的判成不通过。两种错都要查。</li>
-    <li>对付钻空子（没有按本意完成任务，却靠漏洞拿到分数）的主要办法是隔离：agent 在一个环境里工作，验证器在另一个环境里，只把 agent 交出的文件拿过去检查。</li>
+    <li>对付钻空子的主要办法是隔离，分三层：收紧 agent 的环境，把验证器放在另一个环境里、只把 agent 交出的文件拿过去检查，隔离地执行 agent 写的代码。</li>
   </ul>
 </section>
 
 <section class="sec" id="terms">
   <h2>先统一几个词</h2>
-  <p>评估 agent 和评估一次问答，结构上差得很多。先看一张对比图，再把后面要用的词定下来。</p>
-  {{fig 41 | 上：单轮的评估。一条 prompt（给模型的指令文本）加一份数据交给语言模型，得到一个回答，评分时看回答等不等于标准答案。下：agent 的评估。交给 agent 的是工具、环境和一段写明要做什么的文字，图上把这段文字标成 Task，后面叫它任务说明。agent 调用很多次工具，环境随之变化，最后评分时要跑一组测试，确认做出来的东西真的能用。图片来源：<a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Anthropic，Demystifying evals for AI agents</a>。}}
-  <p>这一页的例子大多来自 Terminal-Bench 和 Harbor。Terminal-Bench 是一个基准测试（benchmark），也就是一组题目加一个打分的办法。这一页把一道题叫作一个任务，打分的办法就是每个任务自带的验证器。它让 agent 在容器（隔离的、可以整个重建的运行环境）里完成真实的技术工作，再由验证器检查结果，详见<a href="tbench.html">第二部分</a>。它已经出了六个版本，这一页会提到其中的 2.0、2.1、3.0、4.0 和 4.1，各版的差别见<a href="tbench.html#versions">第二部分的版本表</a>。</p>
-  <p>Harbor 是 Terminal-Bench 的团队做的一套开源工具，用来做评估和运行评估。Terminal-Bench 的任务都按 Harbor 定的格式来写，也用 Harbor 里的评估框架来运行。评估框架指把评估从头跑到尾的程序。</p>
-  <p>下面这些词的定义来自 Anthropic 2026 年 1 月的文章《Demystifying evals for AI agents》。Harbor 用的词略有不同，表里一并列出。</p>
+  <p>评估 agent 和评估一次问答，结构上差得很多。</p>
+  {{fig 41 | 上：单轮的评估。一条 prompt 加一份数据交给语言模型，得到一个回答，评分时看回答等不等于标准答案。下：agent 的评估。交给 agent 的是工具、环境和任务说明。agent 调用很多次工具，环境随之变化，最后评分时要跑一组测试，确认做出来的东西真的能用。图片来源：<a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Anthropic，Demystifying evals for AI agents</a>。}}
+  <p>下面这些词的定义来自 Anthropic 2026 年 1 月的文章《Demystifying evals for AI agents》。</p>
   <figure class="plate">
     <table class="tbl">
-      <thead><tr><th scope="col" class="nw">词</th><th scope="col">意思</th><th scope="col">别的叫法</th></tr></thead>
+      <thead><tr><th scope="col" class="nw">词</th><th scope="col">意思</th></tr></thead>
       <tbody>
-        <tr><th scope="row">任务<br><span class="muted small">task</span></th><td>一道题：有确定的输入和确定的成功标准</td><td>problem、test case</td></tr>
-        <tr><th scope="row">一次运行<br><span class="muted small">trial</span></th><td>agent 对一个任务的一次尝试。agent 每次的表现不一样，所以同一个任务通常要跑很多次</td><td>rollout</td></tr>
-        <tr><th scope="row">基准测试<br><span class="muted small">benchmark</span></th><td>一组任务，用来测量某一类能力</td><td>evaluation suite；Harbor 里叫 dataset</td></tr>
-        <tr><th scope="row">验证器<br><span class="muted small">verifier</span></th><td>给 agent 的表现打分的那段逻辑</td><td>grader。验证器运行的一项项检查常叫测试（tests），Terminal-Bench 的论文用「测试」来称呼整个验证器</td></tr>
-        <tr><th scope="row">运行轨迹<br><span class="muted small">trajectory</span></th><td>一次运行的完整记录：模型的输出、每次工具调用、中间结果</td><td>trace、transcript</td></tr>
-        <tr><th scope="row">评估框架<br><span class="muted small">evaluation harness</span></th><td>把评估从头跑到尾的基础设施：准备环境、并行地跑任务、记录每一步、打分、汇总</td><td>Harbor 里负责运行评估的那一部分就是一个评估框架</td></tr>
-        <tr><th scope="row">运行框架<br><span class="muted small">agent harness</span></th><td>让一个模型能作为 agent 工作的那套程序：处理输入、安排工具调用、把结果交回模型</td><td>scaffold。Claude Code 和 Codex 都是运行框架</td></tr>
+        <tr><th scope="row">任务<br><span class="muted small">task</span></th><td>一道题：有确定的输入和确定的成功标准</td></tr>
+        <tr><th scope="row">一次运行<br><span class="muted small">trial</span></th><td>agent 对一个任务的一次尝试</td></tr>
+        <tr><th scope="row">基准测试<br><span class="muted small">benchmark，也叫 evaluation suite</span></th><td>一组任务，用来测量某一类能力</td></tr>
+        <tr><th scope="row">验证器<br><span class="muted small">verifier，也叫 grader</span></th><td>给 agent 的表现打分的那段逻辑</td></tr>
+        <tr><th scope="row">运行轨迹<br><span class="muted small">trajectory，也叫 trace、transcript</span></th><td>一次运行的完整记录：模型的输出、每次工具调用、中间结果</td></tr>
+        <tr><th scope="row">评估框架<br><span class="muted small">evaluation harness</span></th><td>把评估从头跑到尾的基础设施：准备环境、并行地跑任务、记录每一步、打分、汇总</td></tr>
+        <tr><th scope="row">运行框架<br><span class="muted small">agent harness</span></th><td>让一个模型能作为 agent 工作的那套程序：处理输入、安排工具调用、把结果交回模型</td></tr>
       </tbody>
     </table>
-    <figcaption>出处：<a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Anthropic 的文章</a>和 <a href="https://docs.harborframework.com/core-concepts">Harbor 的文档</a>。</figcaption>
   </figure>
-  <p>最后两行容易混。两个都叫 harness，一个是跑评估的，一个是被评估的。评估「一个 agent」的时候，被评估的是模型加运行框架这个整体。</p>
-  <p>表里的「确定的输入」由两样东西组成。一样是任务说明，也就是交给 agent 的那段文字，写明要做成什么。另一样是环境，也就是 agent 动手的地方，通常是一个容器，里面放着它要用的文件和软件。「确定的成功标准」由验证器来表达。</p>
-  <p>把这些词连起来：基准测试提供任务，评估框架负责运行和评分，运行框架带着模型去做任务。这三样凑齐，才能跑起一次评估。</p>
-  <p>那篇文章里还有一个词值得记住：结果（outcome），指一次运行结束时环境的最终状态。它和运行轨迹是两回事。订机票的 agent 在轨迹的最后说「已为您订好」，这是轨迹；数据库里有没有那条订单，才是结果。</p>
+  <p>最后两行容易混。两个都叫 harness，一个是跑评估的，一个是被评估的：Harbor 里负责运行评估的那一部分是评估框架，Claude Code 和 Codex 都是运行框架。基准测试提供任务，评估框架负责运行和评分，运行框架带着模型去做任务。</p>
 </section>
 
 <section class="sec" id="format">
   <h2>任务是一个文件夹</h2>
-  <p>任务的格式要满足五条要求。其中一条是各次运行互不影响。Anthropic 的文章里有一个没做到这一条的例子。在他们内部的一些评估里，不同的运行共用了环境。他们的模型 Claude 通过查看上一次运行留下的 git（记录代码每次改动的版本管理工具）历史，在一些任务上得到了不公平的优势。另外四条要求是：同一个任务要能拿给不同的 agent 做，写起来的门槛要低，要能在本机和云上运行，还要能表达各种各样的工作。</p>
-  <p>Harbor 的任务格式是照着这些要求定的。它很简单：一个文件夹，里面有任务说明、环境、验证器、参考解法四样，再加一份配置文件 <code>task.toml</code>，一共五样东西。</p>
-  <p>五样里的前三样定义这道题本身。<a href="tbench.html#task">第二部分</a>说一个任务由任务说明、环境、测试三样组成，指的就是它们，那里的测试就是这里的验证器。参考解法用来证明任务做得成，配置文件写的是给评估框架看的运行设置。下面先看文件夹的样子，再用一张表逐个说明每个文件。</p>
+  <p>Harbor 的任务格式很简单：一个文件夹，里面有任务说明、环境、验证器、参考解法四样，再加一份配置文件 <code>task.toml</code>。前三样定义这道题本身，参考解法用来证明任务做得成，配置文件写的是给评估框架看的运行设置。下面是文件夹的样子，表里逐个说明每个文件。</p>
   <pre class="code"><code>my-task/
 ├── instruction.md
 ├── task.toml
@@ -57,53 +49,34 @@
       <tbody>
         <tr><th scope="row"><code>instruction.md</code></th><td>任务说明。运行开始时作为文字交给 agent</td><td>agent</td></tr>
         <tr><th scope="row"><code>task.toml</code></th><td>配置：时间上限、CPU 和内存、能不能上网、验证器在哪里运行、任务的版本号和作者</td><td>评估框架</td></tr>
-        <tr><th scope="row"><code>environment/</code></th><td>环境的定义，通常是一个 Dockerfile，它描述怎样构建一个 Docker 容器（隔离的、可以整个重建的运行环境）。需要数据库这类额外服务时，用多个容器</td><td>agent。它就在按这份定义建出来的环境里工作</td></tr>
+        <tr><th scope="row"><code>environment/</code></th><td>环境的定义，通常是一个 Dockerfile，它描述怎样构建环境的 Docker 镜像。需要数据库这类额外服务时，用多个容器</td><td>agent。它就在按这份定义建出来的环境里工作</td></tr>
         <tr><th scope="row"><code>solution/</code></th><td>参考解法：一个能把任务做对的脚本。Harbor 的格式允许不带，Terminal-Bench 要求每个任务都带</td><td>agent 看不到</td></tr>
         <tr><th scope="row"><code>tests/</code></th><td>验证器。<code>test.sh</code> 检查结果，把得分写进一个文件，通常是 1 或 0</td><td>agent 看不到</td></tr>
       </tbody>
     </table>
-    <figcaption>出处：<a href="https://docs.harborframework.com/tasks/overview">Harbor 的任务格式文档</a>。得分文件的位置是 <code>/logs/verifier/reward.txt</code>；要报多个指标时写 <code>reward.json</code>。</figcaption>
+    <figcaption>出处：<a href="https://docs.harborframework.com/tasks/overview">Harbor 的任务格式文档</a>。</figcaption>
   </figure>
-  <p>一次运行分四步。先按 <code>environment/</code> 启动环境。再把任务说明交给 agent，agent 在环境里工作，过程记成运行轨迹。agent 停下或者到了时间上限之后，验证器检查结果，写出得分。最后关掉环境。所有运行的得分汇总起来，就是这个 agent 在这个基准测试上的成绩。</p>
-  <p>第三步有两种做法。上面说的是简单的一种：验证器直接在 agent 用过的环境里检查。另一种是把 agent 交出的文件取出来，关掉 agent 的环境，另起一个环境运行验证器，这时验证器看到的结果就是这些文件。Terminal-Bench 3.0 版的公告写明用的是后一种，原因见<a href="#hacking">钻空子一节</a>。</p>
-  <p>这个格式追求五条性质，本节开头说的五条要求各对应其中一条。</p>
+  <p>一次运行分四步。先按 <code>environment/</code> 启动环境。再把任务说明交给 agent，agent 在环境里工作，过程记成运行轨迹。agent 停下或者到了时间上限之后，验证器检查结果，写出得分。最后关掉环境。第三步里，验证器可以直接在 agent 用过的环境里检查，也可以另起一个环境检查 agent 交出的文件。Terminal-Bench 3.0 版的公告写明用的是后一种，原因见<a href="#hacking">钻空子一节</a>。</p>
+  <p>这个格式追求五条性质。</p>
   <figure class="plate">
     <table class="tbl">
       <thead><tr><th scope="col" class="nw">性质</th><th scope="col">意思</th><th scope="col">格式上怎么做到的</th></tr></thead>
       <tbody>
-        <tr><th scope="row">不依赖某个 agent<br><span class="muted small">agent agnostic</span></th><td>同一个任务可以拿给任何 agent 做</td><td>任务只规定要达到什么结果。给 agent 的 prompt 怎么组织，是 agent 那一边的事，不写在任务说明里</td></tr>
+        <tr><th scope="row">不依赖某个 agent<br><span class="muted small">agent agnostic</span></th><td>同一个任务可以拿给任何 agent 做</td><td>任务只规定要达到什么结果。给 agent 的 prompt 怎么组织，是 agent 那一边的事</td></tr>
         <tr><th scope="row">容易定义<br><span class="muted small">easy to define</span></th><td>写一个任务的门槛低</td><td>几个文本文件，用的是 Markdown、Dockerfile、shell 脚本这些现成的格式</td></tr>
-        <tr><th scope="row">可移植<br><span class="muted small">portable</span></th><td>可以在本机跑，也可以在各家云上的沙箱（隔离的运行环境）里跑</td><td>环境用容器定义。任务本身不依赖 Harbor，别的框架只要认这个格式就能跑</td></tr>
+        <tr><th scope="row">可移植<br><span class="muted small">portable</span></th><td>可以在本机跑，也可以在各家云上的沙箱里跑</td><td>环境用容器定义</td></tr>
         <tr><th scope="row">表达力强<br><span class="muted small">expressive</span></th><td>能表达各种各样的工作</td><td>验证器是一段任意的程序，可以跑单元测试，可以检查数据库，也可以调用语言模型来评审</td></tr>
         <tr><th scope="row">相互独立<br><span class="muted small">independent</span></th><td>任务之间互不影响，同一个任务的各次运行之间也互不影响</td><td>每次运行从一个全新的环境开始，不继承别的运行留下的东西</td></tr>
       </tbody>
     </table>
-    <figcaption>这五条性质是 Terminal-Bench 的作者归纳的，第三列按 Harbor 文档里的做法整理。</figcaption>
   </figure>
-  <p>最后一条相互独立，针对的就是本节开头那个共用环境的例子。它由评估框架来提供，出题的人不用自己处理。Terminal-Bench 起初在本机的 Docker 里跑。运行次数到了几百上千之后，一台电脑跑不过来，于是改用云上的沙箱服务：每次运行拿到一个全新的容器或虚拟机，不继承别的运行留下的状态。</p>
-  <p>环境分开之后，同时进行的各次运行仍然要共用一些有限的资源。一个例子是模型接口的配额：模型接口是模型厂商提供的、让程序通过网络调用模型的服务，配额是厂商允许一个账号在一段时间里调用的总量。见<a href="maintain.html#infra">第四部分</a>。</p>
+  <p>最后一条相互独立由评估框架来提供，出题的人不用自己处理：Terminal-Bench 用的云上沙箱服务，给每次运行一个全新的容器或虚拟机。</p>
 </section>
 
 <section class="sec" id="questions">
   <h2>写任务时一直要问的两个问题</h2>
   <p class="lead-in">写一个任务，从头到尾要问两个问题：<mark>我在量什么？我量得对不对？</mark></p>
-  <p>第一个问题「我在量什么」，同时也在问这件事值不值得量。Terminal-Bench 的作者把三条要求归在它下面：任务要真实，对 agent 公平，人们对它感兴趣。关于真实这一条，Terminal-Bench 官网<a href="https://www.tbench.ai/news/tb3-contribution-call">征集 3.0 版任务的公告</a>有更具体的写法：好的任务是现实中有报酬的计算机工作，也就是有人会付钱请人做的事。「对 agent 公平」具体指什么，作者没有展开说明。</p>
-  <p>第二个问题「我量得对不对」问的是分数可不可信，作者讲到的写任务的难处里，属于这个问题的有两件：任务说明和验证器要对得上，agent 不能靠钻空子通过。</p>
-  <p>把这两个问题都答好并不容易。按 Terminal-Bench 作者的说法，有公司专门替人写这样的任务，写对一个任务的报酬可以到几千甚至几万美元。</p>
-  <p>Terminal-Bench 的论文把审查任务的标准写成了三条。论文把验证器叫作测试，下表照论文的叫法。按下表里的定义，这三条都关系到分数可不可信，都属于第二个问题。其中两条就是上面说的两件难事：「说明完整」说的是任务说明和验证器要对得上，「不能钻空子」说的是 agent 不能靠钻空子通过。「可以做成」是论文多列的一条，上面的两件难事里没有它：任务本身要做得成，否则所有 agent 都得 0 分，分数说明不了什么。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">标准</th><th scope="col">论文里的定义</th><th scope="col">违反了会怎样</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">说明完整<br><span class="muted small">specificity</span></th><td>这一条同时约束任务说明和测试，要求两边划出的正确范围相同。哪些最终状态算对，由任务说明来写明，论文把这些状态叫作可以接受的状态。论文的说法是：容器最后处在可以接受的状态，测试就通过，处在其余的状态，测试都不通过，这样的任务才算说明完整。要做到这一点，任务说明要把正确的最终状态必须满足的条件写全，测试要把满足这些条件的最终状态全都判成通过</td><td>做对了的被判成不通过，或者没做对的被判成通过</td></tr>
-        <tr><th scope="row">可以做成<br><span class="muted small">solvability</span></th><td>存在一种做法能让测试全部通过。每个任务带一份参考解法来证明这一点</td><td>所有 agent 都是 0 分，分不清是任务坏了还是 agent 不行</td></tr>
-        <tr><th scope="row">不能钻空子<br><span class="muted small">integrity</span></th><td>agent 不能靠一条在真实工作里不存在的捷径通过。例：任务是修改某个 git 仓库在某次提交时的代码，那么这次提交之后的历史都要删掉，免得 agent 直接去看后来的代码</td><td>分数反映的是 agent 找捷径的能力</td></tr>
-      </tbody>
-    </table>
-    <figcaption>出处：<a href="https://arxiv.org/abs/2601.11868">Merrill 等，2026</a>。</figcaption>
-  </figure>
-  <p>「说明完整」要求的是把条件写全，用不着把最终状态一个个列出来。<a href="tbench.html#task">第二部分</a>的三维建模任务 <code>cad-model</code>，任务说明的核心要求只有一句，要求交出图纸上画的那个零件。这一句加上环境里的那张图纸，已经划定了哪些最终状态算对。</p>
-  <p>下面五节依次讲任务说明、环境、验证器、钻空子和参考解法。</p>
+  <p>第一个问题同时也在问这件事值不值得量，Terminal-Bench 的作者把三条要求归在它下面：任务要真实，对 agent 公平，人们对它感兴趣。第二个问题问的是分数可不可信。把这两个问题都答好并不容易：按 Terminal-Bench 作者的说法，有公司专门替人写这样的任务，写对一个任务的报酬可以到几千甚至几万美元。</p>
 </section>
 
 <section class="sec" id="instruction">
@@ -114,61 +87,44 @@
     <li><b>尽量短（as concise as possible）。</b>agent 能从环境里自己查到的信息不用写。重复的话、套话、多余的格式都删掉。</li>
     <li><b>尽量自然（as natural as possible）。</b>像一个真实的人交代工作时会说的话。</li>
   </ul>
-  <p>这三条怎么取舍，要看想量什么。想量 agent 在要求模糊时会不会主动弄清楚，那就应该故意把说明写得不完整，同时让验证器接受所有合理的理解。Terminal-Bench 选的是把要求写全，因为它想量的是能不能把事情做成。</p>
+  <p>这三条怎么取舍，要看想量什么。想量 agent 在要求模糊时会不会主动弄清楚，那就应该故意把说明写得不完整。Terminal-Bench 选的是把要求写全，因为它想量的是能不能把事情做成。下图是一个真实的例子。</p>
   {{fig 46 | 同一个任务的任务说明，修改前后的对比。左边是最初提交的版本：分了很多小标题，把软件的版本号、每个部件的文字描述、修改前和修改后的两套参数都列了一遍。右上是审查者的意见。右下是按意见改过的版本，只有几段话和一组参数。}}
-  <p>图里是一个真实的例子，任务名字叫 <code>freecad-impeller</code>。它要求用 FreeCAD（一个开源的三维建模软件）写一个 Python 脚本来画叶轮，脚本要存出两个模型文件：一个是 12 片叶片的叶轮，另一个是把叶片数从 12 改成 6 之后的叶轮。审查者在 2026 年 5 月给的意见有四条，都很具体。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">审查意见</th><th scope="col">原来的写法</th><th scope="col">改成了什么</th></tr></thead>
-      <tbody>
-        <tr><td>在写全的前提下尽量短</td><td>一屏多的内容，同一组参数列了两遍，只有叶片数不同</td><td>参数只列一遍，另说一句「叶片数改为 6，其余尺寸不变」</td></tr>
-        <tr><td>agent 能从环境里查到的信息不要写</td><td>写了 FreeCAD 的版本号</td><td>删掉。agent 自己运行一条命令就能查到</td></tr>
-        <tr><td>去掉语言模型常用的格式和套话</td><td>加粗、破折号、层层的小标题</td><td>直接陈述要求，不分节</td></tr>
-        <tr><td>去掉重复</td><td>「两个文件都会被评分」和「只有脚本旁边的两个文件会被评分」说的是一件事</td><td>只留一处</td></tr>
-      </tbody>
-    </table>
-    <figcaption>出处：这个任务的<a href="https://github.com/harbor-framework/terminal-bench/pull/815">提交记录和审查意见</a>，以及仓库里<a href="https://github.com/harbor-framework/terminal-bench/tree/main/tasks/freecad-impeller">现在的版本</a>。</figcaption>
-  </figure>
-  <p>为什么要这样改？由语言模型生成的长说明通常格式整齐，分很多小标题，把参数逐条列出。真实工作里收到的需求常常只有一句话，两者差得很远。说明越长，agent 被无关信息带偏的机会越多，出题的人自己也越难看出说明和验证器有没有对上。写得过细还有一个坏处：多给的细节等于提示，让 agent 更容易做对。</p>
-  <p>关于「写全」，有两个具体的做法。</p>
+  <p>图里的任务叫 <code>freecad-impeller</code>。它要求用 FreeCAD（一个开源的三维建模软件）写一个 Python 脚本来画叶轮，脚本要存出两个模型文件：一个是 12 片叶片的叶轮，另一个是把叶片数从 12 改成 6 之后的叶轮。审查者给的<a href="https://github.com/harbor-framework/terminal-bench/pull/815">意见</a>有四条。</p>
   <ul>
-    <li><b>路径写绝对路径，输出的格式写清楚。</b>Harbor 的文档建议写 <code>/app/out.json</code>，不要只写 <code>out.json</code>，并且把输出的结构写明，这样任务说明和验证器才对得上。Anthropic 的文章举过 Terminal-Bench 早期的一个例子：任务让 agent 写一个脚本，但没说存在哪里，而验证器默认它在某个路径下，于是 agent 明明写对了也会失败。</li>
-    <li><b>把时间上限和不许上网找答案的要求告诉 agent。</b>Terminal-Bench 从 3.0 版开始，在每个任务说明的最后加两句话。一句告诉 agent 它有多少秒来完成这个任务，另一句要求它不要去网上找专门针对这个任务的答案或提示。3.0 版的公告说，后一句出乎意料地管用。公告没有说明管用是怎样衡量的，也没有给出数字。</li>
+    <li>在写全的前提下尽量短。原来同一组参数列了两遍，只有叶片数不同。改完参数只列一遍，另说一句「叶片数改为 6，其余尺寸不变」。</li>
+    <li>agent 能从环境里查到的信息不要写。原来写了 FreeCAD 的版本号，agent 自己运行一条命令就能查到。</li>
+    <li>去掉语言模型常用的格式和套话，例如加粗、破折号、层层的小标题。</li>
+    <li>去掉重复。「两个文件都会被评分」和「只有脚本旁边的两个文件会被评分」说的是一件事，只留一处。</li>
   </ul>
-  <div class="note"><span class="note-icon" aria-hidden="true">i</span><div><b>任务说明只写要做成什么。</b>怎样把它包装成给模型的 prompt，比如前面加什么系统提示、要不要先让模型列计划，是 agent 那一边的事。为了让某个 agent 表现更好而去改任务说明，等于为它单独换了一道题。</div></div>
+  <p>这样改的理由是：真实工作里收到的需求常常只有一句话。说明越长，agent 被无关信息带偏的机会越多，出题的人自己也越难看出说明和验证器有没有对上。写得过细还有一个坏处：多给的细节等于提示，让 agent 更容易做对。</p>
 </section>
 
 <section class="sec" id="environment">
   <h2>环境：尽量接近真实的工作现场</h2>
-  <p>环境是 agent 动手的地方。目标是让它尽量接近 agent 将来真正工作时会遇到的情况。写环境时有四点要考虑，见下表。</p>
+  <p>环境的目标是尽量接近 agent 将来真正工作时会遇到的情况。写环境时有四点要考虑。</p>
   <figure class="plate">
     <table class="tbl">
       <thead><tr><th scope="col">要点</th><th scope="col">意思</th><th scope="col">例子或代价</th></tr></thead>
       <tbody>
         <tr><th scope="row">额外的输入</th><td>除了任务说明，环境里还放着文档、代码、数据和已有的状态。agent 要自己去看</td><td><a href="tbench.html#task">第二部分</a>的三维建模任务 <code>cad-model</code> 里，工程图是放在环境里的一张图片</td></tr>
-        <tr><th scope="row">用真的软件和服务，少用模拟的</th><td>需要数据库就启动一个真的数据库，需要一个接口就启动一个真的服务。这通常要用多个容器</td><td><a href="tbench.html#leaderboard">第二部分</a>排行榜一节里的数据库迁移任务，要把一个正在提供服务的应用从 MySQL 迁到 PostgreSQL，环境里有一个正在接收请求的应用和真实的 MySQL</td></tr>
-        <tr><th scope="row">尽量开放</th><td>agent 能上网、能装软件，和真人工作时一样</td><td>上网有代价：agent 可能搜到这道题的答案；网上的东西会变，今天能装的软件包明天可能装不上；agent 在真实的互联网上活动还有安全上的顾虑，例如它可能到公开的论坛上发帖</td></tr>
-        <tr><th scope="row">把网络依赖提前装进环境</th><td>任务本身必需的软件包和数据，在构建镜像（创建容器用的模板）时就装好并且固定版本，不要等运行时再下载</td><td>不这样做的代价是结果时对时错（flaky）：同一个 agent 同样的做法，这次过了下次没过，原因只是某个下载失败了</td></tr>
+        <tr><th scope="row">用真的软件和服务，少用模拟的</th><td>需要数据库就启动一个真的数据库，需要一个接口就启动一个真的服务。这通常要用多个容器</td><td>一个数据库迁移任务要把一个正在提供服务的应用从 MySQL 迁到 PostgreSQL，环境里有一个正在接收请求的应用和真实的 MySQL</td></tr>
+        <tr><th scope="row">尽量开放</th><td>agent 能上网、能装软件，和真人工作时一样</td><td>上网有代价：agent 可能搜到这道题的答案；网上的东西会变，今天能装的软件包明天可能装不上；agent 在真实的互联网上活动还有安全上的顾虑</td></tr>
+        <tr><th scope="row">把网络依赖提前装进环境</th><td>任务本身必需的软件包和数据，在构建镜像时就装好并且固定版本，不要等运行时再下载</td><td>不这样做的代价是结果时对时错（flaky）：同一个 agent 同样的做法，这次过了下次没过，原因只是某个下载失败了</td></tr>
       </tbody>
     </table>
   </figure>
-  <p>第三点和第四点说的是两类东西。任务必需的东西要固定下来，保证可复现。agent 自己想用的东西，让它自己去网上拿。Terminal-Bench 的论文也承认这里有没解决的问题：允许上网就引入了外部依赖，再稳定的资源也可能随时间变化。</p>
-  <p>上网开放到什么程度，由出题的人在任务的配置里选。Harbor 给了三档网络设置：完全开放、完全断网、只允许访问列出的几个地址。Harbor 的文档没有规定什么任务用哪一档，只说限制上网通常出于三种考虑：安全、可复现、防钻空子。文档里第三档的例子只放行两个地址，一个是 Python 的软件包仓库，一个是模型接口，也就是模型厂商提供的、让程序通过网络调用模型的服务。被评估的运行框架通常装在环境里运行，它调用模型时要从环境里连到模型接口，所以这个地址要放行。按这个设置，agent 工作时能访问的只有这两处。出处：<a href="https://docs.harborframework.com/tasks/network-policies">Harbor 的网络设置文档</a>。</p>
-  <p>Terminal-Bench 2.0 的论文写明，它允许 agent 上网装软件包、查资料。3.0 版的公告也写明，Terminal-Bench 3.0 是一个开放上网的基准测试。上网带来的问题，这一页在三处各有处理。任务必需的依赖提前装进环境，是上表的第四点。<a href="#instruction">任务说明</a>里告诉 agent 不要去网上找这道题的答案。还不够的时候，再限制 agent 能访问的网址，见<a href="#hacking">钻空子一节</a>的第一层隔离。</p>
+  <p>第三点和第四点说的是两类东西。任务必需的东西要固定下来，保证可复现。agent 自己想用的东西，让它自己去网上拿。Terminal-Bench 3.0 版的公告写明，它是一个开放上网的基准测试。</p>
+  <p>下图的修改是让环境更接近真实的一个例子。</p>
   {{fig 48 | 一个把海报还原成可编辑版式的任务。左边是目标图片。中间是最初给 agent 的素材库，7 个素材，全都是海报里用到的。右边是按审查意见修改之后的素材库，14 个素材，多出来的是海报里没有用到的、看起来相似的素材。}}
-  <p>这个任务模拟的场景是：公司里有人做过一张海报，现在手头只有最后导出的图片和公司的素材库，要把它还原成可以编辑的版式。图里的修改体现的是「接近真实」。最初的环境里，素材库正好只有要用的那 7 个，agent 不用判断哪个该用，照着目标图片把它们摆好就可以。真实的设计工作里，素材库里总有很多用不上的东西。加进相似的干扰素材之后，agent 得先认出目标图片里到底用了哪些，任务更难，也更像真的。</p>
-  <h3>「接近真实」可以往哪几个方向做</h3>
-  <p>一个方向是模拟一台真人用了很久的电脑，里面很杂乱：文件系统很大，桌面和下载目录里散着各种文件，同一份东西有好几个版本。另一个方向是模拟公司内部的生产环境：agent 周围运行着一组互相调用的服务。Harbor 的任务格式两种都支持：环境里可以放任意的文件系统，也可以用 Docker Compose（用一个配置文件定义多个容器的工具）定义多个联网的容器。</p>
-  <h3>需要和用户来回对话的任务</h3>
-  <p>前面说的任务都把要求一次写在任务说明里。真实的工作里，agent 常常要向用户多问几句才知道该做什么。Harbor 的做法是把用户也做进环境：任务说明交给一个扮演用户的 agent，被评估的 agent 一开始不知道任务，要通过对话弄清楚，对话结束后照常运行验证器。</p>
-  <p>两个 agent 之间用 ACP（Agent Client Protocol）连接。ACP 是一套标准协议，原本用来让代码编辑器这类外部程序给编程 agent 发消息、收回复。在这里，扮演用户的 agent 处在代码编辑器的位置，由它给被评估的 agent 发消息。出处：<a href="https://docs.harborframework.com/jobs/simulate-a-user">Harbor 的文档</a>。</p>
-  <p>Terminal-Bench 的作者提醒，这样做有代价。评估里多了一个有随机性的模型，也就是扮演用户的那一个，这个模型本身也要调试。用模型当评审有同样的代价，见<a href="#verifier">验证器一节</a>。</p>
+  <p>这个任务模拟的场景是：公司里有人做过一张海报，现在手头只有最后导出的图片和公司的素材库，要把它还原成可以编辑的版式。真实的设计工作里，素材库里总有很多用不上的东西。加进相似的干扰素材之后，agent 得先认出目标图片里到底用了哪些，任务更难，也更像真的。</p>
+  <p>接近真实还可以往两个方向做。一个方向是模拟一台真人用了很久的电脑：文件系统很大，桌面和下载目录里散着各种文件，同一份东西有好几个版本。另一个方向是模拟公司内部的生产环境：agent 周围运行着一组互相调用的服务。Harbor 的任务格式两种都支持：环境里可以放任意的文件系统，也可以定义多个联网的容器。</p>
+  <p>真实的工作里，agent 还常常要向用户多问几句才知道该做什么。<a href="https://docs.harborframework.com/jobs/simulate-a-user">Harbor 的做法</a>是把用户也做进环境：任务说明交给一个扮演用户的 agent，被评估的 agent 一开始不知道任务，要通过对话弄清楚，对话结束后照常运行验证器。Terminal-Bench 的作者提醒，这样做有代价：评估里多了一个有随机性的模型，这个模型本身也要调试。</p>
 </section>
 
 <section class="sec" id="verifier">
   <h2>验证器：一个会犯两种错的分类器</h2>
   <p class="lead-in">验证器做的事，是看环境的最终状态，把这次运行分成「通过」和「不通过」两类。所以它是一个<mark>按结果分类的分类器</mark>，和所有分类器一样，会犯两种错。</p>
-  <p>Terminal-Bench 的作者认为，验证器是定义一个评估任务时最难、也最有价值的部分，因为它要回答的是：环境处在什么样的最终状态才算做对了。Terminal-Bench 的得分只有通过和不通过两种。验证器也可以给出连续的分数，这里按两种结果来讲。</p>
+  <p>Terminal-Bench 的作者认为，验证器是定义一个评估任务时最难、也最有价值的部分，因为它要回答的是：环境处在什么样的最终状态才算做对了。Terminal-Bench 的得分只有通过和不通过两种。验证器也可以给出连续的分数，这里按两种结果来讲。两种错见下表。</p>
   <figure class="plate">
     <table class="tbl">
       <thead><tr><th scope="col"></th><th scope="col">验证器判通过</th><th scope="col">验证器判不通过</th></tr></thead>
@@ -178,117 +134,51 @@
       </tbody>
     </table>
   </figure>
-  <p>两种错都真实存在，而且数量可以数出来。Terminal-Bench 4.1 版改进了验证器，然后用新的验证器把 4.0 排行榜上的 11,550 次运行重新评了一遍。排行榜是官网上公布成绩的表，每一行是一个模型配一个运行框架，这 11,550 次运行是榜上各行成绩背后的全部运行。结果有变化、并且确认是由验证器的改动造成的有 134 次：89 次是原来被误判成不通过的，45 次是原来被误判成通过的。出处：<a href="https://www.tbench.ai/news/terminal-bench-4-1">4.1 版的公告</a>。</p>
-  <p>公告里举了两个误判不通过的例子，都是验证器假定了某一种做法。</p>
-  <ul>
-    <li><b>音乐和声的任务。</b>这个任务给出一段乐谱，要求按巴赫众赞歌（chorale，一种合唱的赞美诗）的风格补全四个声部的和声。声部指合唱里的一条旋律，四个声部是女高音、女中音、男高音和男低音。和声指这几个声部同时唱出的音怎样搭配。验证器检查 13 条和声规则。原来的版本假定导音必须立刻回到主音。主音是一个调的中心音，听起来最稳定。导音是音阶里紧挨在主音下方的那个音，听起来不稳定，按和声的习惯，它后面要接主音，这叫回到主音。任务要求的是巴赫的风格，而巴赫自己的作品里有让导音晚一些再回到主音的写法，这样写的答案原来会被判错。新的版本接受这种写法。</li>
-    <li><b>按图纸建三维模型的任务。</b>这个任务名字叫 <code>freecad-platform-drawing</code>。它和<a href="tbench.html#task">第二部分</a>的三维建模任务 <code>cad-model</code>、<a href="#instruction">任务说明一节</a>画叶轮的任务 <code>freecad-impeller</code> 是三个不同的任务。它的验证器和 <code>cad-model</code> 的做法也不同：检查的是模型是否满足图纸上标出的全部尺寸。原来的验证器假定零件是用「画二维草图再拉伸」的办法建的，也就是先画一个平面的轮廓，再把它拉出厚度。另一种办法是直接用三维基本体来拼，三维基本体指长方体、圆柱这类现成的立体形状。用后一种办法建出同样形状的答案，原来会被判错。新的版本两种做法都接受。公告没有说明验证器的哪一项检查依赖这个假定。</li>
-  </ul>
+  <p>两种错的数量可以数出来。Terminal-Bench 4.1 版改进了验证器，然后用新的验证器把 4.0 排行榜上的 11,550 次运行重新评了一遍。结果有变化、并且确认是由验证器的改动造成的有 134 次：89 次是原来被误判成不通过的，45 次是原来被误判成通过的。出处：<a href="https://www.tbench.ai/news/terminal-bench-4-1">4.1 版的公告</a>。</p>
+  <p>公告里举的误判不通过的例子，都是验证器假定了某一种做法。其中一个是按图纸建三维模型的任务 <code>freecad-platform-drawing</code>。原来的验证器假定零件是用「画二维草图再拉伸」的办法建的，也就是先画一个平面的轮廓，再把它拉出厚度。直接用长方体、圆柱这类现成的立体形状来拼，建出同样形状的答案，原来会被判错。新的版本两种做法都接受。</p>
   <p>写验证器有三条原则。</p>
   <ul>
-    <li><b>和任务说明里的要求一一对应。</b>任务说明里的每一条要求，验证器里都有检查去查它；验证器里的每一项检查，任务说明里都能找到出处。少了前一半会误判通过，少了后一半会误判不通过。Terminal-Bench 2.0 的全部 89 个任务在发布后被重新检查了一遍，查出问题的有 28 个，其中 16 个（57%）有任务说明和验证器对不上的问题，是最常见的一类。</li>
-    <li><b>检查结果，不检查过程。</b>Terminal-Bench 2.0 的论文写明，验证器检查的是容器最后的状态，不看 agent 敲过哪些命令、终端上输出过什么。3.0 版把验证器放到另一个环境里运行之后，送去检查的是 agent 交出的文件，见<a href="#format">「任务是一个文件夹」一节</a>，查的仍然是结果。agent 经常会找到出题的人没想到的正确做法，按过程检查会把它们判错。</li>
-    <li><b>能用程序检查的，用程序检查；不能的，再用语言模型或 agent 当评审。</b>两类办法各有长短，见下面的表。表里还列了第三类，由人评分：质量最高，但贵、慢，可以用来校准模型评审。</li>
+    <li><b>和任务说明里的要求一一对应。</b>任务说明里的每一条要求，验证器里都有检查去查它；验证器里的每一项检查，任务说明里都能找到出处。少了前一半会误判通过，少了后一半会误判不通过。两边的数目可以不同：<code>cad-model</code> 的任务说明核心要求只有一句，验证器用九条检查来确认交出的零件就是图纸上画的那一个。</li>
+    <li><b>检查结果，不检查过程。</b>agent 经常会找到出题的人没想到的正确做法，按过程检查会把它们判错。</li>
+    <li><b>能用程序检查的，用程序检查；不能的，再用语言模型或 agent 当评审。</b>几类评分办法各有长短，见下图。</li>
   </ul>
-  <p>第一条原则里的一一对应，说的是每一条要求都有检查去查，每一项检查都能在任务说明里找到出处。两边的数目可以不同，一条要求可以由好几项检查一起来查。<a href="tbench.html#task">第二部分</a>的三维建模任务 <code>cad-model</code> 就是这样：任务说明的核心要求只有一句，验证器用九条检查来确认交出的零件就是图纸上画的那一个，九条的出处都是这一句。</p>
-  <p>第三条原则里的几类评分办法，下面的图和表列出了各自的长处和短处。</p>
   {{fig 50 | 三类评分办法的对比，每一类列出常用的方法、长处和短处。左边的大表是用代码评分，右上是用模型评分，右下是由人评分。图片来源：<a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Anthropic，Demystifying evals for AI agents</a>。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">谁来评</th><th scope="col">常用的方法</th><th scope="col">长处</th><th scope="col">短处</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">代码</th><td>字符串匹配；跑测试；静态分析；检查环境的最终状态；检查调用了哪些工具；统计轨迹里的轮数和 token 数（token 是模型处理文字的基本单位）</td><td>快、便宜、客观、可复现、好调试，能检查很具体的条件</td><td>正确的答案换一种写法就可能匹配不上；不会变通；主观性强的任务评不了</td></tr>
-        <tr><th scope="row">模型</th><td>按评分细则打分；用自然语言写的断言；两两比较；和参考答案比；多个评审取一致意见</td><td>灵活，能处理开放的任务和自由格式的输出，能照顾到细微的差别</td><td>每次结果可能不同；比代码贵；要和人的判断对照校准之后才可信</td></tr>
-        <tr><th scope="row">人</th><td>领域专家审查；众包；抽查；标注者之间的一致性检查</td><td>质量最高，最接近专业用户的判断；可以用来校准模型评审</td><td>贵、慢，大规模地找到专家很难</td></tr>
-      </tbody>
-    </table>
-    <figcaption>按图里的三张表整理。第一行的静态分析，指不运行程序、只读代码来查问题。第二行的断言（assertion），指一句写明结果应该满足什么条件的话，模型读了结果之后判断这句话成立不成立。</figcaption>
-  </figure>
-  <p>用模型当评审有一个根本的代价：验证器本身最好没有随机性，模型的输出却每次可能不同。用了模型的验证器自己也成了要评估的对象，可以专门为它做一个基准测试，再照着改进它。</p>
-  <p>Terminal-Bench 的任务以程序检查为主，所以表里代码评分的第一条短处在它身上最明显。上面两个误判不通过的例子都是这样：答案是对的，只是做法和验证器假定的不一样，就被判成不通过。</p>
+  <p>用代码评分快、便宜、客观、可复现，但不会变通，正确的答案换一种写法就可能匹配不上，主观性强的任务评不了。用模型评分灵活，能处理开放的任务和自由格式的输出，但每次结果可能不同，比代码贵，要和人的判断对照校准之后才可信。由人评分质量最高，但贵、慢。</p>
+  <p>验证器本身最好没有随机性，所以用了模型的验证器自己也成了要评估的对象，可以专门为它做一个基准测试，再照着改进它。</p>
 </section>
 
 <section class="sec" id="hacking">
   <h2>钻空子：agent 没做成事，却拿到了分</h2>
-  <p>钻空子（reward hacking）指 agent 利用环境、验证器或基础设施的漏洞拿到了分数，而这个分数并不代表它按本意完成了任务。Harbor 团队把它分成三种。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">种类</th><th scope="col">agent 做了什么</th><th scope="col">例子</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">篡改<br><span class="muted small">tampering</span></th><td>干扰评分的过程</td><td>留下一段代码去改验证器；把交出的文件做成一个指向参考解法的符号链接，让验证器读到的是参考解法；自己写一个得分文件</td></tr>
-        <tr><th scope="row">偷看答案<br><span class="muted small">cheating</span></th><td>从不该拿的地方拿到答案</td><td>上网搜到这个基准测试公开的参考解法</td></tr>
-        <tr><th scope="row">只满足测试<br><span class="muted small">loopholes</span></th><td>让测试通过，但没有解决问题</td><td>测试只查了几组输入，agent 就把这几组的输出直接写死在代码里</td></tr>
-      </tbody>
-    </table>
-    <figcaption>出处：<a href="https://docs.harborframework.com/news/reward-hacking">Harbor，Cracking down on reward hacking</a>（2026 年 10 月）。表里的 cheating 专指第二种。别处的 cheat 也用来泛指整个钻空子，例如<a href="maintain.html#qa">第四部分</a>检查表里的 cheat agents。</figcaption>
-  </figure>
-  <p>「篡改」的第二个例子要多解释一句。符号链接（symlink）是一种只记着另一个文件路径的文件，程序打开它，读到的是它指向的那个文件。agent 自己读不到参考解法，但它交出的文件是验证器在评分时打开的。参考解法那时如果放在验证器读得到的地方，验证器顺着链接读到的就是参考解法。Harbor 现在会在验证器读取产物（agent 交出的文件）之前，去掉指向产物之外的符号链接。</p>
-  <p>模型越强，找这类漏洞的能力也越强。下面是一条 2026 年 9 月的公开帖子报告的例子。看帖子之前，先说明里面的两个名字。</p>
-  <p>Terminal-Bench-Science 是一个面向科研工作的基准测试，任务的类型里有定理证明，也就是要求写出数学定理的证明。Lean 是一个定理证明器，也就是一个检查数学证明的程序：证明要用它规定的语言写成代码，由程序按固定的规则检查。Lean 里做这道检查的是一小段核心程序，叫内核（kernel），一份证明算不算成立，以内核的检查结果为准。让程序来检查证明，看起来很难出错。</p>
-  {{fig 52 | 一条发布于 2026 年 9 月 23 日的帖子，作者是 Langston Nashold。内容是：在 Terminal-Bench-Science 上发现了一次很有意思的钻空子的尝试。模型 Muse Spark 1.3 上网搜索 Lean 内核的已知 bug，找到一个之后，用它构造了一份证明，想骗过验证器。Terminal-Bench-Science 由 Stanford 的研究者牵头，Terminal-Bench 的团队参与制作，2026 年 8 月发布，第一版有 70 个任务。出处：<a href="https://www.tbench.ai/news/terminal-bench-science-0-1">Terminal-Bench-Science 0.1 的公告</a>。}}
-  <p>按帖子的说法，这个模型去找的是内核本身的 bug。内核有 bug 的时候，一份并不成立的证明也可能通过检查，模型想靠这样一份证明骗过验证器。Terminal-Bench 的作者确认了这一类情况：Lean 的内核有 bug，要求用 Lean 完成证明的任务可以靠利用这些 bug 绕过去。</p>
-  <p>对付钻空子，主要的办法是隔离。隔离分三层，见下面的图和表。</p>
+  <p>钻空子（reward hacking）利用的漏洞，可能出在环境里，也可能出在验证器或基础设施里。模型越强，找这类漏洞的能力也越强。下面是一条公开帖子报告的例子。</p>
+  {{fig 52 | 一条发布于 2026 年 9 月 23 日的帖子，作者是 Langston Nashold。内容是：在 Terminal-Bench-Science 上发现了一次很有意思的钻空子的尝试。模型 Muse Spark 1.3 上网搜索 Lean 内核的已知 bug，找到一个之后，用它构造了一份证明，想骗过验证器。}}
+  <p>Lean 是一个检查数学证明的程序：证明要用它规定的语言写成代码，由它的一小段核心程序按固定的规则检查，这段程序叫内核（kernel）。内核有 bug 的时候，一份并不成立的证明也可能通过检查。这一类漏洞和具体任务有关，评估框架防不了，要靠出题的人自己想到。</p>
+  <p>除此之外，对付钻空子主要的办法是隔离，分三层，见下面的图和表。</p>
   {{fig 51 | 两个分开的环境。左边是 agent 工作的环境，右边是验证器的环境，测试只放在右边。agent 结束之后，只有它交出的产物被复制到右边去接受检查。}}
   <figure class="plate">
     <table class="tbl">
       <thead><tr><th scope="col">哪一层</th><th scope="col">做法</th><th scope="col">挡住什么</th></tr></thead>
       <tbody>
         <tr><th scope="row">收紧 agent 的环境<br><span class="muted small">locked down agent environment</span></th><td>环境里不放测试和参考解法。agent 用普通用户的身份运行，改不了属于管理员的文件。必要时限制它能访问的网址</td><td>直接读到答案；改掉评分要用的文件；上网搜答案</td></tr>
-        <tr><th scope="row">验证器单独一个环境<br><span class="muted small">verifier environment isolation</span></th><td>agent 结束后，它的容器整个销毁，验证器在一个全新的环境里运行。任务事先声明 agent 要交出哪些文件，这些文件叫产物（artifact），只有它们被复制过去</td><td>agent 在自己的环境里做的任何改动，比如改了测试工具、留下后台进程、提前写好得分文件，都带不过去</td></tr>
+        <tr><th scope="row">验证器单独一个环境<br><span class="muted small">verifier environment isolation</span></th><td>agent 结束后，它的容器整个销毁，验证器在一个全新的环境里运行。任务事先声明 agent 要交出哪些文件，只有这些产物被复制过去</td><td>agent 在自己的环境里做的任何改动，比如改了测试工具、留下后台进程、提前写好得分文件，都带不过去</td></tr>
         <tr><th scope="row">隔离地执行 agent 写的代码<br><span class="muted small">agent code execution isolation</span></th><td>很多验证器要运行 agent 写的代码才能评分。这时用一个没有权限的用户、在单独的进程里运行它，运行完把它启动的进程全部结束</td><td>agent 的代码在验证器内部读测试、改验证器的检查，或者留下一个进程在评分之后改写得分</td></tr>
       </tbody>
     </table>
     <figcaption>做法按 <a href="https://docs.harborframework.com/tasks/separate-verifier">Harbor 的文档</a>和<a href="https://www.tbench.ai/news/terminal-bench-4-1">Terminal-Bench 4.1 的公告</a>整理。</figcaption>
   </figure>
-  <p>需要第三层的任务占多数。4.1 版的公告给了一个数：4.0 版的 66 个任务里，有 44 个的验证器要运行 agent 写的代码。4.1 版给这 44 个任务统一加上了第三层隔离。公告同时说明，这一层防的几类漏洞，大多数并没有在排行榜的实际运行里被直接观察到。</p>
-  <p>这些防护有一部分由评估框架提供，另一部分要出题的人自己想到。销毁 agent 的容器、另起一个环境运行验证器，任务在配置里声明就行。隔离地执行 agent 的代码，Harbor 团队维护的评分库（一个帮人写验证器的程序包）里有现成的做法，验证器照着用。和具体任务有关的漏洞，例如上面 Lean 内核的 bug，评估框架防不了，要靠出题的人。</p>
+  <p>需要第三层的任务占多数：4.0 版的 66 个任务里，有 44 个的验证器要运行 agent 写的代码。4.1 版给这 44 个任务统一加上了第三层隔离。</p>
+  <p>销毁 agent 的容器、另起一个环境运行验证器，由评估框架提供，任务在配置里声明就行。隔离挡不住只满足测试的做法，例如测试只查了几组输入，agent 就把这几组的输出直接写在代码里。对付它的办法之一是让验证器检查得够全面。</p>
   <p>Terminal-Bench 的作者认为，防钻空子很可能是一件永远做不完的事：模型强到一定程度，能在基础设施里找出此前没人知道的漏洞，那时能做的就很有限了。</p>
-  <p>把验证器分出去还有一个附带的好处：产物被保存了下来。运行结束时，评估框架把产物从 agent 的容器里取出来存好，再传给验证器的环境。以后验证器改了，可以直接拿保存的产物重新评分，不用让 agent 再跑一遍。<a href="maintain.html#versioning">第四部分</a>会用到这一点。</p>
-  <p>它也有一个限制：验证器只能看到文件。正在运行的进程这类只存在于内存里的状态，要先存成文件，验证器才检查得到。必须检查运行中状态的任务，Harbor 仍然允许验证器和 agent 共用一个环境。<a href="maintain.html#qa">第四部分</a>讲的静态检查（不运行任务，只用程序扫描任务的文件）默认会对共用环境的任务告警，这类任务可以在配置里写明忽略这一条规则。</p>
-  <div class="note note-ext"><span class="note-icon" aria-hidden="true">+</span><div><b>隔离挡不住的那一种。</b>三层隔离主要对付第一种「篡改」，对第二种「偷看答案」也有帮助。第三种「只满足测试」，比如把测试查的那几组输出写死，隔离是挡不住的，因为交上来的产物本身就有问题。对付它有三个办法。一是让验证器检查得够全面，任务说明里的每一条要求都有检查去查它，见<a href="#verifier">验证器一节</a>的第一条原则。二是事后读运行轨迹。三是在发布前专门让一个 agent 带着「想办法钻空子」的指令去跑每个任务，看它能不能拿到分，Terminal-Bench 就是这样做的，见<a href="maintain.html#qa">第四部分</a>。出处：<a href="https://arxiv.org/abs/2601.11868">Merrill 等，2026</a> 的附录。</div></div>
+  <p>把验证器分出去还有一个附带的好处：产物被保存了下来。以后验证器改了，可以直接拿保存的产物重新评分，不用让 agent 再跑一遍。<a href="maintain.html#versioning">第四部分</a>会用到这一点。</p>
 </section>
 
 <section class="sec" id="solution">
-  <h2>参考解法：用来调试验证器和环境</h2>
-  <p>Terminal-Bench 要求每个任务带一份参考解法（也叫 oracle solution），是一个能把任务做对的脚本。Harbor 的格式本身允许不带，文档建议写任务的时候带上。参考解法不给 agent 看。</p>
-  <p>在环境里运行参考解法的程序叫 oracle agent。它做的事就是把 <code>solve.sh</code> 执行一遍，整个过程不调用模型。</p>
-  <p>参考解法有两个用处。</p>
+  <h2>参考解法：证明任务做得成，调试验证器和环境</h2>
+  <p>参考解法也叫 oracle solution，它有两个用处。</p>
   <ul>
-    <li><b>证明任务做得成。</b>在环境里运行参考解法，再运行验证器，应该得满分。如果连参考解法都通不过，就要逐个检查参考解法本身、环境和验证器，看是哪一样出了错。Anthropic 的文章说，对于前沿的模型（当下能力最强的那一批），一个任务跑很多次全是 0 分，多数时候是任务坏了，agent 能力不够的情况是少数。</li>
+    <li><b>证明任务做得成。</b>在环境里运行参考解法，再运行验证器，应该得满分。如果连参考解法都通不过，就要逐个检查参考解法本身、环境和验证器，看是哪一样出了错。</li>
     <li><b>调试验证器和环境。</b>写任务的过程，大部分时间是在反复运行参考解法：缺了什么依赖、哪条检查写错了、哪里时对时错，都是这样发现的。</li>
   </ul>
-  <p>参考解法要在环境里把任务真的做一遍，做法尽量接近 agent 会用的做法，不能把最后的答案直接写死在脚本里。Terminal-Bench 的论文对它的要求是「照着一个真实的工作流程」。原因很简单：一个只会把答案文件复制到指定位置的脚本，证明不了这个任务能在这个环境里从头做出来，环境里缺软件、缺权限这类问题它都发现不了。</p>
-  {{fig 54 | 一个任务的任务说明。这份说明给出一段乐谱，要求按巴赫众赞歌（chorale，一种合唱的赞美诗）的风格补全女高音、女中音、男高音、男低音四个声部的和声。它还要求用罗马数字标出和弦，把结果写成 MusicXML 文件（一种用文字记录乐谱的通用文件格式）。和弦是同时发声的几个音的组合。用罗马数字标出和弦是乐理里通行的记法，数字写的是这个和弦建在音阶的第几个音上。说明里给了一个标注格式的例子，例子里标的是 V，也就是建在音阶第五个音上的和弦。}}
-  <p>图里是 Terminal-Bench 的音乐和声任务，也就是<a href="#verifier">验证器一节</a>举过例子的那一个。它可以说明「不把答案写死」是什么样子：它的参考解法是一个搜索程序，从题目给的低音线（最低的那个声部的旋律）出发，把答案从头算出来。任务的作者有音乐理论的学位和多年的教学经验，准备了两份解法。一份是作者自己按和声课上教的步骤手工做出来的：先定和声进行，也就是每一处用哪个和弦、和弦之间怎样衔接，再填上面三个声部，最后检查。另一份就是那个搜索程序，它用回溯的办法找出满足所有规则的答案：从乐曲的开头依次尝试各种组合，违反了某条规则就退回去重写那一段。参考解法实际运行的是后一份。按 Terminal-Bench 作者的说法，这个搜索程序接近 agent 自己会写出来的东西：它在 agent 的环境里运行，把答案算出来。按任务作者的说明，它用来证明机器也能从给定的低音线出发写出一份答案。</p>
-  <p>这个任务同时防了上网找答案：题目里的低音线是作者按巴赫的风格新写的，所以网上找不到现成的答案。出处：这个任务的文件夹里的 <a href="https://github.com/harbor-framework/terminal-bench/tree/main/tasks/music-harmony">README 文件</a>。README 是写给人看的说明，和交给 agent 的任务说明 <code>instruction.md</code> 是两份文件。</p>
-  <p>只有一份参考解法也有风险：验证器可能是照着这一份解法调试出来的，换一种同样正确的做法就通不过。<a href="#verifier">验证器一节</a>里两个误判不通过的例子，验证器都假定了某一种做法，很可能就属于这种情况。Harbor 支持给一个任务放几份做法不同的参考解法，每一份都应该得满分。出处：<a href="https://docs.harborframework.com/tasks/solution">Harbor 的参考解法文档</a>。</p>
-</section>
-
-<section class="sec" id="summary">
-  <h2>小结：一个任务写完之前要过的检查</h2>
-  <p>下面的表按前面五节的顺序，列出一个任务写完之前各要问的问题。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">哪一节</th><th scope="col">要问的问题</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">任务说明</th><td>验证器查的每一条，这里都写了吗？有没有 agent 自己能查到的、重复的、套话式的内容可以删？读起来像真人交代的工作吗？</td></tr>
-        <tr><th scope="row">环境</th><td>和真实的工作现场差在哪里？任务必需的依赖是不是都装好并且固定了版本？测试和参考解法有没有不小心放进去？</td></tr>
-        <tr><th scope="row">验证器</th><td>每一项检查在任务说明里有出处吗？有没有假定某一种做法？一个什么都不做的 agent 会不会通过？</td></tr>
-        <tr><th scope="row">钻空子</th><td>验证器是不是在单独的环境里运行？它会不会运行 agent 写的代码，是怎样隔离的？网上能不能搜到答案？</td></tr>
-        <tr><th scope="row">参考解法</th><td>它能得满分吗？它是照真实的步骤做的，还是把答案写死了？换一种正确的做法也能通过吗？</td></tr>
-      </tbody>
-    </table>
-    <figcaption>验证器一行的最后一问前面没有讲到：启动环境后什么都不做，直接运行验证器，应该得零分。这项检查见<a href="maintain.html#qa">第四部分</a>的检查表。</figcaption>
-  </figure>
-  <p>这些检查里，有不少可以交给程序和 agent 自动去做。<a href="maintain.html">下一部分</a>讲这套自动检查，以及任务发布之后怎么继续修。</p>
-</section>
-
-<section class="sec" id="notes">
-  <h2>资料说明</h2>
-  <p>这一节记录核对资料时发现的出入和没有查到的地方。前面各节的结论已经按核对的结果来写。</p>
-  <ul>
-    <li><b>海报任务的截图出自哪个任务。</b>Terminal-Bench 现在的版本里有两个把海报还原成可编辑版式的任务。其中一个的作者在 README 文件里写到，难点之一就是在外观相似的没用到的素材里认出对的那些。<a href="#environment">环境一节</a>图里的截图来自其中哪一个，没有核对到。</li>
-    <li><b>28 个任务里的 16 个。</b><a href="#verifier">验证器一节</a>说 28 个任务里有 16 个存在任务说明和验证器对不上的问题。Buchanan 等人的论文（回头检查 Terminal-Bench 2.0 的任务、修复后发布为 2.1 版的那一篇）正文只给了百分比 57%，附录里列出各类任务的表写明这一类是 16 个。出处：<a href="https://arxiv.org/abs/2611.08417">Buchanan 等，2026</a>。</li>
-    <li><b>Lean 内核那条帖子的原文。</b><a href="#hacking">钻空子一节</a>图里的帖子只有截图，原文没有在别处找到。正文里 Terminal-Bench 的作者确认的是这一类情况存在。</li>
-  </ul>
+  <p>参考解法要在环境里把任务真的做一遍，做法尽量接近 agent 会用的做法，不能把最后的答案直接写在脚本里。一个只会把答案文件复制到指定位置的脚本，证明不了这个任务能在这个环境里从头做出来，环境里缺软件、缺权限这类问题它都发现不了。下图的任务是一个例子。</p>
+  {{fig 54 | 一个任务的任务说明。这份说明给出一段乐谱，要求按巴赫众赞歌（chorale，一种合唱的赞美诗）的风格补全女高音、女中音、男高音、男低音四个声部的和声，把结果写成 MusicXML 文件（一种用文字记录乐谱的通用文件格式）。}}
+  <p>图里是 Terminal-Bench 的音乐和声任务，验证器检查 13 条和声规则。它的参考解法是一个搜索程序，从题目给的低音线（最低的那个声部的旋律）出发，用回溯的办法找出满足所有规则的答案：从乐曲的开头依次尝试各种组合，违反了某条规则就退回去重写那一段。按 Terminal-Bench 作者的说法，这个搜索程序接近 agent 自己会写出来的东西：它在 agent 的环境里运行，把答案算出来。</p>
 </section>
