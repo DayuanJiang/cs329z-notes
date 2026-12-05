@@ -1,167 +1,87 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>多个 agent 换来并行、专门化和更集中的上下文，各个 agent 拿到不同的任务或上下文时还能换来更广的探索面，付出的是协调的开销、信息丢失、动作冲突、错误传播和工程复杂度。</li>
-    <li>工作能拆开时，用多个 agent 可能划算，拆不开时往往更差：Kim 等人 2026 年的论文里，在能拆开的金融分析任务上，四种多 agent 编排方式里成绩最好的一种比单 agent 高 81%，在一步接一步的规划任务上，成绩最差的一种比单 agent 低 70%。</li>
-    <li>「能拆开」有两个条件：各块不改同一份东西，做的过程中也不需要对方的中间结果。</li>
-    <li>单 agent 已经做得不错时，再加 agent 往往得不偿失，论文观察到的界线大约是单 agent 正确率 45%，这是一个趋势，有例外。</li>
-    <li>所以先只用一个 agent 把任务尽量做好，拿它当比较的基准，这叫单 agent 基线；每加一个 agent 都要有明确的目的，并且测量它的贡献是否大于协调的成本。</li>
+    <li>多个 agent 换来并行、专门化、更集中的上下文和更广的探索面，付出的是协调的开销、信息丢失、动作冲突、错误传播和工程复杂度。</li>
+    <li>多 agent 有时有帮助，有时更差：Kim 等人 2026 年的论文里，在 Google 和 Anthropic 两家各自最强的模型上，单 agent 的成绩高于四种多 agent 编排方式。</li>
+    <li>工作能分成每个 agent 可以单独做的小块时，多 agent 更有用；步骤高度依赖彼此，或者几块工作都要改同一份东西时，优先用单 agent。</li>
+    <li>多 agent 系统通常比单 agent 贵，所以单 agent 的成本超标时，换成多 agent 通常帮不上忙。</li>
+    <li>先只用一个 agent 把任务尽量做好，拿它当比较的基准，这叫单 agent 基线；每加一个 agent 都要有明确的目的，并且测量它的贡献是否大于协调的成本。</li>
   </ul>
+</section>
+
+<section class="sec" id="intro">
+  <h2>为什么讲多 agent 系统</h2>
+  {{figs 3 4 |}}
+  <p>左图是三条新闻。第一条的标题是一群失控的 AI agent 回答了记者的提问。第二条是 OpenAI 介绍它怎样解决 Navier-Stokes 问题，这是关于流体运动方程的一道数学难题，标出的一句说，得出解答的那一组约有 1 万个同时运行的 agent。第三条说研究者把更多起网络攻击和 OpenAI 的 agent swarm 联系了起来，agent swarm 指一大群一起工作的 agent。右图说，多 agent 系统是正在成形的新工作，不断上新闻，这一讲把目前已知的搭建方法拆开来讲。</p>
+  <p>在最前沿做多 agent 系统需要很大的预算，学术界负担不起一万个同时运行的 agent。所以后面看到多 agent 效果不好的结果时要多问一句：这是多 agent 系统普遍的问题，还是这个规模上的问题。</p>
+  {{fig 5 |}}
+  <p>学完这一讲应该能做到三件事：区分单 agent 和多 agent 系统；认出多 agent 的编排、通信和协调方式；比较多 agent 系统的失败方式。</p>
 </section>
 
 <section class="sec" id="what">
   <h2>多 agent 系统是什么</h2>
-  <p>多 agent 系统的定义很短：<mark>一组 agent，朝着同一个任务一起工作</mark>。它在 AI 系统里处在最复杂的一端。</p>
-  <figure class="plate">
-    <div class="phases">
-      <div class="phase"><div class="phase-time">最简单</div><h4>模型</h4><p>直接调用一个模型。</p><p class="muted small">例：GPT 6.1 Sol</p></div>
-      <div class="phase"><div class="phase-time">&nbsp;</div><h4>工作流，或复合 AI 系统</h4><p>几次模型调用按固定的流程接起来。</p><p class="muted small">例：给 bug 分类</p></div>
-      <div class="phase"><div class="phase-time">&nbsp;</div><h4>agent</h4><p>一个 agent 自己决定每一步做什么。</p><p class="muted small">例：实现一个功能</p></div>
-      <div class="phase"><div class="phase-time">最复杂</div><h4>多 agent 系统</h4><p>多个 agent 一起做。</p><p class="muted small">例：维护一个代码仓库</p></div>
-    </div>
-    <figcaption>这条线排的是系统的复杂程度，越往右要管的东西越多。</figcaption>
-  </figure>
-  <h3>单 agent 加并行，和多 agent 的分界在哪里</h3>
-  <p>工具调用指 agent 请求一个工具替它做一件事。单 agent 也可以同时发出几个工具调用，所以只看有没有并行，分不出两者。一个实用的分法是看有几处在各自做决定。</p>
-  <ul>
-    <li><b>单 agent。</b>只有一处在做决定，上下文也只有一份。并行的调用都从这一处发出，结果都回到这一处，由它决定下一步。</li>
-    <li><b>多 agent。</b>有几个 agent 各自决定自己的下一步，每个 agent 有自己的指令，通常也有自己的上下文。</li>
-  </ul>
-  <p>这条界线是模糊的，两种系统之间有不少中间情况。</p>
-  <p>设计一个多 agent 系统，必须考虑三件事，它们是后面三个部分的主题。</p>
-  <figure class="plate">
-    <div class="cards cols-3">
-      <a class="card" href="orchestration.html"><div class="label">Orchestration</div><h4>编排</h4><p>团队的结构：谁有权分派任务，谁做最后的决定。</p></a>
-      <a class="card" href="communication.html"><div class="label">Communication</div><h4>通信</h4><p>信息怎么交换，谁看到什么。</p></a>
-      <a class="card" href="coordination.html"><div class="label">Coordination</div><h4>协调</h4><p>每一件具体的事：现在归谁，谁先谁后，冲突了怎么办。要安排的东西有各个 agent 的工作区（agent 改文件用的目录）、任务、共享的上下文和共享记忆。共享记忆指各个 agent 都能读到的、关于以前做过什么的记录。</p></a>
-    </div>
-  </figure>
+  {{fig 9 |}}
+  <p>这条线按复杂程度排列 AI 系统，越往右越复杂。最左边是直接调用一个模型，例子是 GPT 6.1 Sol。第二个点是工作流或复合 AI 系统，也就是几次模型调用按固定的流程接起来，例子是给 bug 分类。第三个点是 agent，例子是实现一个功能。最右边新加的点是多 agent 系统，例子是维护一个代码仓库。越往右的系统能做的事越多。</p>
+  {{fig 10 |}}
+  <p>多 agent 系统的定义很短：<mark>一组 agent，朝着同一个任务一起工作</mark>。设计它必须考虑三件事，它们是后面三个部分的主题。<a href="orchestration.html">编排</a>管怎样运行这些 agent。<a href="communication.html">通信</a>管 agent 之间怎样交换信息。<a href="coordination.html">协调</a>管每个 agent 在哪个工作区里工作、任务怎样分、共享的上下文和共享记忆怎样安排。工作区是 agent 改文件用的目录，共享记忆是各个 agent 都能读到的、关于以前做过什么的记录。</p>
+  <p>单 agent 也可以同时发出几个工具调用，工具调用指 agent 请求一个工具替它做一件事，所以只看有没有并行，分不出单 agent 和多 agent。一个分法是看有几处在各自做决定。单 agent 只有一处在做决定，上下文也只有一份，并行的调用都从这一处发出，结果都回到这一处。有几个 agent 同时各自决定自己的下一步，就是多 agent 系统。这条界线是模糊的。</p>
 </section>
 
 <section class="sec" id="trade">
   <h2>换来什么，付出什么</h2>
-  <p>多个 agent 一起工作，有四个好处，也有五个坏处。</p>
-  <figure class="plate">
-    <div class="cards cols-2">
-      <div class="card card-tint" style="--c:var(--teal)">
-        <h4 class="good">换来的：四个好处</h4>
-        <ul>
-          <li><b>并行执行</b>：可以分开的子任务同时做。</li>
-          <li><b>专门化</b>：按各自的职责配不同的指令、模型和工具。</li>
-          <li><b>上下文更集中</b>：每个 agent 只拿到和自己任务有关的信息。</li>
-          <li><b>探索面更广</b>：分头查不同的来源、验证不同的假设、尝试不同的解法。前提是各个 agent 拿到不同的任务或上下文，见<a href="failures.html#conformity">第五部分</a>。</li>
-        </ul>
-      </div>
-      <div class="card card-tint" style="--c:var(--red)">
-        <h4 class="bad">付出的：五个坏处</h4>
-        <ul>
-          <li><b>协调的开销</b>：派任务、发消息、合并结果都要花时间和 token。</li>
-          <li><b>信息丢失</b>：交接时可能漏掉另一个 agent 需要的上下文。</li>
-          <li><b>动作冲突</b>：agent 可能重复劳动、不照自己答应过的去做，或者覆盖别人的改动。</li>
-          <li><b>错误传播</b>：一个 agent 的错误会误导其他 agent。</li>
-          <li><b>工程复杂度</b>：要维护和调试的角色、提示词、接口和交互都变多了。</li>
-        </ul>
-      </div>
-    </div>
-    <figcaption>协作带来的好处大过协调的成本时，协作才有帮助。这一讲说的「协调的成本」都泛指上面列的五个坏处。</figcaption>
-  </figure>
-  <p>下面举四个例子，前两个说的是好处，后两个说的是坏处。</p>
-  <ul>
-    <li><b>并行和探索。</b>一道数学难题有很多条可能的证明路线，可以让不同的 agent 各试一条，同时推进。</li>
-    <li><b>上下文更集中。</b>把写代码和审查代码交给两个 agent。负责审查的 agent 的上下文里没有写这段代码时的推理过程，这样很可能更容易看出问题。</li>
-    <li><b>动作冲突。</b>一个 agent 说「我只改这几个文件」，后来又改了别的文件，合并时就多出冲突要解决。</li>
-    <li><b>错误传播。</b>一个 agent 上网查资料，写成报告交给下一个 agent。下一个 agent 通常会直接采信这份报告，报告里的错误就进了后面的工作。</li>
-  </ul>
-  <p>下面的表把两种系统放在一起对比。</p>
+  {{fig 11 |}}
+  <p>多个 agent 有四个好处。并行执行：可以分开的子任务同时做。专门化：按各自的职责配不同的指令、模型和工具。上下文更集中：每个 agent 只拿到和自己任务有关的信息。探索面更广：分头查不同的来源、验证不同的假设、尝试不同的解法。图下方的一句话是总结：多个 agent 让工作、信息和责任有了更多的分配方式。</p>
+  <p>举两个例子。一道数学难题有很多条可能的证明路线，可以让每个 agent 专攻一条，同时推进。把写代码和审查代码交给两个 agent，负责审查的 agent 的上下文里没有写这段代码时的对话。Cursor 的一篇博客文章发现，这样分开之后代码审查做得更好。</p>
+  {{fig 12 |}}
+  <p>坏处有五个。协调的开销：派任务、发消息、合并结果都要花时间和 token。信息丢失：交接时可能漏掉另一个 agent 需要的上下文。动作冲突：agent 可能重复劳动、不照自己答应过的去做，或者覆盖别人的改动。错误传播：一个 agent 的错误会误导其他 agent。工程复杂度：要维护和调试的角色、提示词、接口和交互都变多了。图下方的结论是：<mark>协作带来的好处大过协调的成本时，协作才有帮助</mark>。</p>
+  <p>动作冲突的例子：一个 agent 说「我只改这几个文件」，后来又改了别的文件，合并时就多出冲突要解决。错误传播的例子：一个 agent 上网查资料，写成报告交给下一个 agent，下一个 agent 通常会直接采信，报告里的错误就进了后面的工作。</p>
+</section>
+
+<section class="sec" id="model">
+  <h2>单 agent 有时成绩更好</h2>
+  {{fig 13 |}}
+  <p>图来自 Kim 等人 2026 年的论文 <a href="https://arxiv.org/abs/2512.08296">Towards a Science of Scaling Agent Systems</a>。三格分别是 OpenAI、Google 和 Anthropic 的模型，横轴是模型的能力指数，越往右模型越强，纵轴是成绩。每格有五条线：带圆点的虚线是单 agent，其余四条是四种多 agent 编排方式，这四种方式在<a href="orchestration.html">第二部分</a>讲。看每一格最右边、也就是这一家最强的模型。GPT-5 上，去中心方式比单 agent 高，图上标着 +12.3%。Gemini 2.5 Pro 和 Claude Sonnet 4.5 上，单 agent 高于全部四种多 agent 方式，图上标着 −4.6% 和 −7.2%。</p>
+  <p>图上是较早的一批模型。这张图要说明的是：多 agent 有时有帮助，有时没有，要针对自己的任务来判断。</p>
+  <aside class="supp">
+    <p>论文把工具、提示词和 token 预算都固定下来，在六个评测上比较单 agent 和四种多 agent 编排方式，图上画的是六个评测的平均成绩。每格的百分比是在这一家能力指数最高的模型上，成绩最好的多 agent 方式相对单 agent 成绩的变化比例。</p>
+  </aside>
+</section>
+
+<section class="sec" id="when">
+  <h2>什么时候用哪一种</h2>
+  {{fig 14 |}}
+  <p>左栏是优先用单 agent 的三种情况：各个步骤高度依赖彼此；几块工作都要改同一份共享的东西，互相重叠的地方很多；一个 agent 已经达到质量、成本和延迟的目标。右栏是可以试试多 agent 的四种情况：子任务之间只需要很少的同步，就能各自推进；信息可以分开，每个 agent 只拿自己任务需要的那一份；每个 agent 可以负责一块独立的产出，最后再合并；并行、专门化或者独立审查，能解决一个已经测量出来的瓶颈。图下方的建议是先做出一个强的单 agent 基线，加 agent 要有目的，并且测量它的贡献是否大过协调的成本。</p>
+  <p>右栏四条说的是同一件事：<mark>工作能分成每个 agent 可以单独做的小块时，多 agent 更有用</mark>。几个 agent 同时改同一个函数，结果会很乱。一个 agent 已经达标时，再加 agent 只是增加复杂度。要测量贡献，得先把评测搭好。</p>
+  <p>左栏第三条里的「成本」要小心读：单 agent 的成本超标时，换成多 agent 通常帮不上忙。多 agent 系统通常更贵，因为每启动一个新的 agent，系统提示词都要重新读进它的上下文，它还要自己重新查看文件、弄清状况。</p>
+  <aside class="supp">
+    <p>「能拆开」可以归纳成两个能检查的条件：各块不改同一份东西；做的过程中不需要对方的中间结果。两个条件都可以满足得多一些或少一些，有少量共享和依赖的工作仍然可以试，协调的成本会跟着升高。</p>
+  </aside>
+  {{fig 15 |}}
+  <p>这张表从五个方面对比两种系统，译成中文如下。</p>
   <figure class="plate">
     <table class="tbl">
       <thead><tr><th scope="col">方面</th><th scope="col">单 agent 系统</th><th scope="col">多 agent 系统</th></tr></thead>
       <tbody>
         <tr><th scope="row">适合的任务</th><td>决策之间联系紧密，需要共同的上下文</td><td>子任务可以分开，或者职责明显不同</td></tr>
-        <tr><th scope="row">上下文怎么组织</th><td>全部上下文都在一个 agent 手里，由它自己管理</td><td>每个 agent 有自己的上下文，有选择地共享信息</td></tr>
-        <tr><th scope="row">专门化</th><td>一个 agent 在不同的策略和工具之间切换</td><td>各个 agent 可以用不同的指令、模型、工具和权限</td></tr>
+        <tr><th scope="row">上下文怎么组织</th><td>全部上下文都在一个 agent 的循环里管理</td><td>每个 agent 有自己的上下文，有选择地共享信息</td></tr>
+        <tr><th scope="row">专门化</th><td>一个 agent 在不同的策略和工具之间切换</td><td>各个 agent 可以用不同的提示词、模型、工具和权限</td></tr>
         <tr><th scope="row">并行</th><td>可以同时执行互相独立的工具调用</td><td>几个 agent 可以同时各做各的一份工作</td></tr>
         <tr><th scope="row">协调和成本</th><td>需要交接和协调的环节更少</td><td>发消息、同步和合并都会增加开销</td></tr>
       </tbody>
     </table>
   </figure>
-  <p>最后一行的开销有一个直接的来源：每启动一个新的 agent，系统提示词都要重新读进它的上下文，它还要自己重新查看文件、弄清状况，这些 token 都要再花一遍。所以多 agent 系统通常比单 agent 贵，<a href="orchestration.html#cost">第二部分</a>的成本图上有实测的数字。</p>
-</section>
-
-<section class="sec" id="model">
-  <h2>证据一：同样的模型，多 agent 有时更差</h2>
-  <p>单 agent 系统有时成绩更好。依据是 Kim 等人 2026 年的论文，他们把工具、提示词和 token 预算都固定下来，在六个评测上比较单 agent 和四种多 agent 编排方式。下面的图画的是六个评测的平均成绩。</p>
-  {{fig 13 | 三格分别是 OpenAI、Google 和 Anthropic 的模型。横轴是模型的能力指数，越往右模型越强，纵轴是几个评测的平均成绩。每格有五条线：单 agent（虚线）和四种多 agent 编排方式。图片来源：<a href="https://arxiv.org/abs/2512.08296">Kim 等，2026</a>。}}
-  <p>每格标了一个百分比，标在这一家里能力指数最高的模型上。它是在这个模型上，成绩最好的多 agent 编排方式相对单 agent 成绩的变化比例。OpenAI 一格标在 GPT-5 上，是 +12.3%。Google 一格标在 Gemini 2.5 Pro 上，是 −4.6%。Anthropic 一格标在 Claude Sonnet 4.5 上，是 −7.2%。</p>
-  <p>后两个百分比是负数，所以在 Google 和 Anthropic 两家各自最强的模型上，单 agent 的平均成绩高于全部四种多 agent 编排方式。图上都是 2025 年的模型，更新的模型上这个对比会怎样，这张图回答不了。</p>
+  <p>专门化一行的例子：一个任务要设计、实现和测试，单 agent 得自己用全部工具走完，多 agent 系统可以让设计、执行和测试各用一套专门的工具。</p>
 </section>
 
 <section class="sec" id="task">
-  <h2>证据二：差别主要来自任务</h2>
-  <p>平均成绩掩盖了更大的差别。下面的图来自同一篇论文，按评测分开看，只画了六个评测里的四个。</p>
-  {{fig 23 | 四个评测各一格，每格里是单 agent 和四种多 agent 编排方式的成绩分布，上方的百分比是相对单 agent 成绩的变化比例。图片来源：<a href="https://arxiv.org/abs/2512.08296">Kim 等，2026</a>。}}
-  <p>金融分析评测 Finance Agent 上，四种方式都比单 agent 好，成绩最好的一种高 81%。规划评测 PlanCraft 上，四种方式都比单 agent 差，成绩最差的一种低 70%。图上的另外两个评测是网页浏览和办公流程，结果有高有低。四种方式各自的数字见<a href="orchestration.html#fit">第二部分</a>。</p>
-  <h3>论文怎样解释这个差别</h3>
-  <p><b>第一条：能不能拆开。</b>金融分析的任务可以自然地拆成几条并行的分析。论文举的例子是一个 agent 查监管和新闻，一个查公司报表，一个评估公司运营受到的影响，最后由一个统管全局的 agent 合起来。</p>
-  <p>规划任务本来就是一步接一步。论文举的例子是在游戏 Minecraft 里合成一面墙。单 agent 三步做完：查配方，把材料放进合成格，合成。多 agent 的一种做法把这件事分给三个 agent：第一个专门查配方，第二个专门查库存，第三个执行合成。论文认为前两个 agent 的工作是多余的，token 花在了协调上，留给推理的反而少了。</p>
-  <p><b>第二条：单 agent 已经多好。</b>论文的统计分析发现，单 agent 正确率超过 45% 的任务，再加 agent 的收益倾向于为负，因为能改进的空间小，协调的成本却一样要花。这是统计上的趋势，有例外。</p>
-  <p><b>第三条：工具多不多。</b>各种方式的 token 预算一样多，用了多个 agent，每个 agent 分到的预算就变少。在工具很多的任务上，每个 agent 分到的预算不够用来组织复杂的工具调用。论文举的例子是有 16 个工具的办公流程。</p>
-  <p>论文自己的总结是：决定协作成败的是编排方式和任务是否对得上，agent 的数量本身说明不了什么。出处：<a href="https://arxiv.org/abs/2512.08296">Kim 等，2026</a>。</p>
-</section>
-
-<section class="sec" id="coupled">
-  <h2>证据三：要改同一份代码的工作，拆开更差</h2>
-  <p>CooperBench 是一个协作编程评测。它给两个 agent 各分配一个功能：两个功能可以各自实现，但要改的代码有重叠或互相依赖。对照组是把两个功能都交给一个 agent。</p>
-  <p>用 OpenAI 的模型 GPT-5 测，两个功能都交给一个 agent，成功率是 48%；分给两个 agent 各做一个，成功率是 28%。论文测的五个模型，都是分开做更差，完整的结果在<a href="failures.html#cooper">第五部分</a>。</p>
-  <p>前面的结论是工作能拆开时多 agent 更可能划算，这条证据给它加了一个限制。两个功能各是一块产出，最后再合并，看起来适合多 agent，结果却是五个模型都更差。一个很可能的原因是，两块产出要改的代码有重叠或互相依赖。</p>
-</section>
-
-<section class="sec" id="split">
-  <h2>把这些例子放在一起：「能拆开」指什么</h2>
-  <p>金融分析拆给几个 agent 之后成绩更高，一步接一步的规划和要改同一个代码库的两个功能拆开之后更差。差别可以归纳成两个能检查的条件。</p>
-  <ol>
-    <li><b>各块不改同一份东西。</b>不改同一处代码或同一批文件，不改同一份共享的状态。</li>
-    <li><b>做的过程中不需要对方的中间结果。</b>后一步不依赖前一步，各块可以同时推进。</li>
-  </ol>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">例子</th><th scope="col" class="c">不改同一份东西</th><th scope="col" class="c">不需要对方的中间结果</th><th scope="col">结果</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">金融分析<br><span class="muted small">Finance Agent</span></th><td class="c good">满足</td><td class="c good">满足</td><td>多 agent 高 57% 到 81%</td></tr>
-        <tr><th scope="row">一步接一步的规划<br><span class="muted small">PlanCraft</span></th><td class="c bad">不满足</td><td class="c bad">不满足</td><td>多 agent 低 39% 到 70%</td></tr>
-        <tr><th scope="row">两个功能改同一个代码库<br><span class="muted small">CooperBench</span></th><td class="c bad">不满足</td><td class="c good">满足</td><td>分给两个 agent 之后，GPT-5 的成功率从 48% 降到 28%</td></tr>
-      </tbody>
-    </table>
-    <figcaption>每个例子满足哪个条件，是按论文对任务的描述作出的判断。</figcaption>
-  </figure>
-  <p>表里有两处需要说明。规划任务的每一步都要用上一步的结果，要改东西的两步改的又是同一份库存和同一个合成格，所以两个条件都不满足。CooperBench 里，一个 agent 写自己的功能时不用等对方先做出什么，所以第二个条件满足；论文说的代码「互相依赖」是两处代码之间的关系，和做事的先后无关。</p>
-  <p>两个条件都可以满足得多一些或少一些，有少量共享和依赖的工作仍然可以试，协调的成本会跟着升高。第一个条件不满足时，有时可以换一种拆法让它满足，<a href="case_study.html#kernel">案例页</a>有一个例子。</p>
-</section>
-
-<section class="sec" id="when">
-  <h2>所以：什么时候用哪一种</h2>
-  <p>左栏是优先用单 agent 的情况，右栏是可以试试多 agent 的情况。</p>
-  <figure class="plate">
-    <div class="cards cols-2">
-      <div class="card">
-        <h4>下面的情况优先用单 agent</h4>
-        <ul>
-          <li>各个步骤高度依赖彼此。</li>
-          <li>几块工作都要改同一份共享的东西，互相重叠的地方很多。</li>
-          <li>一个 agent 已经达到质量、成本和延迟的目标。</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h4>下面的情况可以试试多 agent</h4>
-        <ul>
-          <li>子任务之间只需要很少的同步，就能各自推进。</li>
-          <li>信息可以分开，每个 agent 只拿自己任务需要的那一份。</li>
-          <li>每个 agent 可以负责一块独立的产出，最后再合并。</li>
-          <li>并行、专门化或者独立审查，能解决一个已经用数据确认的瓶颈。</li>
-        </ul>
-      </div>
-    </div>
-  </figure>
-  <p>符合右栏的某一条只说明可以试。左栏第三条里的「成本」要小心读：单 agent 的成本超标时，换成多 agent 通常帮不上忙，因为多 agent 一般更贵。</p>
+  <h2>选哪种方式取决于任务</h2>
+  {{fig 23 |}}
+  <p>图来自同一篇论文，四个评测各一格。每格里从左到右是单 agent 和独立、去中心、集中、混合四种多 agent 方式的成绩分布，上方的百分比是每种方式相对单 agent 成绩的变化。Finance Agent 的任务是查看财务报告、回答财务问题，四种方式都比单 agent 高，从 +57% 到 +81%，一个可能的原因是这类任务要跨多份文档查找再综合。PlanCraft 测的是规划，四种方式都比单 agent 低，从 −39% 到 −70%，单 agent 能保持连贯得多的上下文。另外两格 BrowseComp-Plus 和 Workbench 上结果有高有低。四格里成绩最低的多 agent 方式都是独立方式。</p>
+  <p>这张图的结论是：<mark>选哪种编排方式，很大程度上取决于要解决的任务</mark>。</p>
+  <aside class="supp">
+    <p>BrowseComp-Plus 是网页浏览评测，Workbench 是办公流程评测，PlanCraft 是在游戏 Minecraft 里做规划。每种方式的成绩是它在 9 个模型上的平均。</p>
+    <p>论文对差别的解释有三条。第一，能不能拆开：金融分析可以自然地拆成几条并行的分析，规划任务本来就是一步接一步，拆给几个 agent 之后 token 花在了协调上，留给推理的反而少了。第二，单 agent 已经多好：单 agent 正确率超过 45% 的任务，再加 agent 的收益倾向于为负，这是统计上的趋势，有例外。第三，工具多不多：各种方式的 token 预算一样多，用了多个 agent，每个 agent 分到的预算就变少，在工具很多的任务上不够用。</p>
+    <p>论文实现的独立方式只把各个 agent 的输出拼在一起，没有核对。它在论文六个评测里的五个上都是四种方式里最差的，例外是命令行任务评测 Terminal-Bench。没有核对可能是原因之一，但论文自己的统计分析没有证实这一点。</p>
+  </aside>
   <p class="next">决定用多个 agent 之后，第一个设计问题是<b>编排</b>：<a href="orchestration.html">谁分派任务，谁做决定</a>。</p>
 </section>

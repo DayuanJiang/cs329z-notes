@@ -8,13 +8,14 @@
     <li>读输入时所有 token 并行算，写输出时一次只出一个 token，所以输入 token 便宜，输出 token 贵而且慢；让模型为一道题多生成一些 token，成绩通常更好（<a href="inference.html">第五部分</a>、<a href="scaling.html">第六部分</a>）。</li>
     <li>agent 里模型的输出必须是程序能解析的格式；上下文越长，模型用好其中信息的能力越差，所以上下文要小而精；上下文的开头保持不变、新内容只往后加，算过的中间结果才能接着用（<a href="structured.html">第七部分</a>、<a href="context.html">第八部分</a>）。</li>
   </ul>
+  <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
 
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
     <a href="lm.html"><span class="m">第一部分</span><span><b>语言模型是什么，怎么从它生成文字</b><p>三层技术的划分；算概率的公式；生成式和判别式；greedy、top-k、top-p；temperature；束搜索。</p></span></a>
-    <a href="transformer.html"><span class="m">第二部分</span><span><b>Transformer 怎么算出下一个 token 的概率</b><p>之前的几代语言模型；词向量和位置向量；注意力层的八个小步；多头注意力；整个模型；和循环神经网络的比较。</p></span></a>
+    <a href="transformer.html"><span class="m">第二部分</span><span><b>Transformer 怎么算出下一个 token 的概率</b><p>之前的几代语言模型；词向量和位置向量；注意力层一步一步算；多头注意力；整个模型；和循环神经网络的比较。</p></span></a>
     <a href="linear.html"><span class="m">第三部分</span><span><b>线性注意力、混合结构和上下文长度</b><p>换一个相乘的顺序；不断更新的状态；快在哪里，弱在哪里；上下文长度的上限从哪来；混合结构；Kimi K3。</p></span></a>
     <a href="training.html"><span class="m">第四部分</span><span><b>一个模型是怎么训练出来的</b><p>交叉熵损失；从网页到训练集；数据配比；中期训练；后训练的三类做法；为 agent 造任务。</p></span></a>
     <a href="inference.html"><span class="m">第五部分</span><span><b>推理的时间花在哪里</b><p>GPU 和屋顶线模型；prefill 和 decode；KV cache；两个指标和价格；推测解码。</p></span></a>

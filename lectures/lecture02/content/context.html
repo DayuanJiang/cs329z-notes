@@ -4,99 +4,84 @@
     <li>上下文工程（context engineering）要解决的是每次调用模型时，放进上下文的全部 token 怎么安排。</li>
     <li>不能把所有东西都放进去，原因有两个：上下文越长，模型用好其中信息的能力越差，这叫 context rot；上下文越长，每一步越贵。</li>
     <li>四条实际的做法：只放必要的工具和内容；用检索挑出最相关的再放；新内容只往后面加；每个安排都用实验来验证。</li>
-    <li>上下文满了之后要做 compaction，也就是把历史总结成一段摘要再继续：留多了很快又满，丢多了会丢掉完成任务必需的信息。</li>
+    <li>上下文太长之后要做 compaction，也就是把历史总结成一段摘要再继续：留多了很快又满，丢多了会丢掉完成任务必需的信息。</li>
     <li>还有一种不同的思路叫递归语言模型：把很长的输入放在代码环境的一个变量里，让模型写代码去查看它、拆分它，并对其中的片段再调用模型。</li>
   </ul>
 </section>
 
 <section class="sec" id="what">
   <h2>从 prompt 工程到上下文工程</h2>
-  <p>ChatGPT 刚出现的那段时间，大家关心的是 prompt 工程（prompt engineering），研究的是 prompt 该怎么措辞，模型才答得好。现在的 agent 要在很多轮里连续工作，能给模型的信息非常多，问题变成了：这么多信息，哪些放进去，怎么组织，怎么删减。这就是上下文工程。</p>
-  {{fig 161 | 左：prompt 工程，上下文里只有 system prompt 和一条用户消息，模型回一条消息。右：agent 的上下文工程。最左一栏是可以放进去的全部材料（文档、工具、记忆文件、详细的说明、领域知识、消息历史），经过中间的挑选，只有一部分进入上下文。图片来源：<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic，2025 年 9 月</a>。}}
-  <p>agent 的上下文里常见的有五种组成部分。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">组成部分</th><th scope="col">是什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">system prompt</th><td>设定模型角色和规则的那段文字，通常也包含对各个工具的说明</td></tr>
-        <tr><th scope="row">消息历史</th><td>用户和 agent 之前的多轮对话</td></tr>
-        <tr><th scope="row">记忆</th><td>agent 以前保存下来、这次取回来的内容</td></tr>
-        <tr><th scope="row">工具调用的结果</th><td>调用工具之后返回的内容，比如读到的文件、搜索的结果</td></tr>
-        <tr><th scope="row">附带的文件</th><td>用户直接附上的文档、图片等</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 161 |}}
+  <p>ChatGPT 刚出现的时候，大家关心的是 prompt 工程（prompt engineering），琢磨 prompt 怎样措辞模型才答得好。图的左半就是这种情况，上下文里只有 system prompt 和一条用户消息。现在要紧的是上下文工程：能给模型的信息非常多，问题变成怎样组织、怎样删减。图的右半里，最左一栏是可以放进去的全部材料（文档、工具、记忆文件、详细的说明、领域知识、消息历史），经过中间的挑选，只有一部分进入上下文；模型调用工具得到的结果，又回到可以放进去的材料里。图出自 <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic 的文章</a>。</p>
+  {{fig 162 |}}
+  <p>agent 的上下文里可以有图上这五样，实际还可以更多：system prompt；消息历史，也就是和 agent 多轮来往的内容；记忆，也就是 agent 以前存下来的内容；工具调用的结果，比如工具返回的文件、搜索结果；附带的文件。</p>
 </section>
 
 <section class="sec" id="rot">
   <h2>为什么不把所有东西都放进去</h2>
-  <p class="lead-in">第一个原因是 <mark>context rot：上下文里的 token 越多，模型准确用到其中信息的能力越差</mark>。第二个原因是花费：标准注意力的计算量随长度的平方增长，上下文越长越贵。</p>
-  <p>下面用一个专门测长上下文的基准测试 OOLONG 来看第一个原因。</p>
-  {{fig 163 | OOLONG 的两道例题。左：给一批带日期的新闻，问「关于经济的新闻，9 月多还是 8 月多」。模型要判断每篇是不是讲经济的，记下日期，再数数。右：给一档桌面游戏节目其中几集的对话记录，问一个角色在这几集里一共施放了几次治疗术。图片来源：<a href="https://arxiv.org/abs/2511.02817">Bertsch 等，2025</a>。}}
-  <p>这类题要求模型把上下文里每一小块都看一遍、各自做一个简单的判断，再把结果汇总起来，没有哪一部分可以跳过。</p>
-  {{fig 164 | 得分随上下文长度的变化，每条线是一个模型。左图是合成数据的部分，上下文是用新闻这类现成的短文本拼起来的，横轴从 8K 到 512K 个 token。右图是真实对话记录的部分。黑色虚线是随机乱猜能得到的分数。左图里最醒目的黄线是 Gemini 2.5 Pro，论文说它下降的主要原因是上下文很长时思考过程常常超出最大输出长度，这时 API 不返回内容，这道题就直接记 0 分。图片来源：同上。}}
-  <p>在合成数据的部分，满分 100，GPT-5 的得分从上下文 8K 个 token 时的 85.56 降到 128K 个 token 时的 46.36，128K 仍然在它的上下文窗口以内。</p>
-  <p><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic 的文章</a>给的总原则是：找到<mark>尽可能小的一组信息量高的 token</mark>，让模型最有可能给出想要的结果。下面是四条实际的做法。</p>
+  {{fig 163 |}}
+  <p class="lead-in">一个原因是贵，注意力的计算量随上下文长度的平方增长。另一个原因是 <mark>context rot：上下文越长，模型用好其中信息的能力越差</mark>。图是专门测长上下文的基准测试 <a href="https://arxiv.org/abs/2511.02817">OOLONG</a> 的两道例题。左边给一批带日期的新闻，问关于经济的新闻 9 月多还是 8 月多，模型要判断每篇是不是讲经济的、是哪个月的，再数数。右边给一档节目其中几集的对话记录，问一个角色在这几集里一共施放了几次治疗术。</p>
+  {{fig 164 |}}
+  <p>图是得分随上下文长度的变化，每条线是一个模型，左图是合成数据的部分，右图是真实对话记录的部分，黑色虚线是随机乱猜能得到的分数。上下文越长，模型的得分越低。左图的黄线是 Gemini 2.5 Pro：上下文短、文档少的时候接近 90%，文档多起来之后掉到 10% 左右。</p>
+  <aside class="supp">
+    <p>Gemini 2.5 Pro 这条线下降的主要原因，论文给的是另一个：上下文很长时思考过程常常超出最大输出长度，这时 API 不返回内容，这道题就直接记 0 分。别的模型同样在下降：在合成数据的部分，满分 100，GPT-5 的得分从上下文 8K 个 token 时的 85.56 降到 128K 个 token 时的 46.36，128K 仍然在它的上下文窗口以内。</p>
+  </aside>
+  {{fig 165 |}}
+  <p>上下文没有唯一正确的搭法，要靠自己动手试验。下面是几条实际的建议和要考虑的事。</p>
+  <aside class="supp">
+    <p>Anthropic 的文章给的总原则是：找到尽可能小的一组信息量高的 token，让模型最有可能给出想要的结果。</p>
+  </aside>
 </section>
 
 <section class="sec" id="bloat">
   <h2>做法一：只放必要的工具和内容</h2>
-  <p>放进上下文的工具定义和说明越多，每一步越贵。有时候几个工具就够了。Pi 是一个开源的、很精简的写代码的运行框架，只给模型四个工具：读文件、写文件、编辑文件和执行命令行命令。</p>
-  {{fig 166 | 同一个模型配三种运行框架（Pi、Codex、Claude Code），在 Terminal-Bench 2.0（一个在命令行终端里完成任务的基准测试）上的结果。左边一组柱子是每次运行的花费，右边一组是成功率。绿色边框标出每个模型里花费最低和成功率最高的那一个。图片来源：<a href="https://arena.ai/blog/coding-agents-harness-tax">Arena 的 HarnessTax 文章，2026 年 9 月</a>。}}
-  <p>Codex 是 OpenAI 的运行框架，Claude Code 是 Anthropic 的运行框架。HarnessTax 这项研究测了 7 个模型，平均下来，Claude Code 第一次调用模型时放进上下文的内容，长度是 Pi 的 10 倍以上，里面是更长的说明和更大的工具定义。</p>
-  <p>文章自己的结论是：运行框架对成功率影响小，对花费影响大。在这个基准测试上，Claude Code 的花费平均大约是 Pi 的 1.5 倍。图里每个数只来自 30 个任务，从图上看，同一个模型三种运行框架的成功率差别都在误差范围以内，所以哪一种运行框架的成功率最高，这张图分不出来。</p>
+  {{fig 166 |}}
+  <p>第一条是别让上下文臃肿（Avoid bloat），有时几个工具就够了。图出自 <a href="https://arena.ai/blog/coding-agents-harness-tax">HarnessTax</a> 这篇文章，它让同一个模型分别配三种运行框架 Pi、Codex、Claude Code，在 Terminal-Bench 2 上做命令行终端里的任务。左边一组柱子是每次运行的花费，右边一组是成功率，绿色边框标出每个模型里花费最低和成功率最高的那一个。Pi 是一个开源的运行框架，只有读文件、写文件、编辑文件和执行命令行命令四个工具。图上除了 Claude Fable 5，其余模型都是配 Pi 时成功率最高或并列最高。很聚焦的一组上下文有时就够了，不必再塞进一堆额外的工具。</p>
+  <aside class="supp">
+    <p>Codex 是 OpenAI 的运行框架，Claude Code 是 Anthropic 的运行框架。HarnessTax 测了 7 个模型，平均下来，Claude Code 第一次调用模型时放进上下文的内容，长度是 Pi 的 10 倍以上，里面是更长的说明和更大的工具定义。文章自己的结论是运行框架对成功率影响小，对花费影响大：Claude Code 的花费平均大约是 Pi 的 1.5 倍。图里每个数只来自 30 个任务，同一个模型三种运行框架的成功率差别都在误差范围以内，所以哪一种的成功率最高，这张图分不出来。</p>
+  </aside>
 </section>
 
 <section class="sec" id="retrieval">
   <h2>做法二：用检索挑出最相关的内容</h2>
-  <p>记忆和文件可能非常多。可以先检索，只把最相关的几条放进上下文。</p>
-  {{fig 167 | 检索的流程。用户的问题先变成向量，到向量数据库里搜出向量和它最接近的那些文档，再用一个重排模型给搜到的结果重新排序。排在前面的文档和用户的问题一起交给语言模型，得到回答。图片来源：<a href="https://developer.nvidia.com/blog/build-a-rag-agent-with-nvidia-nemotron/">NVIDIA 开发者博客</a>。}}
-  <p>检索的细节第 3 讲会讲到。它在上下文工程里的作用是：由它来决定哪些内容值得占用上下文。</p>
+  {{fig 167 |}}
+  <p>记忆和文件很多时，用检索找出最相关的几条，只把它们放进上下文。图上的流程是：prompt 先由一个模型变成向量，到向量数据库里搜索，再用重排模型给搜到的结果重新排序，选出的文档和 prompt 一起交给语言模型，得到回答。检索的细节留到下一讲。</p>
 </section>
 
 <section class="sec" id="cache">
   <h2>做法三：新内容只往后加</h2>
-  <p>多轮对话里，上一轮算好的 KV cache，下一轮可以直接接着用，只需要处理新增的 token。前提是前面的内容一个 token 都没有变。设想对话进行到一半，用户提到一份文档，于是把这份文档插到上下文的最前面。</p>
-  {{fig 169 | 原来的四个 token「The class was about」前面插进了一个「Actually」。红色箭头指出后面每个 token 的位置向量都变了，上面已经存好的 KV cache 被打上红叉，全部作废。}}
-  <p>这样做会让整份缓存作废，所有 token 要重新算一遍。图里标出的原因是后面每个 token 的位置都往后挪了一位。更一般的原因是每个 token 的结果都依赖它前面的全部内容，前面一改，后面全变。</p>
-  <p>所以缓存能不能接着用，只看一个条件：开头的那一段是否和上次完全相同。各家 API 的缓存也是按这个规则设计的，例子见 <a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching">Anthropic 的 prompt caching 文档</a>。落实到搭 agent 上，有三条具体的规则。</p>
-  <ul>
-    <li>稳定不变的内容放在最前面，比如 system prompt 和工具的定义。</li>
-    <li>每一轮新增的内容，接在已有内容的后面。</li>
-    <li>已经在上下文里的内容不要改动。要补充一份文档，就把它加在当前这一轮的位置上。</li>
-  </ul>
+  {{figs 168 169 |}}
+  <p>多轮对话里，新内容要按顺序往后加。左图是已经算好的状态：四个 token 和它们的 KV cache。假如聊到一半想补一份文档，把它插到上下文的最前面，就成了右图：前面多了一个「Actually」，后面每个 token 都往后挪了一位，位置向量全变了。KV cache 是在这些位置向量的基础上算出来的，于是<mark>整份缓存作废</mark>，所有 token 要重新算。</p>
+  <aside class="supp">
+    <p>图上标出的原因是位置变了。更一般的原因是每个 token 的结果都依赖它前面的全部内容，前面一改，后面全变。所以缓存能不能接着用，只看开头的那一段是否和上次完全相同，各家 API 的缓存也是按这个规则设计的，例子见 <a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching">Anthropic 的 prompt caching 文档</a>。落实到搭 agent 上：稳定不变的内容放在最前面，比如 system prompt 和工具的定义；已经在上下文里的内容不要改动。</p>
+  </aside>
 </section>
 
 <section class="sec" id="empirical">
   <h2>做法四：用实验来决定</h2>
-  <p>上下文怎么安排更好，很多时候猜不出来，只能测。办法是先搭好一套基准测试或评估，每改一处就跑一遍。</p>
-  {{fig 170 | Toolformer 论文里的一组对比。三张图分别是三类任务上的平均成绩，横轴是模型的参数量。蓝线是可以调用工具时的成绩，红线是同一个模型关掉工具时的成绩。图片来源：<a href="https://arxiv.org/abs/2302.04761">Schick 等，2023</a>。}}
-  <p>这组图比较的是给不给工具，这也是上下文里放什么的一种选择。三类任务里有两类，最小的两个模型用不用工具，成绩几乎相同，论文的说法是利用工具的能力要到大约 7.75 亿参数才出现。同一个设计，换一个模型，结论可能不同。同样的办法适用于各种选择。比如上下文里的材料用 Markdown 格式好，还是用 YAML 格式好？把两种都跑一遍基准测试，看结果。</p>
+  {{fig 170 |}}
+  <p>上下文怎么安排更好，要用实验来定：先搭好基准测试或评估，每改一处就测一遍。图是 <a href="https://arxiv.org/abs/2302.04761">Toolformer</a> 论文里的例子，三张小图是三类任务上的成绩，横轴是模型的参数量，蓝线是可以调用工具时的成绩，红线是同一个模型关掉工具时的成绩，紫色点线是 GPT-3 的成绩。三张图里，较大的模型都是蓝线高于红线。同样的办法适用于别的选择，比如上下文里的材料用 Markdown 格式还是 YAML 格式，两种都跑一遍，看结果。</p>
 </section>
 
 <section class="sec" id="compaction">
-  <h2>上下文满了之后：compaction</h2>
-  <p>agent 工作得足够久，上下文总会接近上限。这时常用的处理叫 compaction：把到目前为止的对话历史总结成一段摘要，再从一个新的上下文继续工作。到了需要 compaction 的时候，上下文已经非常长，这时要决定的是摘要里留什么。</p>
-  <ul>
-    <li>留得太多，很快又会满，又要再做一次。</li>
-    <li>丢得太多，可能丢掉完成任务必需的关键信息。</li>
-  </ul>
-  {{fig 171 | 图上半部分的文字就是上面正文的内容。下半部分是一条 2026 年 2 月 23 日的帖子，转述了一起 agent 没等确认就成批删除邮件的事故。图片来源：<a href="https://www.threads.com/@therundownai">therundownai</a>。}}
-  <p>当事人 Summer Yue 是 Meta 超级智能实验室里 AI 安全和对齐研究的一位负责人，用的是开源的 agent 程序 OpenClaw。她让它处理自己真实的收件箱，指示是：建议哪些该归档或删除，在她说可以之前不要动手。按她自己的说法，真实的收件箱太大，触发了 compaction，她原来的那条指示在这个过程中丢了，之后 agent 成批地删除和归档邮件（<a href="https://rits.shanghai.nyu.edu/ai/metas-alignment-director-lost-control-of-openclaw-it-deleted-her-inbox/">报道</a>）。</p>
-  <p>这件事说明，摘要里丢掉的一句话，可以是整个任务里最重要的一句。必须一直生效的规则，要放在每次都会完整带上的位置，比如 system prompt 或者一个固定的文件里。</p>
+  <h2>上下文太长之后：compaction</h2>
+  {{fig 171 |}}
+  <p>到了要做 compaction 的时候，上下文已经非常长，这时要决定的是新的上下文里留什么。留得太多，很快又要再做一次；丢得太多，可能丢掉完成任务必需的关键信息。图下半部分的帖子讲了一起事故：Meta 超级智能实验室里负责 AI 安全和对齐的 Summer Yue 让 agent 程序 OpenClaw 处理自己的收件箱，嘱咐它只建议删哪些邮件，在她说可以之前不要动手。收件箱太大，触发了 compaction，「先确认再动手」这条指示丢了，agent 就自己删起了邮件。</p>
+  <aside class="supp">
+    <p>OpenClaw 是开源的 agent 程序（<a href="https://rits.shanghai.nyu.edu/ai/metas-alignment-director-lost-control-of-openclaw-it-deleted-her-inbox/">报道</a>）。必须一直生效的规则，要放在每次都会完整带上的位置，比如 system prompt 或者一个固定的文件里。</p>
+  </aside>
 </section>
 
 <section class="sec" id="rlm">
   <h2>另一种思路：递归语言模型</h2>
-  <p>有的任务输入很长，每一条内容都相关，没法靠检索挑出一小部分，前面的 OOLONG 就是这样。递归语言模型（Recursive Language Model，RLM）换了一个思路：<mark>把很长的输入留在模型的上下文之外，当成环境的一部分</mark>。</p>
-  {{fig 172 | 一次 RLM 调用的过程。用户交来的 prompt 是一本很长的书和一个问题，它被存进代码环境的一个变量里。黑色的方框是模型写的代码和代码的输出：先打印 prompt 的前 100 个字符看看，再把 prompt 按章节切开，对每一部分调用 llm_query 函数。右边两个小框是这些调用各自启动的下一层模型，每个只处理一个片段，把结果交回来。图片来源：<a href="https://arxiv.org/abs/2512.24601">Zhang 等，2025</a>。}}
-  <ol>
-    <li><b>prompt 变成一个变量。</b>模型自己的上下文里只有任务说明和「输入在某个变量里」这句话。</li>
-    <li><b>模型写代码去看。</b>代码可以打印变量的前 100 个字符、按某个标记把它切开、用关键词搜索，模型每次只看到代码输出的那一小部分。</li>
-    <li><b>模型可以调用模型。</b>代码环境里有一个函数，可以把一个片段和一个问题交给另一个语言模型，拿回答案。被调用的模型也可以是一个 RLM，这样一层套一层，所以叫递归。</li>
-    <li><b>给出最终回答。</b>模型把各个片段的结果汇总，给出最终答案。</li>
-  </ol>
-  <p>这样，处理很长的输入时，最外层模型的上下文始终很短，长内容由下面各层分头处理，只把需要的结果交上来。</p>
-  {{fig 173 | OOLONG 的一个子集上的得分，每道题的上下文大约是 263K 个 token。五根柱子从左到右：GPT-5 直接读全部上下文；GPT-5-mini 直接读全部上下文；以 GPT-5-mini 为基础的 RLM；以 GPT-5 为基础、但关掉了递归调用的 RLM；一个用 GPT-5 加关键词检索的 agent。图片来源：<a href="https://alexzhang13.github.io/blog/2025/rlm/">Alex Zhang 的文章</a>。}}
-  <p>GPT-5 直接读的得分是 34.2%，以 GPT-5-mini 为基础的 RLM 是 51.1%：小模型加上这个结构，超过了大模型直接读。</p>
+  {{fig 172 |}}
+  <p><a href="https://arxiv.org/abs/2512.24601">递归语言模型</a>（Recursive Language Model，RLM）是另一种思路，用来避开 compaction：<mark>把 prompt 本身放进环境，存成一个变量</mark>。图上用户交来的 prompt 是一本很长的书和一个问题，prompt 和语言模型之间的红叉表示 prompt 不直接交给模型，模型面对的是一个代码环境，可以写代码去操作这个变量。黑色的方框是模型写的代码和代码的输出：先打印 prompt 的前 100 个字符，再把 prompt 按章节切开，对每一部分调用 llm_query 函数。这个函数调用的还是语言模型，右边两个小框就是被调用的下一层，每个只处理一个片段，把结果交回来，所以叫递归。长的上下文由下面各层分头处理，最外层只拿回需要的结果，再给出最终回答。</p>
+  {{fig 173 |}}
+  <p>图是 OOLONG 的一个子集上的得分，每道题的上下文大约是 263K 个 token。五根柱子从左到右：GPT-5 直接读全部上下文；GPT-5-mini 直接读；以 GPT-5-mini 为基础的 RLM；以 GPT-5 为基础、但关掉了递归调用的 RLM；一个用 GPT-5 加关键词检索的 agent。GPT-5 直接读的得分是 34.2%，以 GPT-5-mini 为基础的 RLM 是 51.1%，是五个里最高的：小模型加上这个结构，超过了大模型直接读。</p>
+</section>
+
+<section class="sec" id="summary">
+  <h2>回顾</h2>
+  {{fig 175 |}}
+  <p>这一讲讲了五件事：语言模型是什么；模型的结构，包括 Transformer 和线性注意力；训练，包括预训练、中期训练、后训练和为 agent 准备的训练；推理，包括 prefill 和 decode、推理时多花算力；怎样把语言模型用在 agent 里，包括结构化的输入输出和上下文工程。</p>
 </section>

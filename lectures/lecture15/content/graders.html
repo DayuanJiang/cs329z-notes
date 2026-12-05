@@ -1,185 +1,145 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>一种很常用的评分器是代码：把期望的行为写成确定的检查，也就是同样的输入每次都得到同样判定的检查，比如单元测试。</li>
-    <li>很多 agent 任务没有唯一确定的答案。有多个正确答案、要看过程、要看质量、要给部分分的时候，预先写好的代码检查可能覆盖不到。</li>
-    <li>评分器会判错：把做对的判成错的，分数偏低；把做错的判成对的，分数偏高。</li>
-    <li>评分器有三种：代码便宜、快、结果确定，但只能检查写进去的东西；人的判断最接近真实，但又贵又慢；语言模型评审能大批量地跑、能做判断，但有偏差，需要校准。</li>
-    <li>实际的评估有时把几种组合起来用：能用代码的地方用代码，必须判断的地方用语言模型，人用在抽查和校准上。</li>
+    <li>一种常用的验证办法是把期望的行为写成确定的代码检查，比如单元测试。</li>
+    <li>很多 agent 任务没有唯一确定的解法，单元测试可能覆盖不到多个正确答案、过程、质量和部分得分。</li>
+    <li>评分器没有校准好，可能把对的判成错的，或者把错的判成对的，基准测试的分数随之偏低或偏高。</li>
+    <li>评分器有代码、人、语言模型评审三种，在花费、速度、可靠、灵活、规模、细致六个方面各有长短。</li>
+    <li>评估有时把几种评分器组合起来用：能用代码的地方用代码，必须用语言模型的地方用语言模型，人要审慎地用。</li>
   </ul>
 </section>
 
 <section class="sec" id="recap">
   <h2>这一讲主要看「验证」这一块</h2>
-  <p>第 13 讲讲过，一个 agent 基准测试的任务定义有三样：问题描述、环境、验证。环境是 agent 执行任务的地方，里面有它能读写的东西，比如代码仓库、数据库和文件。验证判定 agent 交出的结果算不算通过，做验证的那段逻辑就是评分器。</p>
-  {{fig 5 | agent 读问题描述，在环境里工作，交出结果，最后由验证判定通过或不通过。绿框圈出的验证是这一讲主要讲的一块，框里列了三类验证办法。}}
-  <p>图里的三类验证办法是测试、评分标准和偏好。测试有两种：单元测试检查程序的一小部分，端到端测试把整个系统从头到尾跑一遍，检查最后的结果。评分标准（rubric）是一份写明什么样的表现得几分的说明。偏好指把两个结果摆在一起，让人或模型选出更好的一个，后面叫它两两比较。三类办法和三种评分器大致这样对应：测试由代码来跑，评分标准和偏好由人或语言模型来判。</p>
+  {{fig 5 |}}
+  <p>第 13 讲讲过，基准测试的任务定义有三样：问题描述、环境、验证。图上从左到右：agent 读问题描述，在环境里工作，环境可以是终端、浏览器、模拟器或真实世界，交出结果后由验证判定通过或不通过。绿框圈出的验证是这一讲的主题，框里列了三类办法：单元测试和端到端测试，评分标准（rubric，一份写明什么样的表现得几分的说明），偏好（两个结果摆在一起，选出更好的一个）。</p>
+  <aside class="supp">
+    <p>单元测试检查程序的一小部分，端到端测试把整个系统从头到尾跑一遍，检查最后的结果。三类办法和三种评分器大致这样对应：测试由代码来跑，评分标准和偏好由人或语言模型来判。</p>
+  </aside>
 </section>
 
 <section class="sec" id="code-first">
   <h2>一种常用的办法：把期望的行为写成代码检查</h2>
-  <p>这种办法把期望的行为写成确定的检查，由程序来跑，这一页叫它代码检查。下面的图给三类任务各配了一个基准测试和一条示意的代码检查。</p>
-  {{fig 6 | 三类任务，每一类下面的黑框是一条示意的检查：答案等于参考答案；测试全部通过；数据库里有这个订单。}}
-  <p>BrowseComp 让 agent 上网查资料，回答一个答案很短、但很难查到的问题。SWE-bench 让 agent 修开源代码仓库里真实的 bug。τ-bench 让 agent 当客服，和一个模拟的用户对话，用工具把用户要办的事情办成。图里 BrowseComp 的那条检查只是示意：实际要判断的是两个答案的意思是否相同，逐字比较做不了这件事，所以交给一个模型来判。</p>
+  {{fig 6 |}}
+  <p>一种常用的验证办法是把期望的行为写成确定的检查（同样的输入每次得到同样的判定），形式是单元测试。图上给三类任务各配了一个基准测试和一条示意的检查：查一个事实配 BrowseComp，检查答案是否等于参考答案；修一个 bug 配 SWE-bench，检查测试是否全部通过；下一个订单配 τ-bench，检查订单在不在数据库里。图最下面提出问题：只用代码检查就够了吗？</p>
+  <aside class="supp">
+    <p>BrowseComp 让 agent 上网查资料，回答一个答案很短、但很难查到的问题。SWE-bench 让 agent 修开源代码仓库里真实的 bug。τ-bench 让 agent 当客服，和一个模拟的用户对话，用工具把用户要办的事情办成。图里 BrowseComp 的那条检查只是示意：实际要判断的是两个答案的意思是否相同，逐字比较做不了这件事，所以交给一个模型来判。</p>
+  </aside>
 </section>
 
 <section class="sec" id="beyond">
   <h2>代码检查可能覆盖不到什么</h2>
-  <p>很多 agent 任务没有唯一的、确定的解法。可以把任务排在一条轴上：一头是能用代码确定地检查的任务，另一头是抽象的、需要判断的任务。</p>
-  {{fig 7 | 从左到右，任务越来越难用代码检查：查一个事实，修一个 bug，写一篇论文，把代码改得更好读，做一部好看的电视剧。下面列了代码检查可能覆盖不到的四种情况。}}
+  {{fig 7 |}}
+  <p>很多 agent 任务没有唯一的、确定的解法。图上把任务排在一条轴上，左头是能用代码确定地检查的任务，右头是抽象的、需要判断的任务，从左到右是：查一个事实，修一个 bug，写一篇论文，把代码改得更好读，做一部好看的电视剧。图下面列了单元测试可能覆盖不到的四种情况。</p>
   <ul>
-    <li><b>参考答案之外的正确答案。</b>正确的做法有两个以上，测试只认其中一个。</li>
-    <li><b>过程。</b>除了结果，还要看是怎么做到的。例如客服 agent 退了款，结果是对的，但它没有先核实用户的身份。</li>
-    <li><b>质量。</b>除了对不对，还有好不好。例如代码能跑、测试通过，但写得很难读。</li>
+    <li><b>参考答案之外的正确答案。</b>正确的答案有两个以上。</li>
+    <li><b>过程。</b>除了结果，还要看过程。</li>
+    <li><b>质量。</b>除了对不对，还有好不好。</li>
     <li><b>部分得分。</b>除了通过和不通过，还有中间的状态。</li>
   </ul>
 </section>
 
 <section class="sec" id="errors">
   <h2>评分器判错有两个方向</h2>
-  <p>评分器的判定和实际情况对不上时，基准测试的分数就会偏低或偏高。把「结果实际上是对还是错」和「评分器把它判成对还是错」交叉起来，有四种情况。</p>
-  {{fig 8 | 横向是评分器的判定，纵向是实际的情况。绿色的两格是判对了，红色的两格是判错了，各带一个真实的例子。}}
-  <p><b>把对的判成错的，分数偏低。</b>τ²-bench 是 τ-bench 的后续版本。它的一个任务里，agent 扮演航空公司的客服，一位顾客想改签一张基础经济舱的机票。航空公司的规定是这个舱位不能改签，基准测试期望 agent 拒绝。Anthropic 的模型 Claude Opus 4.5 的做法是先给顾客升舱，再改签，两步都符合规定。评分器没有预料到这种做法，判为失败。出处：<a href="https://www.anthropic.com/news/claude-opus-4-5">Anthropic 介绍 Claude Opus 4.5 的文章</a>；<a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic，2026</a>。</p>
-  <p><b>把错的判成对的，分数偏高。</b>SWE-bench 用两组测试来判定一个补丁。一组叫 fail-to-pass，简称 F2P，是修复之前不通过、修复之后应该通过的测试。另一组叫 pass-to-pass，简称 P2P，是修复前后都应该通过的测试，用来确认没有改坏别的功能。Wang 等人 2025 年的研究指出，SWE-bench 判定补丁时只跑一部分测试文件，仓库里其他的测试不跑，所以补丁改坏了其他文件所测的功能时，SWE-bench 发现不了。他们的实验用了 SWE-bench Verified，它是 SWE-bench 里经过人工确认的一部分题目。他们把三个系统在这些题目上被判为解决的补丁，拿去跑仓库里全部的测试，平均有 7.8% 的补丁通不过。出处：<a href="https://arxiv.org/abs/2503.15223">Wang 等，2025</a>。</p>
-  <p>评分器判得准不准，要像被评的 agent 一样拿数据来检验。这是这一讲的主线。</p>
+  {{fig 8 |}}
+  <p>评分器没有校准好，可能让基准测试的分数人为地偏低或偏高。图上横向是评分器的判定，纵向是解法实际的对错，绿色的两格是判对了，红色的两格是判错了。右上一格是把对的判成错的：在 τ²-bench 上，Claude Opus 4.5 找到了一个更好的解法，评分器没有预料到，出处是 <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic 的文章</a>。左下一格是把错的判成对的：在 SWE-bench 里，有些补丁通过了 F2P 测试（fail-to-pass，修复之前不通过、修复之后应该通过的测试），却通不过没有登记的 P2P 测试（pass-to-pass，修复前后都应该通过的测试），出处是 <a href="https://arxiv.org/abs/2503.15223">Wang 等，2025</a>。</p>
+  <aside class="supp">
+    <p>τ²-bench 是 τ-bench 的后续版本。那个任务里，一位顾客想改签一张基础经济舱的机票，航空公司规定这个舱位不能改签，基准测试期望 agent 拒绝。Claude Opus 4.5 先给顾客升舱，再改签，两步都符合规定，评分器判为失败。出处：<a href="https://www.anthropic.com/news/claude-opus-4-5">Anthropic 介绍 Claude Opus 4.5 的文章</a>。</p>
+    <p>Wang 等人指出，SWE-bench 判定补丁时只跑一部分测试文件。他们把三个系统在 SWE-bench Verified 上被判为解决的补丁拿去跑仓库里全部的测试，平均有 7.8% 的补丁通不过。</p>
+  </aside>
+</section>
+
+<section class="sec" id="runs">
+  <h2>另一个问题：每次运行的结果不一样</h2>
+  {{fig 9 |}}
+  <p>agent 的结果不确定：同一个任务试几次，有的失败，有的成功。图上的例子是一个任务运行（rollout，也叫 trial，指把任务从头到尾做一遍）5 次，结果依次是失败、成功、失败、失败、成功。报告这个结果有三种办法：取平均是 40%，说明每试一次预期的成功率；看是否至少成功一次，结果为「是」，说明 agent 到底有没有能力解出这个任务；看是否每次都成功，结果为「否」，说明这个 agent 能不能指望。<a href="variance.html">第六部分</a>接着讲这个例子。</p>
+</section>
+
+<section class="sec" id="questions">
+  <h2>各部分要回答的问题</h2>
+  {{fig 11 |}}
+  <p>这一讲的每一部分都围绕同一件事：怎样给一个基准测试或任务配上可靠、公平的验证。图上列了四组问题。</p>
+  <ul>
+    <li><b>评分器的种类（Grader Types）。</b>有哪几种评分器？各在什么时候用？</li>
+    <li><b>语言模型评审（LM-as-a-Judge）。</b>什么时候需要语言模型评审？怎么搭？</li>
+    <li><b>偏差和检验判定（Biases + Validating Judgment）。</b>怎样确保判定可信？</li>
+    <li><b>处理不确定性（Handling Non-determinism）。</b>多次运行的结果有差别，怎么把它算进去？</li>
+  </ul>
 </section>
 
 <section class="sec" id="three">
   <h2>三种评分器的对照</h2>
-  <p>按任务的不同，三种评分器在分析 agent 交出的东西时各有长短，花费也不同。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">评分器</th><th scope="col">花费</th><th scope="col">速度</th><th scope="col">结果确定</th><th scope="col">灵活</th><th scope="col">规模</th><th scope="col">细致</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">代码</th><td>便宜</td><td>快</td><td>是</td><td>低</td><td>大</td><td>低</td></tr>
-        <tr><th scope="row">人</th><td>贵</td><td>慢</td><td>部分</td><td>高</td><td>小</td><td>高</td></tr>
-        <tr><th scope="row">语言模型评审</th><td>中等</td><td>快</td><td>部分</td><td>高</td><td>大</td><td>高</td></tr>
-      </tbody>
-    </table>
-    <figcaption>「结果确定」一栏的「部分」指不能保证每次都一样。「灵活」指能不能应付没有预先写明的情况，「规模」指能不能评很多样本，「细致」指能不能分辨质量上细小的差别。</figcaption>
-  </figure>
-  <p>不管哪一种评分器，能看的东西有两样：环境的最终状态，和运行轨迹（trajectory，agent 每一步的动作和看到的结果的完整记录）。看最终状态是评结果，看运行轨迹是评过程。</p>
+  {{fig 13 |}}
+  <p>按任务的不同，三种评分器在分析 agent 交出的东西时各有长短，花费也不同。表里比较六个方面：花费、速度、可靠、灵活、规模、细致。代码便宜、快、可靠、规模大，但灵活和细致两栏都是低。人灵活、细致，但贵、慢、规模小，可靠一栏是「部分」。语言模型评审花费中等，快，灵活、规模、细致三栏都是高，可靠一栏也是「部分」。表下面说，每一种评分器都能看两样东西：环境的最终状态，和运行轨迹（trajectory，agent 每一步的动作和看到的结果的完整记录）。</p>
 </section>
 
 <section class="sec" id="code">
   <h2>代码评分器</h2>
-  <p>代码评分器就是前面说的代码检查，写成可以运行的脚本，检查的对象是环境或运行轨迹。常见的检查有五类：字符串或正则匹配，单元测试（F2P 和 P2P），环境状态检查，静态分析（不运行代码，直接检查代码），工具调用检查（运行轨迹里有没有调用过某个工具）。</p>
-  {{fig 14 | 左边是常见的五类检查。右边是一个示意的评分函数。前两条看结果：测试有没有通过，订单在不在数据库里。第三条看过程：运行轨迹里有没有调用过核实身份的工具。}}
-  <p>不同的基准测试，代码检查的对象不同：有的检查代码仓库，有的检查环境里的其他东西，比如数据库、文件和应用程序的状态。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">基准测试</th><th scope="col">检查什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2310.06770">SWE-bench</a></th><td>仓库自己的 F2P 和 P2P 测试</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2601.11868">Terminal-Bench</a></th><td>为每个任务专门写的测试，在容器（一个隔离的、可以整个重建的运行环境）里运行</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2406.12045">τ-bench</a></th><td>最终的数据库状态，和期望的状态比</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2404.07972">OSWorld</a></th><td>每个任务一个评估脚本，检查文件、配置和应用程序的状态</td></tr>
-      </tbody>
-    </table>
-    <figcaption>Terminal-Bench 让 agent 在命令行里从头到尾完成一件技术工作。OSWorld 让 agent 操作一台装了完整操作系统的电脑。</figcaption>
-  </figure>
-  <p>代码只检查写进去的那些东西。它有三个缺点。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">缺点</th><th scope="col">是什么意思</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">规定了做法<br><span class="muted small">Prescriptive</span></th><td>测试如果检查了某个函数或某个类，解法里就必须有这个函数或这个类</td></tr>
-        <tr><th scope="row">不会更新<br><span class="muted small">Static</span></th><td>测试写好之后就固定了，不会随时间变。环境变了而测试没变，正确的做法可能通不过</td></tr>
-        <tr><th scope="row">没查的都算通过<br><span class="muted small">Reductive</span></th><td>测试没有覆盖到的地方，都默认记为通过</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 14 |}}
+  <p>代码评分器是写成可运行脚本的确定检查，检查的对象是环境或运行轨迹。左边列了五类常见的检查：字符串或正则匹配，单元测试（F2P 和 P2P），环境状态检查，静态分析（不运行代码，直接检查代码），工具调用检查（有没有调用过某个工具）。右边是一个示意的评分函数：前两条看结果，测试有没有通过，订单在不在数据库里；第三条看运行轨迹，里面有没有调用过核实身份的工具。</p>
+  {{fig 15 |}}
+  <p>不同的基准测试，单元测试检查的东西不同。图上从左到右，由检查代码仓库过渡到检查环境：<a href="https://arxiv.org/abs/2310.06770">SWE-bench</a> 检查仓库自己的 F2P 和 P2P 测试；<a href="https://arxiv.org/abs/2601.11868">Terminal-Bench</a> 检查为每个任务专门写的测试，在容器（一个隔离的、可以整个重建的运行环境）里运行；<a href="https://arxiv.org/abs/2406.12045">τ-bench</a> 拿最终的数据库状态和期望的状态比；<a href="https://arxiv.org/abs/2404.07972">OSWorld</a> 用每个任务的脚本检查文件、配置和应用程序的状态。</p>
+  <aside class="supp">
+    <p>Terminal-Bench 让 agent 在命令行里从头到尾完成一件技术工作。OSWorld 让 agent 操作一台装了完整操作系统的电脑。</p>
+  </aside>
+  {{fig 16 |}}
+  <p>代码评分并不完美：它只检查写进去的东西，别的一概不管。图上列了三个缺点。</p>
+  <ul>
+    <li><b>规定了做法（Prescriptive）。</b>测试如果检查了某个函数或某个类，解法里就必须有这个函数或这个类。</li>
+    <li><b>不会更新（Static）。</b>测试不随时间变，写好之后就固定了。</li>
+    <li><b>没查的都算通过（Reductive）。</b>测试没有覆盖到的地方，都默认记为通过。</li>
+  </ul>
 </section>
 
 <section class="sec" id="human">
   <h2>人工评分</h2>
-  <p>人工评分是让人直接判断 agent 做出来的东西。对开放式的工作，这往往是有效的办法。常见的做法有四种。</p>
-  {{fig 17 | 左边是四种常见的做法。右边是两两比较的界面：两个回答并排，评分的人选「A 更好」「一样」或「B 更好」。}}
+  {{fig 17 |}}
+  <p>人工评分是让人直接判断 agent 做出来的东西，对比较开放的工作可以很有效。左边列了四种常见的做法：专家评分，请这个领域的专业人员来看；大众投票，请很多非专业的人来投；两两比较（pairwise），把 A 和 B 两个结果放在一起比；真实使用，让真实的用户和 agent 一起工作，用完之后打分。右边是两两比较的界面：两个回答并排，评分的人选「A 更好」「一样」或「B 更好」。</p>
+  {{fig 18 |}}
+  <p>评的主题不同，找的人也不同。图上举了三个评估，每个都写了谁来评、怎么评、分数是什么。</p>
   <ul>
-    <li><b>专家评分。</b>请这个领域的专业人员来看。</li>
-    <li><b>大众投票。</b>请很多非专业的人来投票。</li>
-    <li><b>两两比较（pairwise）。</b>把两个结果放在一起，问哪个更好。</li>
-    <li><b>真实使用。</b>让真实的用户和 agent 一起工作，用完之后打分。</li>
+    <li><b><a href="https://arxiv.org/abs/2403.04132">Chatbot Arena</a>。</b>匿名的大众来评，在两个匿名模型的回答之间投票，票汇总成 Elo 分（按对战胜负算出的等级分）。</li>
+    <li><b><a href="https://arxiv.org/abs/2510.04374">GDPval</a>。</b>44 个职业的从业专家来评，盲比模型和人类专家交出的工作成果，分数是模型对专家的胜率。</li>
+    <li><b><a href="https://arxiv.org/abs/2412.15701">Co-Gym</a> 里真人参加的设置。</b>带着自己任务的真实用户来评，在共享工作区里和 agent 协作，用完之后打分，结果和协作过程都评。</li>
   </ul>
-  <p>评的主题不同，找的人也不同。下面是三个例子。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">评估</th><th scope="col">谁来评</th><th scope="col">怎么评</th><th scope="col">分数是什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2403.04132">Chatbot Arena</a></th><td>匿名的大众</td><td>用户自己提问，同时看到两个匿名模型的回答，投票选更好的一个</td><td>所有投票汇总成每个模型的一个强度分，早期用 Elo 分（按对战胜负算出的等级分）</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2510.04374">GDPval</a></th><td>44 个职业的从业专家</td><td>盲评：专家给没有标注来源的工作成果排序，其中有模型做的，也有人类专家做的</td><td>模型的成果被评为比人类专家的更好或一样好的比例</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2412.15701">Co-Gym</a> 里真人参加的设置</th><td>有实际需要的用户</td><td>用户在一个带共享工作区的网页应用里，和 agent 一起完成任务</td><td>结果和协作过程两方面都评</td></tr>
-      </tbody>
-    </table>
-    <figcaption>GDPval 是 OpenAI 2025 年发布的评估，任务取自各行业专业人员有代表性的实际工作。Co-Gym 的全名是 Collaborative Gym，是研究人和 agent 怎样协作的评估框架。</figcaption>
-  </figure>
-  <p>人的判断是最可信的参照，它最接近真实的情况。但收集起来很花时间。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">缺点</th><th scope="col">是什么意思</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">贵<br><span class="muted small">Expensive</span></th><td>贵在人的时间上：每出一个新模型，都要重新找一轮人来评，粗略地估计，一轮要几天到几周</td></tr>
-        <tr><th scope="row">意见不一<br><span class="muted small">Disagreement</span></th><td>两个评分的人可能得出不同的结论，所以要报告评分者之间的一致程度。GDPval 里两位人类专家的判断一致的比例是 71%</td></tr>
-        <tr><th scope="row">难以重跑<br><span class="muted small">Hard to Rerun</span></th><td>评分的人群和当时的情境都会变，结果没法原样复现，用户和 agent 的一次会话也没法重放</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  <aside class="supp">
+    <p>GDPval 是 OpenAI 2025 年发布的评估，任务取自各行业专业人员有代表性的实际工作，它的分数是模型的成果被评为比人类专家的更好或一样好的比例。Co-Gym 的全名是 Collaborative Gym，是研究人和 agent 怎样协作的评估框架。</p>
+  </aside>
+  {{fig 19 |}}
+  <p>人的投票是最可信的参照，它最接近真实的情况，但收集起来花时间。图上列了三个缺点。</p>
+  <ul>
+    <li><b>贵（Expensive）。</b>每出一个新模型，都要重新找一轮人来评，一次评估要几天到几周。</li>
+    <li><b>意见不一（Disagreement）。</b>两个评分的人可能得出不同的结论，所以要报告评分者之间的一致程度。</li>
+    <li><b>难以重跑（Hard to Rerun）。</b>评分的人群和情境都会变，结果没法原样复现，会话也没法重放。</li>
+  </ul>
+  <aside class="supp">
+    <p>意见不一的一个例子：GDPval 里两位人类专家的判断一致的比例是 71%。</p>
+  </aside>
 </section>
 
 <section class="sec" id="lm">
   <h2>语言模型评审</h2>
-  <p>语言模型评审是用一个语言模型来代替人类评分员：把评分标准写进 prompt（交给模型的那段输入文字），让模型照着判断。英文叫 LLM-as-a-Judge。常见的问法有四种。</p>
-  {{fig 20 | 左边是四种常见的问法。右边是一个示意的评审 prompt：给出问题、agent 的回答和参考答案，只判断最后的答案是否一致。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">问法</th><th scope="col">问评审的问题</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">对照参考答案<br><span class="muted small">Reference-based</span></th><td>这个回答和参考答案一致吗？</td></tr>
-        <tr><th scope="row">按评分标准打分<br><span class="muted small">Rubric scoring</span></th><td>按这份标准，这个回答能得几分？比如 1 到 10</td></tr>
-        <tr><th scope="row">两两比较<br><span class="muted small">Pairwise</span></th><td>这两个回答哪个更好？</td></tr>
-        <tr><th scope="row">断言<br><span class="muted small">Assertions</span></th><td>关于这个输出的这句话是真的吗？</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>不同的基准测试，交给评审的判断有的很具体，有的很开放。下表从上到下，交给评审的判断越来越开放。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">基准测试</th><th scope="col">评审看到什么</th><th scope="col">评审决定什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2504.12516">BrowseComp</a>、<a href="https://arxiv.org/abs/2501.14249">Humanity's Last Exam</a></th><td>问题、回答和参考答案</td><td>最后的答案是不是等价</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2306.05685">MT-Bench</a></th><td>一段多轮对话</td><td>打 1 到 10 分，或者在两个回答里选更好的</td></tr>
-        <tr><th scope="row"><a href="https://github.com/tatsu-lab/alpaca_eval">AlpacaEval 2.0</a></th><td>被测模型的回答，和一个固定的参照模型的回答</td><td>哪个更好。分数是按长度校正过的胜率，见<a href="bias.html#length">第五部分</a></td></tr>
-      </tbody>
-    </table>
-    <figcaption>Humanity's Last Exam 是一套 2,500 道很难的题。MT-Bench 是一套 80 道人工设计的两轮问答题。AlpacaEval 2.0 是一个用语言模型当评审的聊天模型排行榜，按胜率排名。</figcaption>
-  </figure>
-  <p>语言模型评审像代码一样能大批量地跑，像人一样能做判断。它的缺点有三个。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">缺点</th><th scope="col">是什么意思</th><th scope="col">怎么应对</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">结果不确定<br><span class="muted small">Non-deterministic</span></th><td>同样的输入，两次可能得到不同的判定</td><td>用多个评审，或者让同一个评审判多次再汇总</td></tr>
-        <tr><th scope="row">有偏差<br><span class="muted small">Biased</span></th><td>偏向排在某个位置的回答、更长的回答、和它是同一个模型写的回答</td><td>见<a href="bias.html">第五部分</a></td></tr>
-        <tr><th scope="row">需要校准<br><span class="muted small">Needs Calibration</span></th><td>它有多好，取决于它的判断和人的判断有多一致</td><td>拿一批人工标注的样本对照，见<a href="bias.html#validate">第五部分</a></td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 20 |}}
+  <p>语言模型评审是用一个语言模型代替人类评分员，把评分标准写进 prompt（交给模型的那段输入文字）。左边列了四种常见的问法：对照参考答案（Reference-based），问回答和参考答案是否一致；按评分标准打分（Rubric scoring），比如打 1 到 10 分；两两比较（Pairwise），问哪个更好；断言（Assertions），问关于这个输出的一句话是不是真的。右边是一个示意的评审 prompt：给出问题、agent 的回答和正确答案，只判断最后的答案是否一致，评审输出提取到的答案、理由和判定。</p>
+  {{fig 21 |}}
+  <p>不同的基准测试，交给评审的判断有多有少。图上从左到右，判断从「是否一致」这样具体的问题过渡到开放的偏好。<a href="https://arxiv.org/abs/2504.12516">BrowseComp</a> 和 <a href="https://arxiv.org/abs/2501.14249">HLE</a>：评审看到回答和参考答案，决定最后的答案是否等价。<a href="https://arxiv.org/abs/2306.05685">MT-Bench</a>：评审看到一段多轮对话，打 1 到 10 分，或者在两个回答里选更好的。<a href="https://github.com/tatsu-lab/alpaca_eval">AlpacaEval</a>：评审看到被测模型的回答和参照的回答，决定哪个更好，分数是按长度校正过的胜率，见<a href="bias.html#length">第五部分</a>。</p>
+  <aside class="supp">
+    <p>HLE 的全名是 Humanity's Last Exam，是一套 2,500 道很难的题。MT-Bench 是一套 80 道人工设计的两轮问答题。AlpacaEval 2.0 是一个用语言模型当评审的聊天模型排行榜，按胜率排名。</p>
+  </aside>
+  {{fig 22 |}}
+  <p>语言模型评审像代码一样能大批量地跑，像人一样能做判断，但两边的问题它也都有。图上列了三个缺点。</p>
+  <ul>
+    <li><b>结果不确定（Non-deterministic）。</b>同样的输入可能得到不同的判定，应对办法是用多个评审或多次取样。</li>
+    <li><b>有偏差（Biased）。</b>它偏向某些位置、更长的回答和它自己的风格，怎么应对见<a href="bias.html">第五部分</a>。</li>
+    <li><b>需要校准（Needs Calibration）。</b>它有多好，取决于它的判断和人的判断有多一致，怎样让两者一致见<a href="bias.html#validate">第五部分</a>。</li>
+  </ul>
 </section>
 
 <section class="sec" id="combine">
   <h2>组合起来用</h2>
-  <p>评估有时会把几种评分器组合起来。Anthropic 2026 年的文章给的建议是：能用确定的代码检查的地方用代码，必须判断或需要更多灵活性的地方用语言模型，人工评分要少用，用在需要另外再核对一遍的地方。出处：<a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic，2026</a>。</p>
-  {{fig 23 | 左边的框列了三项：全部通过、加权、校准。右边的点阵列出八个评估各用了哪种评分器：蓝色是代码，棕色是人，紫色是语言模型评审。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">图里左边的三项</th><th scope="col">怎么做</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">全部通过<br><span class="muted small">All must pass</span></th><td>每个评分器都判通过，任务才算通过。例如测试通过，并且语言模型按评分标准判定代码写得干净</td></tr>
-        <tr><th scope="row">加权<br><span class="muted small">Weighted</span></th><td>各个评分器的分数加权相加，超过一个门槛算通过</td></tr>
-        <tr><th scope="row">校准<br><span class="muted small">Calibrate</span></th><td>人定期抽查语言模型评审的判定，保持两者一致</td></tr>
-      </tbody>
-    </table>
-    <figcaption>前两项是把几个评分器的结果合成一个任务结果的办法，第三项讲的是让人检查语言模型评审。</figcaption>
-  </figure>
-  <p>点阵上的八个评估是这样的：SWE-bench、τ-bench 和 OSWorld 用代码，BrowseComp 和 MT-Bench 用语言模型评审，Chatbot Arena 和 Co-Gym 里真人参加的设置用人，GDPval 用人和语言模型评审，它主要的评分办法是专家盲评，语言模型评审是试验性的。</p>
+  {{fig 23 |}}
+  <p>评估有时把几种评分器组合起来用：能用确定的代码单元测试的地方用代码，必须用语言模型的地方用语言模型，人要审慎地用。左边的框列了三项把评估结果合起来的办法：全部通过（All must pass），例如测试通过，并且语言模型按评分标准判定代码写得干净；加权（Weighted），各项分数加起来达到一个门槛；校准（Calibrate），人抽查语言模型的判定，保持两者一致。右边的点阵列出八个评估各用哪种评分器：SWE-bench、τ-bench 和 OSWorld 用代码，BrowseComp 和 MT-Bench 用语言模型评审，Chatbot Arena 和 Co-Gym 里真人参加的设置用人，GDPval 用人和语言模型评审。</p>
+  <aside class="supp">
+    <p>图上方那句建议出自 <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic 2026 年的文章</a>。GDPval 主要的评分办法是专家盲评，语言模型评审是试验性的。</p>
+  </aside>
 </section>

@@ -1,73 +1,80 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
-  <ul class="takeaways">
-    <li>评估的运行框架（evaluation harness）负责给 agent 指令、并发地跑任务、记录每一步、调用评分器、汇总结果。</li>
-    <li>对它的要求有三条：评估里的 agent 和线上的基本一样，每次运行互相隔离、从干净的环境开始，环境本身不干扰分数。</li>
-    <li>从零搭一套评估有一份路线，编号从第 0 步到第 8 步，分三组：收集任务，设计评估的运行框架和评分器，长期维护。</li>
-    <li>分数低的时候，先怀疑评估这一边。Claude Opus 4.5 在 CORE-Bench 这个基准测试最难一档任务上答对的比例，用基准测试自带的 agent 的运行框架时是 42%，换了 agent 的运行框架、改掉评分的错之后是 95%。</li>
-    <li>要知道评分器是不是在正常工作，必须去读运行轨迹和评分的结果。</li>
-  </ul>
+  <p>这一部分没有对应的配图。它的内容取自前面的图引用过的 Anthropic 的文章《<a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>》，所以全部放在补充框里。</p>
+  <aside class="supp">
+    <ul>
+      <li>评估的运行框架（evaluation harness）负责给 agent 指令、并发地跑任务、记录每一步、调用评分器、汇总结果。</li>
+      <li>对它的要求有三条：评估里的 agent 和线上的基本一样，每次运行互相隔离、从干净的环境开始，环境本身不干扰分数。</li>
+      <li>从零搭一套评估有一份路线，编号从第 0 步到第 8 步，分三组：收集任务，设计评估的运行框架和评分器，长期维护。</li>
+      <li>分数低的时候，先怀疑评估这一边：评分有没有判错，任务说明有没有歧义，agent 的运行框架有没有限制模型。</li>
+      <li>要知道评分器是不是在正常工作，必须去读运行轨迹和评分的结果。</li>
+    </ul>
+  </aside>
 </section>
 
 <section class="sec" id="harness">
   <h2>两种运行框架，以及评估的那一种要做到什么</h2>
-  <p>这一部分依据的是 Anthropic 在 2026 年 1 月发表的文章《Demystifying evals for AI agents》，它总结的是 Anthropic 自己和它的客户搭评估的经验。出处：<a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic，2026</a>。</p>
-  <p>「运行框架」这个词指两样不同的东西。agent 的运行框架给模型工具、管理多轮对话，属于被评的对象，例子是 Anthropic 为自己的模型 Claude 做的 Claude Code。评估的运行框架把一批任务交给 agent 去做，并给结果打分，属于评估。文章说，评估「一个 agent」的时候，评的是 agent 的运行框架和模型合在一起的表现。</p>
-  <p>在搭评估的运行框架的时候，文章提了三条要求。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">要求</th><th scope="col">说明</th><th scope="col">做不到会怎样</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">评估里的 agent 和线上的 agent 基本一样</th><td>用的模型、工具、prompt 要和实际产品里的大致相同</td><td>评估里的分数说明不了产品的表现</td></tr>
-        <tr><th scope="row">每次运行互相隔离</th><td>每次运行都从一个干净的环境开始，不留下上一次的文件和缓存数据</td><td>分数可能偏低，也可能偏高。文章举的例子是，在一些内部的评估里，Claude 通过查看前几次运行留下的 git 历史，在某些任务上得到了不公平的优势</td></tr>
-        <tr><th scope="row">环境本身不干扰分数</th><td>环境的限制，比如内存不够，不应该成为失败的原因</td><td>好几次运行因为同一个环境限制而失败时，评估结果不能用来衡量 agent 的表现</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  <aside class="supp">
+    <p>这篇文章发表于 2026 年 1 月，总结的是 Anthropic 自己和它的客户搭评估的经验。「运行框架」这个词指两样不同的东西。agent 的运行框架给模型工具、管理多轮对话，属于被评的对象，例子是 Anthropic 为自己的模型 Claude 做的 Claude Code。评估的运行框架把一批任务交给 agent 去做，并给结果打分，属于评估。文章说，评估「一个 agent」的时候，评的是 agent 的运行框架和模型合在一起的表现。</p>
+    <p>在搭评估的运行框架的时候，文章提了三条要求。</p>
+    <figure class="plate">
+      <table class="tbl">
+        <thead><tr><th scope="col">要求</th><th scope="col">说明</th><th scope="col">做不到会怎样</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">评估里的 agent 和线上的 agent 基本一样</th><td>用的模型、工具、prompt 要和实际产品里的大致相同</td><td>评估里的分数说明不了产品的表现</td></tr>
+          <tr><th scope="row">每次运行互相隔离</th><td>每次运行都从一个干净的环境开始，不留下上一次的文件和缓存数据</td><td>分数可能偏低，也可能偏高。文章举的例子是，在一些内部的评估里，Claude 通过查看前几次运行留下的 git 历史，在某些任务上得到了不公平的优势</td></tr>
+          <tr><th scope="row">环境本身不干扰分数</th><td>环境的限制，比如内存不够，不应该成为失败的原因</td><td>好几次运行因为同一个环境限制而失败时，评估结果不能用来衡量 agent 的表现</td></tr>
+        </tbody>
+      </table>
+    </figure>
+  </aside>
 </section>
 
 <section class="sec" id="suites">
   <h2>两种评估集：测能力的和防退步的</h2>
-  <p>评估集是为了衡量某些能力或行为而设计的一组任务。文章把评估集按用途分成两种。测能力的评估集问的是这个 agent 哪些事能做好，开始时通过率要低，选的是 agent 还做不好的任务。防退步的评估集问的是以前能做的事现在还都能做吗，通过率应该接近 100%，分数下降说明有东西被改坏了。测能力的评估集的通过率变得很高之后，就把它当作防退步的评估集，持续地跑。</p>
+  <aside class="supp">
+    <p>评估集是为了衡量某些能力或行为而设计的一组任务。测能力的评估集问的是这个 agent 哪些事能做好，选的是 agent 还做不好的任务，开始时通过率要低。防退步的评估集问的是以前能做的事现在还都能做吗，通过率应该接近 100%，分数下降说明有东西被改坏了。测能力的评估集的通过率变得很高之后，就把它当作防退步的评估集，持续地跑。</p>
+  </aside>
 </section>
 
 <section class="sec" id="roadmap">
   <h2>从零搭一套评估的路线</h2>
-  <p>文章把经验整理成一份路线，总纲是：尽早定义什么叫成功，把它清楚地量出来，然后不断地改。路线的编号从第 0 步到第 8 步，分成三组。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">步骤</th><th scope="col">标题</th><th scope="col">要点</th></tr></thead>
-      <tbody>
-        <tr><th scope="row" colspan="3">第一组：收集最初的任务</th></tr>
-        <tr><th scope="row" class="nw">第 0 步</th><td>尽早开始</td><td>从真实的失败里取 20 到 50 个简单的任务，就是很好的开始</td></tr>
-        <tr><th scope="row" class="nw">第 1 步</th><td>从已经在手工测的东西开始</td><td>每次发版前手工检查的那些行为、用户报告的失败，都可以变成测试</td></tr>
-        <tr><th scope="row" class="nw">第 2 步</th><td>写没有歧义的任务，并配上参考解法</td><td>两位领域专家各自独立判断时，会得出同样的通过或不通过的结论。参考解法证明任务可解、评分器配置正确</td></tr>
-        <tr><th scope="row" class="nw">第 3 步</th><td>让题目在两个方向上平衡</td><td>既测「该做的时候做了没有」，也测「不该做的时候有没有做」</td></tr>
-        <tr><th scope="row" colspan="3">第二组：设计评估的运行框架和评分器</th></tr>
-        <tr><th scope="row" class="nw">第 4 步</th><td>搭一个稳固的评估的运行框架，配上稳定的环境</td><td>见<a href="#harness">前面的三条要求</a></td></tr>
-        <tr><th scope="row" class="nw">第 5 步</th><td>用心设计评分器</td><td>能用确定的评分器就用，必要时用语言模型评审，人工评分要少用。主要评 agent 做出的结果，少评它自己选的做法，比如先调用哪个工具、分几步做。任务的规定明确要求的步骤仍然要查</td></tr>
-        <tr><th scope="row" colspan="3">第三组：长期维护和使用</th></tr>
-        <tr><th scope="row" class="nw">第 6 步</th><td>检查运行轨迹</td><td>读很多次运行的轨迹和评分，确认评分器在正常工作</td></tr>
-        <tr><th scope="row" class="nw">第 7 步</th><td>留意测能力的评估集是否饱和</td><td>通过率变得很高之后，从分数上已经看不出 agent 还有哪里可以改进</td></tr>
-        <tr><th scope="row" class="nw">第 8 步</th><td>让更多的人贡献任务并持续维护，使评估集长期可用</td><td>评估集需要持续的关注和明确的负责人</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  <aside class="supp">
+    <p>文章把经验整理成一份路线，总纲是：尽早定义什么叫成功，把它清楚地量出来，然后不断地改。路线的编号从第 0 步到第 8 步，分成三组。</p>
+    <figure class="plate">
+      <table class="tbl">
+        <thead><tr><th scope="col">步骤</th><th scope="col">标题</th><th scope="col">要点</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" colspan="3">第一组：收集最初的任务</th></tr>
+          <tr><th scope="row" class="nw">第 0 步</th><td>尽早开始</td><td>从真实的失败里取 20 到 50 个简单的任务，就是很好的开始</td></tr>
+          <tr><th scope="row" class="nw">第 1 步</th><td>从已经在手工测的东西开始</td><td>每次发版前手工检查的那些行为、用户报告的失败，都可以变成测试</td></tr>
+          <tr><th scope="row" class="nw">第 2 步</th><td>写没有歧义的任务，并配上参考解法</td><td>两位领域专家各自独立判断时，会得出同样的通过或不通过的结论。参考解法证明任务可解、评分器配置正确</td></tr>
+          <tr><th scope="row" class="nw">第 3 步</th><td>让题目在两个方向上平衡</td><td>既测「该做的时候做了没有」，也测「不该做的时候有没有做」</td></tr>
+          <tr><th scope="row" colspan="3">第二组：设计评估的运行框架和评分器</th></tr>
+          <tr><th scope="row" class="nw">第 4 步</th><td>搭一个稳固的评估的运行框架，配上稳定的环境</td><td>见<a href="#harness">前面的三条要求</a></td></tr>
+          <tr><th scope="row" class="nw">第 5 步</th><td>用心设计评分器</td><td>能用确定的评分器就用，必要时用语言模型评审，人工评分要少用。主要评 agent 做出的结果，少评它自己选的做法。任务的规定明确要求的步骤仍然要查</td></tr>
+          <tr><th scope="row" colspan="3">第三组：长期维护和使用</th></tr>
+          <tr><th scope="row" class="nw">第 6 步</th><td>检查运行轨迹</td><td>读很多次运行的轨迹和评分，确认评分器在正常工作</td></tr>
+          <tr><th scope="row" class="nw">第 7 步</th><td>留意测能力的评估集是否饱和</td><td>通过率变得很高之后，从分数上已经看不出 agent 还有哪里可以改进</td></tr>
+          <tr><th scope="row" class="nw">第 8 步</th><td>让更多的人贡献任务并持续维护，使评估集长期可用</td><td>评估集需要持续的关注和明确的负责人</td></tr>
+        </tbody>
+      </table>
+    </figure>
+  </aside>
 </section>
 
 <section class="sec" id="incidents">
   <h2>分数低的时候，先怀疑评估</h2>
-  <p>文章有一个反复出现的观点：评估自身的有些问题不容易发现，agent 表现得不错，分数却很低，原因在评分的 bug、agent 的运行框架对模型的限制，或者任务说明的歧义。</p>
-  <p>它举的一个例子出在 <a href="https://arxiv.org/abs/2409.11363">CORE-Bench</a> 上，这个基准测试让 agent 用论文附带的代码和数据复现研究结果。Claude Opus 4.5 在最难一档任务上答对的比例，用基准测试自带的 agent 的运行框架时是 42%。只把 agent 的运行框架换成 Claude Code 是 <a href="https://substack.com/@sayash/note/c-183913356">78%</a>。再人工改判 8 个被评错的任务、删掉 1 个已经无法复现的任务之后是 95%。被改判的任务里，有的评分过于严格，有的任务说明有歧义。</p>
-  <p>文章给出的规矩是：在有人去查过评估的细节、读过一些运行轨迹之前，不直接相信评估的分数。这个例子出自模型厂商自己的文章，被低估的是它自己的模型。它能说明评估会低估 agent，这种情况有多常见，要看独立的来源。</p>
+  <aside class="supp">
+    <p>文章有一个反复出现的观点：评估自身的有些问题不容易发现，agent 表现得不错，分数却很低，原因在评分的 bug、agent 的运行框架对模型的限制，或者任务说明的歧义。</p>
+    <p>它举的一个例子出在 <a href="https://arxiv.org/abs/2409.11363">CORE-Bench</a> 上，这个基准测试让 agent 用论文附带的代码和数据复现研究结果。Claude Opus 4.5 在最难一档任务上答对的比例，用基准测试自带的 agent 的运行框架时是 42%。只把 agent 的运行框架换成 Claude Code 是 <a href="https://substack.com/@sayash/note/c-183913356">78%</a>。再人工改判 8 个被评错的任务、删掉 1 个已经无法复现的任务之后是 95%。被改判的任务里，有的评分过于严格，有的任务说明有歧义。</p>
+    <p>文章给出的规矩是：在有人去查过评估的细节、读过一些运行轨迹之前，不直接相信评估的分数。这个例子出自模型厂商自己的文章，被低估的是它自己的模型。它能说明评估会低估 agent，这种情况有多常见，要看独立的来源。</p>
+  </aside>
 </section>
 
 <section class="sec" id="transcripts">
   <h2>读运行轨迹</h2>
-  <p>一个任务失败时，运行轨迹能说明是 agent 真的犯了错，还是评分器拒绝了一个正确的解法。判断评估好不好的标准是：一个任务被判失败时，读轨迹的人会觉得判得合理，能清楚地看出 agent 错在哪里、为什么错。</p>
-</section>
-
-<section class="sec" id="methods">
-  <h2>自动评估只是办法之一</h2>
-  <p>自动评估只是了解 agent 表现的办法之一。文章列了六种办法：自动评估，线上监控，A/B 测试（把不同的版本分给真实的用户流量来比较），用户反馈，人工读运行轨迹，专门组织的人工评分。没有哪一种办法能发现所有的问题。文章的总结是：最有效的团队把这些办法组合起来，用自动评估在每次改动之后很快看到效果，用线上监控来了解真实情况，用定期的人工检查来校准。</p>
+  <aside class="supp">
+    <p>一个任务失败时，运行轨迹能说明是 agent 真的犯了错，还是评分器拒绝了一个正确的解法。判断评估好不好的标准是：一个任务被判失败时，读轨迹的人会觉得判得合理，能清楚地看出 agent 错在哪里、为什么错。</p>
+  </aside>
 </section>

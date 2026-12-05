@@ -1,94 +1,77 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>运行框架给模型工具，管理多轮对话的历史，执行模型发出的动作，再把结果交还给模型。一个 agent 等于模型加运行框架。</li>
-    <li>搭一个运行框架要做四类设计选择：工具、记忆、上下文管理、执行。</li>
-    <li>没有哪一种搭法是唯一正确的。好的运行框架要在任务成功率、花费、延迟和用户的控制权之间取得平衡，怎样平衡取决于用途。</li>
-    <li>这一部分看四个开源的例子。mini-SWE-agent、OpenHands、Pi 三个面向编程任务，在工具、上下文管理和执行上做了不同的选择。OpenClaw 是长期在线的个人助手。</li>
-    <li>同一个模型换一个运行框架，结果会变。一项对三个成熟运行框架的测量里，差别最明显的是花费，成功率的差别大多分不出高低。</li>
+    <li>在一个 agent 里，除了外部环境，其余的都算运行框架：围绕着模型搭起来、让 agent 能工作的那些东西。</li>
+    <li>搭一个 agent 要做设计选择：工具、记忆、上下文管理、执行。</li>
+    <li>没有哪一种搭法是唯一正确的，好的运行框架要在任务成功率、花费、延迟和用户的控制权之间取得平衡，怎样平衡取决于用途。</li>
+    <li>这一部分看四个开源的例子：mini-SWE-agent、OpenHands、Pi 和 OpenClaw，它们在工具、历史怎么存、命令怎么执行上做了不同的选择。</li>
+    <li>同一个模型换一个运行框架，成功率和花费都会变。</li>
   </ul>
 </section>
 
 <section class="sec" id="what">
   <h2>运行框架是什么</h2>
-  <p>前面三部分的 DSPy 和 LangGraph 是给你写程序用的库。这一部分讲的运行框架是另一类东西，看的几个都是别人已经搭好、装上就能用的。</p>
-  {{fig 80 | 一个 agent 的组成。红框里是运行框架和模型：规划和推理、记忆、模型本身、工具，以及 agent 发出的动作。红框外面是环境，比如桌面操作系统、浏览器、数据库。agent 对环境做动作，再观察环境的变化。}}
-  <p class="lead-in">图里除了外部环境以外的东西，都算在 agent 这一边。<mark>其中围绕着模型搭起来、让 agent 能工作的那部分程序，就是运行框架</mark>。</p>
+  {{fig 79 |}}
+  <p>现在讲到这条线的右端：别人已经搭好的 agent，也就是开源的运行框架。</p>
+  {{fig 80 |}}
+  <p class="lead-in">这张图是一个 agent 的组成。红框里有规划和推理、记忆、模型、工具和 agent 发出的动作。红框外面是环境，比如桌面操作系统、浏览器、数据库，agent 对环境做动作，再观察环境。<mark>除了外部环境，其余的都算运行框架：围绕着模型搭起来、让 agent 能工作的那些东西</mark>。</p>
 </section>
 
 <section class="sec" id="choices">
   <h2>运行框架之间差在哪</h2>
-  <p>搭一个 agent 要做很多设计选择，这些选择决定了它的运行框架是什么样。主要的有四类。表里的上下文（context）指每次调用模型时发给它的全部内容。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">选择</th><th scope="col">要决定的事</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">工具</th><td>给模型哪些工具。是只给一个能执行任意命令的终端，还是给读文件、改文件、搜索等一组专门的工具</td></tr>
-        <tr><th scope="row">记忆</th><td>哪些信息要跨越多次对话保留下来，存在哪里，什么时候取出来</td></tr>
-        <tr><th scope="row">上下文管理</th><td>对话历史怎么存，每次调用模型时把历史里的哪些内容放进上下文，工具返回的结果怎样写回历史</td></tr>
-        <tr><th scope="row">执行</th><td>模型发出的动作怎样执行。命令在哪里跑，上一条命令留下的状态下一条还在不在，要不要先征得用户同意</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>不同的运行框架针对各自的任务和运行环境，做了不同的取舍。一个好的运行框架要在四件事之间取得平衡：任务成功率、花费、延迟、用户的控制权。合适的平衡点取决于用途。Claude Code（Anthropic 做的、面向编程任务的运行框架）这样的产品是给人在终端里一边看一边用的，用户怎样和它交互就很重要。另一些运行框架主要用来自动地跑完任务，中途有没有人参与就不那么要紧。</p>
+  {{fig 81 |}}
+  <p>搭一个 agent 要做一连串设计选择：给模型哪些工具，怎样管理记忆和上下文，工具怎样执行，工具返回的结果怎样写回上下文。不同的运行框架针对各自的任务和运行环境，做了不同的取舍。好的运行框架要在任务成功率、花费、延迟和用户的控制权之间取得平衡，合适的平衡点取决于用途。Claude Code（Anthropic 做的、面向编程任务的运行框架）很看重用户怎样和它交互。另一些运行框架主要用来自动跑完任务，用户参与多少就不那么要紧。</p>
 </section>
 
 <section class="sec" id="four">
   <h2>四个开源的例子</h2>
-  <h3>mini-SWE-agent：只有 bash 一个工具，每条命令互相独立</h3>
-  <p><a href="https://github.com/SWE-agent/mini-swe-agent">mini-SWE-agent</a> 出自普林斯顿和斯坦福的一个团队。这个团队之前做了 SWE-bench（一组取自 GitHub 上真实软件问题的评测题目）和 SWE-agent。SWE-agent 是面向编程任务的运行框架，给模型配了不少专门的工具和接口。mini-SWE-agent 是照着「简单得多、效果仍然接近」的目标重做的。</p>
-  <ul>
-    <li><b>除了 bash 没有别的工具。</b>bash 是接收命令并执行的命令行程序。读文件、改文件、搜索，全部由模型自己写命令完成。</li>
-    <li><b>历史完全是一条线。</b>agent 每走一步，就往消息列表后面追加一条。发给模型的消息和事后保存的运行轨迹（trajectory，每一步的动作和结果的完整记录）是同一份东西。</li>
-    <li><b>每个动作互相独立。</b>它不维持一个持续的命令行会话，每条命令都在一个新的进程里执行。后果是 <code>cd</code> 换的目录、<code>export</code> 设的环境变量，到下一条命令就没有了。好处是没有一个长期存活的会话需要维护，放进 Docker 这类隔离环境里做评测时省去不少麻烦。</li>
-  </ul>
-
-  <h3>OpenHands：把每一步都记成事件</h3>
-  <p><a href="https://github.com/OpenHands/OpenHands">OpenHands</a> 对应的论文是 <a href="https://arxiv.org/abs/2407.16741">Wang 等，2024</a>。和 mini-SWE-agent 相比，它在历史和命令执行这两件事上选了更复杂的做法，另外多了一项卡住检测。</p>
-  <ul>
-    <li><b>每一步存成一个事件。</b>模型的每次回答、每个动作、每个结果都是一个事件，追加到一份只增不改的事件日志里。每次调用模型之前，发给模型的消息由这些事件转换出来。开启持久化之后，每个事件在磁盘上是一个单独的 JSON 文件，可以用来恢复一次中断的会话。</li>
-    <li><b>终端是持续存在的。</b>它用 tmux（一个让终端会话在后台持续运行的工具）开一个会话，所以切换过的目录、设过的环境变量、激活过的 Python 虚拟环境，在后面的命令里都还在。这一点正好和 mini-SWE-agent 相反。</li>
-    <li><b>卡住了会自己停。</b>它有一个<a href="https://docs.openhands.dev/sdk/guides/agent-stuck-detector">检测器</a>，发现 agent 反复做同样的动作而没有进展，就结束运行，比如同一个动作得到同一个结果，重复了 4 次。</li>
-  </ul>
-
-  <h3>Pi：四个工具，没有权限系统</h3>
-  <p><a href="https://github.com/earendil-works/pi">Pi</a> 是 Mario Zechner 写的面向编程任务的运行框架。</p>
-  <ul>
-    <li><b>只有四个工具。</b>read、write、edit 和 bash。作者在 2025 年 11 月的<a href="https://mariozechner.at/posts/2025-11-30-pi-coding-agent/">文章</a>里说，system prompt（第二部分里写作 system message）加上工具的定义，合起来不到 1,000 个 token。</li>
-    <li><b>没有权限系统。</b>它用启动它的那个账号的全部权限运行，执行工具之前不询问。</li>
-    <li><b>历史是一棵树。</b>可以回到之前的某一条消息，从那条消息起另开一个分支，原来的那个分支不会丢。发给模型的只有当前所在的这个分支。</li>
-    <li><b>刻意保持简单。</b>它没有计划模式，也就是先让 agent 只读代码、写出计划，等用户同意再动手修改的工作方式。它也没有专门的子 agent 工具，子 agent 是由 agent 另外启动、替它完成一部分任务的另一个 agent。</li>
-  </ul>
-
-  <h3>OpenClaw：一个一直开着的个人助手</h3>
-  <p><a href="https://github.com/openclaw/openclaw">OpenClaw</a> 是一个长期在线的个人助手：人们把它装在自己的机器上，通过 WhatsApp、Telegram 这类聊天软件和它说话。它的设计选择和前三个面向编程任务的运行框架很不一样，下面四条按 2026 年 11 月的文档来写。</p>
-  <ul>
-    <li><b><a href="https://docs.openclaw.ai/gateway/heartbeat">定时自动运行</a>。</b>除了等用户发消息，它还能每隔一段固定的时间自动运行一次，看看有没有需要处理的事。这个定时任务要用户明确设置才会创建，创建之后默认每 30 分钟运行一次。没有事的时候，它回复一个约定的标记 <code>NO_REPLY</code>，用户就不会收到任何消息。</li>
-    <li><b><a href="https://docs.openclaw.ai/concepts/architecture">一个长期运行的 Gateway 进程</a>。</b>所有聊天渠道的连接都由这一个进程持有。</li>
-    <li><b><a href="https://docs.openclaw.ai/concepts/system-prompt">身份由 Markdown 文件拼成</a>。</b><code>AGENTS.md</code>、<code>SOUL.md</code>、<code>IDENTITY.md</code>、<code>USER.md</code> 和 <code>MEMORY.md</code> 这几个文件的内容会被放进 system prompt。agent 是谁、该怎么做事、用户是谁、记得些什么，都写在这些文件里，人可以直接打开来读和改。</li>
-    <li><b><a href="https://docs.openclaw.ai/concepts/dreaming">每晚整理记忆</a>。</b>凌晨 3 点有一个默认开启的后台任务，它读近期的每日笔记、会话记录等内容，把值得长期保留的写进 <code>MEMORY.md</code>。每日笔记是 agent 按日期存放的 Markdown 文件，记的是当天的经过和观察。</li>
-  </ul>
+  {{fig 82 |}}
+  <p><a href="https://github.com/SWE-agent/mini-swe-agent">mini-SWE-agent</a> 是一个刻意做到最简的 agent。除了 bash（接收命令并执行的命令行程序）它没有别的工具。历史完全是一条线：每调用一次工具、每读一个文件，都追加到消息的末尾，没有复杂的上下文管理。动作用 <code>subprocess.run</code> 执行，每个动作互相独立：它不维持一个有状态的命令行会话，每次都新开一个终端。这样在 Docker 这类环境里评测 agent 时省去不少麻烦。</p>
+  {{fig 83 |}}
+  <p><a href="https://github.com/OpenHands/OpenHands">OpenHands</a> 把每一步存成一个事件，每个事件在磁盘上是一个 JSON 文件，每一步发给模型的消息都从这些事件重新拼出来。这比一条线的历史复杂。它用 tmux（一个让终端会话在后台持续运行的工具）开一个持续存在的终端，所以切换过的目录、环境变量和 Python 虚拟环境在后面的命令里都还在，这和 mini-SWE-agent 正好相反。它卡住了会自己停：同一个动作和结果重复 4 次之后，检测器结束这次运行。</p>
+  <aside class="supp">
+    <p>开启持久化之后，每个事件在磁盘上是一个单独的 JSON 文件，可以用来恢复一次中断的会话。<a href="https://docs.openhands.dev/sdk/guides/agent-stuck-detector">检测器</a>发现 agent 反复做同样的动作而没有进展就结束运行，同一个动作得到同一个结果、重复 4 次是其中一种情形。</p>
+  </aside>
+  {{fig 84 |}}
+  <p><a href="https://github.com/earendil-works/pi">Pi</a> 也很简单。它只有四个工具：read、write、edit 和 bash，system prompt 不到 1,000 个 token。它没有权限系统，用启动它的那个账号的权限运行。历史存成一棵树：可以回到之前的某一条消息，从那里另开一个分支。它刻意保持简单，没有计划模式（先让 agent 只读代码、写出计划，等用户同意再动手修改），也没有子 agent 工具（让 agent 另外启动一个 agent 替它完成一部分任务）。</p>
+  <aside class="supp">
+    <p>图上说 system prompt 不到 1,000 个 token。Pi 的作者 Mario Zechner 在 2025 年 11 月的<a href="https://mariozechner.at/posts/2025-11-30-pi-coding-agent/">文章</a>里说的是：system prompt 加上工具的定义，合起来不到 1,000 个 token。</p>
+  </aside>
+  {{fig 85 |}}
+  <p><a href="https://github.com/openclaw/openclaw">OpenClaw</a> 在 AI 工程师的圈子以外也有很多人用，它是一个在你自己的机器上运行的 agent，做了几个少见的设计选择。它每 30 分钟自动运行一次：一轮名叫 heartbeat 的运行按计划启动，agent 回复 <code>NO_REPLY</code> 就不发任何消息。它是一个长期运行的 Gateway 进程，所有聊天渠道都由这一个进程持有。它的身份由 Markdown 文件拼成：<code>AGENTS.md</code>、<code>SOUL.md</code>、<code>IDENTITY.md</code>、<code>USER.md</code> 和 <code>MEMORY.md</code> 的内容被放进 system prompt。它每晚整理记忆：凌晨 3 点有一个后台任务通读当天的笔记，把值得保留的部分移进 <code>MEMORY.md</code>。</p>
+  <aside class="supp">
+    <p>图上说它每 30 分钟自动运行一次，每晚读当天的笔记。按 OpenClaw 2026 年 11 月的文档，<a href="https://docs.openclaw.ai/gateway/heartbeat">定时运行</a>的任务要用户明确设置才会创建，创建之后默认每 30 分钟运行一次。<a href="https://docs.openclaw.ai/concepts/dreaming">每晚的后台任务</a>默认开启，它读的是近期的每日笔记、会话记录等内容。</p>
+  </aside>
 </section>
 
 <section class="sec" id="tax">
   <h2>换一个运行框架，结果差多少</h2>
-  <p><a href="https://arena.ai/blog/coding-agents-harness-tax">HarnessTax</a> 是 Pan 等六人 2026 年 9 月发表在 arena.ai 博客上的一篇文章。它让同一个模型分别配 Pi、OpenAI 的 Codex 和 Anthropic 的 Claude Code 三个运行框架，在同一批任务上跑，比较成功率和花费。</p>
-  <p>文章一共测了 7 个模型，用了两个基准测试（benchmark，一组题目加一个打分的办法）。下面的图是其中 4 个 Claude 模型在 Terminal-Bench 2.0 上的结果。Terminal-Bench 2.0 让 agent 在命令行环境里完成任务，有 89 个任务。所有组合用的是从中随机抽出的同一批 30 个任务，每个任务跑 3 次。图里每个横条上的细线是 95% 置信区间，它的意思是：按同样的办法重复做很多次实验，算出来的范围大约有 95% 会包含真实的平均值。</p>
-  {{fig 86 | Terminal-Bench 2.0 上，四个 Claude 模型各自配三个运行框架的结果。左边一组横条是每次运行的平均花费（美元），右边一组是成功率。绿色的框标出每个模型下花费最低和成功率最高的那一个。图片来源：<a href="https://arena.ai/blog/coding-agents-harness-tax">HarnessTax</a>。}}
-  <p>读这张图有三点要注意。</p>
-  <ul>
-    <li><b>四个模型里有三个，成功率分不出高低。</b>Claude Fable 5、Claude Opus 4.8、Claude Sonnet 4.6 这三个模型，三个运行框架之间最多相差不到 5 个百分点。每个组合只跑了 30 个任务，每个成功率的置信区间上下大约各 15 个百分点。</li>
-    <li><b>差得最多的一组，这批数据也判断不了。</b>Claude Haiku 4.5 配 Pi 比配 Codex 高 16.7 个百分点，文章没有给出这个差值的置信区间，只凭 30 个任务判断不了这个差距是否可靠。</li>
-    <li><b>花费的差距更确定。</b>Claude Fable 5 配 Claude Code 时，每次运行的花费是配 Pi 时的 1.44 倍，这个比值的置信区间是 1.08 到 1.94 倍，整个区间都在 1 以上。图里花费差得最多的也在这个模型上：配 Claude Code 的 1.55 美元是配 Codex 的 0.98 美元的约 1.6 倍。</li>
-  </ul>
-  <p>在全部 7 个模型和两个基准测试上，文章报告的花费差距更大：同一个模型配不同的运行框架，成功率差不多时，花费最高的可以达到最低的 5 倍。作者也说明，结论限于他们测的两个公开的基准测试，换别的任务可能不同。</p>
+  {{fig 86 |}}
+  <p>运行框架的差别会体现在结果上。这张图出自 <a href="https://arena.ai/blog/coding-agents-harness-tax">HarnessTax</a> 这篇文章，用的是 Terminal-Bench 2，一个让 agent 在命令行环境里完成任务的基准测试（一组题目加一个打分的办法）。四个 Claude 模型各自配 Pi、Codex、Claude Code 三个运行框架。左边一组横条是每次运行的花费（美元），右边一组是成功率，绿框标出每个模型下花费最低和成功率最高的组合。同一个模型换一个运行框架，两个数都会变。Claude Fable 5 配 Claude Code 每次花 1.55 美元，配 Codex 花 0.98 美元，成功率分别是 75.6% 和 72.2%。Claude Haiku 4.5 配 Pi 的成功率是 47.8%，配 Codex 是 31.1%。用哪个运行框架和用哪个模型一样，是要检验和优化的事。</p>
+  <aside class="supp">
+    <p>HarnessTax 是 Pan 等六人 2026 年 9 月发表在 arena.ai 博客上的文章，一共测了 7 个模型和两个基准测试。Terminal-Bench 2.0 有 89 个任务，所有组合用的是从中随机抽出的同一批 30 个任务，每个任务跑 3 次。读这张图有两点要注意。</p>
+    <ul>
+      <li>成功率的差别大多分不出高低。每个成功率的 95% 置信区间（横条上的细线）上下大约各 15 个百分点。Fable 5、Opus 4.8、Sonnet 4.6 这三个模型下，三个运行框架之间最多相差不到 5 个百分点。Haiku 4.5 配 Pi 比配 Codex 高 16.7 个百分点，文章没有给出这个差值的置信区间，只凭 30 个任务判断不了这个差距是否可靠。</li>
+      <li>花费的差距更确定。Fable 5 配 Claude Code 时，每次运行的花费是配 Pi 时的 1.44 倍，这个比值的置信区间是 1.08 到 1.94 倍，整个区间都在 1 以上。</li>
+    </ul>
+    <p>在全部 7 个模型和两个基准测试上，成功率差不多时，花费最高的运行框架可以达到最低的 5 倍。作者说明，结论限于他们测的两个公开的基准测试。</p>
+  </aside>
 </section>
 
 <section class="sec" id="meta">
   <h2>Meta-Harness：让模型自己改运行框架</h2>
-  <p>既然运行框架是一段代码，而模型会写代码，那么可以让模型来写运行框架。Lee 等人 2026 年的论文 <a href="https://arxiv.org/abs/2603.28052">Meta-Harness</a> 做的就是这件事：由一个 agent 反复写出新的运行框架代码，每写出一个就在任务上评估，评估的结果都存下来，最后选出分数高的。</p>
-  {{fig 87 | Meta-Harness 的搜索循环。第一步，一个 agent 读一个文件系统，里面存着之前所有候选运行框架的源代码、运行记录和分数，然后提出一个新的运行框架。第二步，在评估任务上运行这个新的运行框架。第三步，把它的源代码、运行记录和分数存进文件系统，然后回到第一步。图片来源：<a href="https://arxiv.org/abs/2603.28052">Lee 等，2026</a>。}}
-  {{fig 88 | 论文的两组结果。左：在文本分类任务上，横轴是评估过的运行框架个数，纵轴是到那时为止最好的准确率，Meta-Harness 的红线上升得最快，也停在最高处。右：在 Terminal-Bench 2.0 上，模型固定为 Claude Haiku 4.5，各个运行框架的成功率。红色是 Meta-Harness 搜出来的，深蓝色是人写的。图片来源：<a href="https://arxiv.org/abs/2603.28052">Lee 等，2026</a>。}}
-  <p>右图里，同样配 Claude Haiku 4.5 这一个模型，Meta-Harness 搜出来的运行框架成功率是 37.6%。人写的运行框架里，最高的 Goose 是 35.5%，Claude Code 是 27.5%。除了 Meta-Harness 这一个，分数都取自 Terminal-Bench 2.0 的官方排行榜。</p>
-  <div class="note"><span class="note-icon" aria-hidden="true">i</span><div><b>拿 37.6% 和 Claude Code 直接比，条件并不对等。</b>论文写明，在 Terminal-Bench 2.0 这个实验里，搜索和最终评估用的是同样的 89 个任务，所以 37.6% 是在搜索用过的任务上报告的成绩，Claude Code 则是面向各种编程任务的通用产品。</div></div>
+  {{fig 87 |}}
+  <p><a href="https://arxiv.org/abs/2603.28052">Meta-Harness</a> 是一项研究，想法是让模型自己写运行框架的代码，再针对下游的任务去优化它。比如想要一个擅长为科学研究写代码的 agent，就准备一批科学方面的评估，让它自己写运行框架，它会给自己造出需要的工具。图上是它的搜索循环。第一步，一个 agent 读一个文件系统，里面存着之前所有候选运行框架的源代码、运行记录和分数，然后提出一个新的运行框架。第二步，在评估任务上运行这个新的运行框架。第三步，把它的代码、推理记录和评估分数都存进文件系统，再回到第一步。</p>
+  {{fig 88 |}}
+  <p>这是论文的两组结果。左图是文本分类任务：横轴是评估过的运行框架个数，纵轴是到那时为止最好的成绩，Meta-Harness 的红线升得最快，也停在最高处，只用 4 次评估就追平了排第二的方法最后的准确率。右图是 Terminal-Bench 2 上各个运行框架的通过率，模型都是 Claude Haiku 4.5。红色的是 Meta-Harness 搜出来的，37.6%。深蓝色的是人写的，最高的 Goose 是 35.5%，Claude Code 是 27.5%。</p>
+  <p>拿 Meta-Harness 和 Claude Code 这样的产品直接比，不太公平：它是看着 Terminal-Bench 的任务、专门为这个基准测试优化出来的，Claude Code 则要应付各种任务。看这组对比时要有所保留。</p>
+  <aside class="supp">
+    <p>论文写明，在 Terminal-Bench 2.0 这个实验里，搜索和最终评估用的是同样的 89 个任务，所以 37.6% 是在搜索用过的任务上报告的成绩。除了 Meta-Harness 这一个，图上的分数都取自 Terminal-Bench 2.0 的官方排行榜。</p>
+  </aside>
+</section>
+
+<section class="sec" id="recap">
+  <h2>小结</h2>
+  {{fig 89 |}}
+  <p>搭 agent 没有唯一的办法。这门课后面要亲手试验这些设计选择：怎样管理上下文，给模型哪些工具，怎样处理记忆。</p>
 </section>

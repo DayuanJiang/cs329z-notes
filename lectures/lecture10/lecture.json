@@ -37,7 +37,7 @@
     "tbench": {
       "eyebrow": "第二部分",
       "title": "Terminal-Bench：<br>一个评估长什么样",
-      "lede": "这一部分用 Terminal-Bench 回答一个评估长什么样：它的出发点、一个任务的样子、各个版本、使用的规模、排行榜，以及从它整理出来的工具 Harbor。"
+      "lede": "这一部分用 Terminal-Bench 回答一个评估长什么样：它的出发点、使用的规模、起源和各个版本、一个任务的样子、从它整理出来的工具 Harbor，以及排行榜。"
     },
     "task": {
       "eyebrow": "第三部分",

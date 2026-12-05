@@ -1,110 +1,90 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>十二个基准测试从 2018 年的文字游戏到 2026 年的机器学习研究任务，它们的环境有模拟的也有真实的，问题描述有写明一切的也有只给目标的。</li>
-    <li>评分办法大多是检查最后的结果：跑测试，看环境的最终状态，或者比对答案。</li>
-    <li>其中几个在发布的时候，最好的系统成功率很低：SWE-bench 是 1.96%，OSWorld 是 12.24%，WebArena 是 14.41%，也有发布时就不低的，Terminal-Bench 2.0 是 63%。</li>
-    <li>后来的研究在其中几个基准测试的评分办法里查出了问题，分数有被高估的，也有被低估的。</li>
+    <li>十二个 agent 基准测试从 2018 年的文字游戏到 2026 年的机器学习研究任务，覆盖编程、网页和用户交互几个领域。</li>
+    <li>每一个都可以按上一部分的拆法来读：要 agent 做什么，在哪里做，怎么评分。</li>
+    <li>评分办法大多是检查最后的结果：跑测试，看系统或数据库的最终状态，核对答案，或者看最后的净资产。</li>
   </ul>
 </section>
 
-<section class="sec" id="formulation">
-  <h2>任务定义：问题描述、环境、验证</h2>
-  <p>下面按<a href="anatomy.html#two">第二部分</a>的拆法，列出每个基准测试的论文对问题描述、环境、验证这三样的说法。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">基准测试</th><th scope="col">问题描述：要 agent 做什么</th><th scope="col">环境：在哪里做</th><th scope="col">验证：怎么评分</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/1806.11532">TextWorld</a><br><span class="muted small">2018</span></th><td>玩一个文字冒险游戏直到通关</td><td>一套能自动生成文字游戏的软件，也能运行人写的老游戏。agent 看到的是房间的文字描述和身上的物品</td><td>自动生成的游戏，默认只有通关才得分。人写的 50 个老游戏，按得分除以满分算</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2010.03768">ALFWorld</a><br><span class="muted small">2020</span></th><td>一句话的家务目标，没有分步的指示。例：把一个平底锅放到餐桌上</td><td>同一个模拟的家有两个互相对应的版本：一个文字游戏，一个 3D 模拟器</td><td>目标里的条件全部满足才算成功</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2207.01206">WebShop</a><br><span class="muted small">2022</span></th><td>按一条购物要求搜索、选规格、点购买。例：找一双黑蓝色、适合雨天穿、厚底、低于 90 美元的运动鞋</td><td>一个模拟的购物网站，里面是 118 万件真实商品的数据</td><td>0 到 1 之间的分数：买到的商品在属性、规格和价格上，和目标商品匹配了多少</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2310.06770">SWE-bench</a><br><span class="muted small">2023</span></th><td>给一个 GitHub issue 和修复之前的代码仓库，交出一个补丁，也就是一份代码改动</td><td>12 个常用的 Python 仓库的真实代码，一共 2,294 个任务</td><td>把补丁打上，运行测试。当初修好这个 issue 的那次提交带了测试，这些测试在修复之前的代码上不通过，打上 agent 的补丁后要变成通过。原来通过的测试要继续通过</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2307.13854">WebArena</a><br><span class="muted small">2023</span></th><td>一句话的要求，说的是要在网站上办的一件事。例：我上次买洗发水是什么时候</td><td>作者用开源软件搭的六个网站：网店、论坛、GitLab、内容管理后台、地图、维基百科</td><td>查信息的任务，把 agent 的文字答案和标注的答案比，标注是出题的人事先为每个任务写好的正确答案或正确结果。其余的任务，用程序检查网站的状态</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2406.12045">τ-bench</a><br><span class="muted small">2024</span></th><td>当客服。agent 有一组 API 工具和一份规定文档，和一个由语言模型扮演的用户对话。例：用户要退一个水瓶，并把宠物床和办公椅换成最便宜的款式</td><td>一个数据库，存着订单、航班预订这类记录，加上 API 工具、规定文档和模拟的用户。分零售和航空两个领域</td><td>有两项检查，两项都对才算成功。第一项是最后的数据库和标注的结果完全一致。第二项是 agent 对用户说的话里包含了必须告知的信息，任务没有规定这类信息时，这一项直接算对</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2601.11868">Terminal-Bench 2.0</a><br><span class="muted small">2026</span></th><td>一段任务说明加一个容器。例：把一个 COBOL 程序用 Python 重写，输入和输出要完全相同</td><td>每个任务一个 Docker 镜像，镜像是把系统和装好的软件打包成的文件。允许上网安装软件包和查资料</td><td>对容器的最终状态运行测试。测试不看 agent 执行过什么命令</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2404.07972">OSWorld</a><br><span class="muted small">2024</span></th><td>一句话的桌面任务。例：帮我把亚马逊存在电脑里的 cookie 都清掉</td><td>虚拟机里的真实操作系统和真实应用，比如 Chrome、VS Code、LibreOffice</td><td>每个任务有一个脚本，从系统的最终状态里取出关键信息来判断。有 30 个任务故意设计成办不了，agent 判断出办不了才得分</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2511.00839">CodeClash</a><br><span class="muted small">2025</span></th><td>每个模型有一份自己的代码库，里面的程序替它在游戏里和对手的程序比赛。模型一轮一轮地改这个代码库，目标只有一个：让自己的代码库赢</td><td>一份起始代码、一个 bash 终端和上一轮比赛的日志。有六种游戏</td><td>每一轮按游戏得分定输赢，最后汇总成 Elo 分</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2504.12516">BrowseComp</a><br><span class="muted small">2025</span></th><td>回答一个问题。答案很短，但在网上很难查到</td><td>真实的互联网。用什么浏览工具，由被测的系统自己决定</td><td>由一个模型判断 agent 的答案和标注的答案是不是同一个意思</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2502.15840">Vending-Bench</a><br><span class="muted small">2025</span></th><td>长时间经营一台自动售货机：进货、定价、补货、收钱、付每天的费用</td><td>一个模拟环境。起始资金 500 美元，每天扣 2 美元。有邮件、搜索和记忆工具，供应商和顾客都是模拟的</td><td>结束时的净资产：手里的现金，加机器里没取出的现金，加没卖出的货按进价折算的价值</td></tr>
-        <tr><th scope="row"><a href="https://arxiv.org/abs/2602.06855">AIRS-Bench</a><br><span class="muted small">2026</span></th><td>给一个研究问题、一个数据集和一个指标，从零写代码训练模型。数据集里有一部分数据留作评分用，agent 要交出模型对这部分数据的预测</td><td>一个容器，数据已经下载好，有一块 GPU，每次运行 24 小时</td><td>用任务自己的指标，拿 agent 交出的预测和标注的答案比，算出一个分，再和文献里人类的最好成绩比，折算成一个相对的分数</td></tr>
-      </tbody>
-    </table>
-  </figure>
+<section class="sec" id="games">
+  <h2>文字游戏和模拟的网店：TextWorld、ALFWorld、WebShop</h2>
+  {{fig 38 |}}
+  <p>下面把<a href="anatomy.html#two">上一部分</a>的拆法用到十二个 agent 基准测试上，它们覆盖编程、网页和用户交互几个领域。</p>
+  {{fig 39 |}}
+  <p><a href="https://arxiv.org/abs/1806.11532">TextWorld</a>（Côté 等，2018）是一套能按规则自动生成文字冒险游戏的软件，agent 读房间的描述，输入命令来完成游戏里的任务。左边是一段游戏过程：agent 输入「打开冰箱」「拿胡萝卜」「向东走」，游戏用文字回答，最后提示得分加了一分。右边是它的结构：生成器按知识库和主题生成游戏，agent 和游戏引擎交互。</p>
+  <aside class="supp">
+    <p>按论文，TextWorld 也能运行人写的老游戏。自动生成的游戏默认只有通关才得分，人写的 50 个老游戏按得分除以满分算。论文在这 50 个游戏上测了三个 agent，每个游戏最多 1,000 步，很多游戏得 0 分，少数几个游戏得到很低的分。</p>
+  </aside>
+  {{fig 40 |}}
+  <p><a href="https://arxiv.org/abs/2010.03768">ALFWorld</a>（Shridhar 等，2020）的任务是家务，例如「把一个干净的杯子放进咖啡机」。任务以文字游戏的形式来做，文字游戏和一个 3D 模拟器互相对应。左边是同一个任务的两个版本：文字版里 agent 输入「去橱柜」「打开橱柜」，3D 版里是转身、低头、前进、拿起这些动作。右下是文字版的两段运行记录，只行动的一段（Act-Only）失败，边推理边行动的一段（ReAct）成功。</p>
+  <aside class="supp">
+    <p>按论文，任务只给一句话的目标，没有分步的指示，目标里的条件全部满足才算成功。评估用 274 个任务，每个任务最多 50 步，跑 3 次取平均。论文测的是自己训练的 agent，文字版的成功率：房间在训练时出现过的一组任务是 40%，没出现过的一组是 35%。</p>
+  </aside>
+  {{fig 41 |}}
+  <p><a href="https://arxiv.org/abs/2207.01206">WebShop</a>（Yao 等，2022）让 agent 在一个模拟的购物网站上，按用户的一条要求买到合适的商品，按买到的商品和要求匹配的程度评分。右边是一次购物的过程：要求是找一张小的、可折叠的便携桌子，agent 搜索、看结果、进商品页、选颜色，最后点购买，得到 1.0 的奖励。左上的表列出 agent 能做的动作，只有搜索和点选两种。左下的表是论文测的几种方法和人类专家的得分。</p>
+  <aside class="supp">
+    <p>按论文，网站里是 118 万件真实商品的数据。分数在 0 到 1 之间，看买到的商品在属性、规格和价格上和目标商品匹配了多少。论文用 500 条购物要求来测，发布时最好的模型成功率约 29%，专家是 59.6%，这里的成功率指拿到满分的购物要求所占的比例。</p>
+  </aside>
 </section>
 
-<section class="sec" id="slides">
-  <h2>十二个基准测试的图</h2>
-  <p>下面六组图是这十二个基准测试各自的示意图，顺序和上面的表一致。</p>
-  {{figs 39 40 | 左：TextWorld 的一段游戏过程，agent 输入「打开冰箱」「拿胡萝卜」「向东走」，游戏返回文字。右：ALFWorld，同一个任务在文字游戏和 3D 模拟器里各做一遍。}}
-  {{figs 41 42 | 左：WebShop，agent 在搜索页、结果页、商品页之间跳转。右：SWE-bench，issue 和代码仓库交给语言模型，生成一个补丁。}}
-  {{figs 43 44 | 左：WebArena，图里的任务要先在维基百科上查匹兹堡的美术馆，在地图上规划路线，再把结果写进 GitLab 仓库的说明文件。右：τ-bench，agent 一边调用工具，一边和模拟的用户对话。}}
-  {{figs 45 46 | 左：Terminal-Bench，测试和出题的人写的解法不给 agent 看。右：OSWorld，图里的表每一行是一个任务的初始状态、任务说明和评分脚本。}}
-  {{figs 47 48 | 左：CodeClash，每一轮先改代码，再比赛。右：BrowseComp，三个例题和题目的主题分布。}}
-  {{figs 49 50 | 左：Vending-Bench，补货这类要在售货机跟前动手的事，被测的 agent 交给另一个 agent 去做。右：AIRS-Bench，一个任务由问题、数据集、指标三样定义。}}
+<section class="sec" id="real">
+  <h2>代码仓库、网站和客服：SWE-bench、WebArena、τ-bench</h2>
+  {{fig 42 |}}
+  <p><a href="https://arxiv.org/abs/2310.06770">SWE-bench</a>（Jimenez 等，2023）的任务是解决常用的 Python 代码仓库里真实的 GitHub issue（写在 GitHub 代码仓库里的问题报告），评分办法是运行仓库自己的单元测试。图上从左到右：issue 和代码仓库交给语言模型，模型生成一份代码改动，再跑单元测试。右边的表里，前三个测试在改动之前不通过、之后通过，后两个测试前后都通过。</p>
+  <aside class="supp">
+    <p>按论文，任务一共 2,294 个，来自 12 个仓库。2023 年的论文里模型没有工具，也不和环境交互，拿到 issue 和检索出来的文件，一次写出补丁，当时最好的 Claude 2 解决了 1.96% 的任务。<a href="anatomy.html#env">上一部分</a>说的带工具的 Docker 容器，是现在用 agent 跑 SWE-bench 时的样子。</p>
+    <p>后来查出的问题：<a href="https://arxiv.org/abs/2507.02825">Zhu 等人 2025 年的论文</a>逐项检查了 10 个常用的 agent 基准测试。SWE-bench Verified 是 OpenAI 从 SWE-bench 里人工筛出的 500 道题。论文发现单元测试覆盖不了所有情况，其中 5.3% 的任务不解决 issue 也能通过，分数被高估。</p>
+  </aside>
+  {{fig 43 |}}
+  <p><a href="https://arxiv.org/abs/2307.13854">WebArena</a>（Zhou 等，2023）让 agent 在自己架设的真实网站的副本上完成日常的网页任务，网站有购物、论坛、GitLab 和地图，按结果评分。左边是一个任务：从 Schenley Park 出发，用最短的车程走完匹兹堡所有的美术馆，把顺序记到一个代码仓库里。agent 要先在维基百科上查美术馆，在地图上逐个查位置，再把结果写进 GitLab 仓库的说明文件。右边的两张表是 agent 能做的动作（点击、输入、切换标签页、前进后退等）和三类任务的例子：查信息、在网站里找到要去的页面、改内容和设置。</p>
+  <aside class="supp">
+    <p>按论文，网站是作者用开源软件搭的，里面导入了抽样的真实数据，一共六个，另外两个是内容管理后台和维基百科。任务有 812 个，每个最多 30 步。查信息的任务把 agent 的文字答案和事先标注的答案比，其余的任务用程序检查网站的状态。发布时基于 GPT-4 的 agent 成功率是 14.41%，人是 78.24%。</p>
+    <p>后来查出的问题：Zhu 等人发现比对文字答案的办法有两种会判错。子串匹配只检查回复里有没有出现指定的那段文字，不管答案里多出来的内容。有一部分任务在这些网站上无法完成，agent 应该回答办不了，语言模型评审把空回答也判成了正确。分数被高估了 1.4% 到 5.2%。</p>
+  </aside>
+  {{fig 44 |}}
+  <p><a href="https://arxiv.org/abs/2406.12045">τ-bench</a>（Yao 等，2024）让 agent 当客服：它要遵守所在领域的规定，和一个由语言模型扮演的用户对话，按最后的数据库状态评分。左边是它的设置和航空领域的一段对话：agent 一边调用查预订记录、取消预订这类工具，一边和用户说话。用户想改签，agent 查到这是一张不能改的基础经济舱机票，就提出先取消再重订。右边是零售领域的四样东西：数据库里的一条订单记录，一个 API 工具，规定文档的节选，和一条写给模拟用户的指示。</p>
+  <aside class="supp">
+    <p>按论文，任务有零售 115 个、航空 50 个，每个任务至少跑 3 次，最多 30 个动作。评分有两项，两项都对才算成功：最后的数据库和标注的结果完全一致，agent 对用户说的话里包含了必须告知的信息。发布时 GPT-4o 的成功率是零售 61.2%，航空 35.2%。</p>
+    <p>后来查出的问题：Zhu 等人发现，航空领域有 38% 的任务故意设计成办不了，agent 应该查过记录后拒绝办理，这类任务只要数据库没有被改动就算成功。一个什么都不做的 agent 在航空任务上也能拿到 38%，比基于 GPT-4o 的 agent 还高。</p>
+  </aside>
 </section>
 
-<section class="sec" id="protocol">
-  <h2>评估协议和发布时的成绩</h2>
-  <p>下面是各篇论文自己实验时用的设置。<a href="anatomy.html#protocol">第二部分</a>的评估协议有五个问题，这张表列了其中三个：每个任务跑几次、什么时候停、用谁的运行框架。有的基准测试对其中某一项没有规定，由跑分的人自己定，这样的格子写「不规定」。SWE-bench 那一行是 2023 年论文里的做法：模型没有工具，也不和环境交互，拿到 issue 和检索出来的文件，一次写出补丁。<a href="anatomy.html#env">第二部分</a>说的带工具的容器，是现在用 agent 跑 SWE-bench 时的样子。</p>
-  <p>表里的简单循环是最简单的一种运行框架：一段程序把当前的情况交给模型，执行模型给出的动作，再把结果交回模型，这样反复，直到任务结束。mini-SWE-agent 是一个只让模型执行 bash 命令的简单运行框架。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">基准测试</th><th scope="col">任务数</th><th scope="col">每个任务跑几次</th><th scope="col">什么时候停</th><th scope="col">用谁的运行框架</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">TextWorld</th><td>人写的游戏 50 个</td><td>人写的游戏输了可以重开，直到用完步数</td><td>最多 1,000 步</td><td>不规定</td></tr>
-        <tr><th scope="row">ALFWorld</th><td>评估用 274 个任务</td><td>3 次，取平均</td><td>50 步</td><td>没有运行框架，论文测的是自己训练的 agent</td></tr>
-        <tr><th scope="row">WebShop</th><td>500 条购物要求</td><td>3 次试验</td><td>点了购买就结束</td><td>没有运行框架，论文测的是自己训练的模型</td></tr>
-        <tr><th scope="row">SWE-bench</th><td>2,294</td><td>1 次，只生成一个补丁</td><td>没有多轮交互</td><td>不规定</td></tr>
-        <tr><th scope="row">WebArena</th><td>812</td><td>查阅过的章节里没有找到</td><td>最多 30 步</td><td>不规定</td></tr>
-        <tr><th scope="row">τ-bench</th><td>零售 115，航空 50</td><td>至少 3 次</td><td>最多 30 个动作，或者用户结束对话</td><td>论文用的是作者写的简单循环</td></tr>
-        <tr><th scope="row">Terminal-Bench 2.0</th><td>89</td><td>至少 5 次</td><td>每个任务有自己的时间上限</td><td>不规定</td></tr>
-        <tr><th scope="row">OSWorld</th><td>369</td><td>查阅过的章节里没有找到</td><td>最多 15 步</td><td>论文用的是作者写的简单循环</td></tr>
-        <tr><th scope="row">CodeClash</th><td>6 种游戏</td><td>每两个模型在每种游戏上比 10 场，一场有 15 轮</td><td>每一轮改代码最多 30 步，每一轮的花费上限是 1 美元</td><td>固定用 mini-SWE-agent</td></tr>
-        <tr><th scope="row">BrowseComp</th><td>1,266</td><td>不规定</td><td>不规定</td><td>不规定</td></tr>
-        <tr><th scope="row">Vending-Bench</th><td>1 个长任务</td><td>5 次</td><td>agent 的对话记录满 2,000 条消息，或者连续 10 天付不起日常费用</td><td>固定用作者写的简单循环</td></tr>
-        <tr><th scope="row">AIRS-Bench</th><td>20</td><td>至少 10 次</td><td>24 小时</td><td>论文测了 14 个 agent</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>运行框架固定不固定，各家的选择不同。CodeClash 和 Vending-Bench 固定运行框架，比的是模型。Terminal-Bench 和 BrowseComp 不规定，比的是「模型加运行框架」的整体。读分数时要先弄清比的是哪一种。</p>
-  <h3>发布时的成绩</h3>
-  <p>下面的表列出每个基准测试发布时最好的系统的成绩，以及论文里测到的人的成绩。发布时指论文发表的时候。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">基准测试</th><th scope="col">发布时最好的系统</th><th scope="col">人的成绩</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">TextWorld</th><td>论文测的三个 agent 在人写的 50 个老游戏上，很多游戏得 0 分，少数几个游戏得到很低的分</td><td>没有测</td></tr>
-        <tr><th scope="row">ALFWorld</th><td>文字版的成功率：房间在训练 agent 时出现过的一组任务是 40%，没出现过的一组是 35%</td><td>没有测</td></tr>
-        <tr><th scope="row">WebShop</th><td>成功率约 29%，这里的成功率指拿到满分的购物要求所占的比例</td><td>专家的成功率 59.6%</td></tr>
-        <tr><th scope="row">SWE-bench</th><td>Claude 2 解决了 1.96% 的任务</td><td>没有测</td></tr>
-        <tr><th scope="row">WebArena</th><td>基于 GPT-4 的 agent 成功率 14.41%</td><td>成功率 78.24%</td></tr>
-        <tr><th scope="row">τ-bench</th><td>GPT-4o 的成功率：零售任务 61.2%，航空任务 35.2%</td><td>没有测</td></tr>
-        <tr><th scope="row">Terminal-Bench 2.0</th><td>Codex CLI 加 GPT-5.2 的成功率是 63%</td><td>没有测</td></tr>
-        <tr><th scope="row">OSWorld</th><td>成功率 12.24%</td><td>成功率 72.36%</td></tr>
-        <tr><th scope="row">CodeClash</th><td>八个模型里 Claude Sonnet 4.5 的 Elo 分最高，是 1389，最低的 Qwen3 Coder 是 952</td><td>最好的模型和专家写的程序比，一轮都没赢</td></tr>
-        <tr><th scope="row">BrowseComp</th><td>OpenAI 的 Deep Research 答对 51.5% 的题，带浏览功能的 GPT-4o 答对 1.9%</td><td>人解出了 29.2% 的题</td></tr>
-        <tr><th scope="row">Vending-Bench</th><td>Claude 3.5 Sonnet 五次运行的平均净资产 2,217.93 美元</td><td>只有一个人做过，结束时的净资产是 844.05 美元</td></tr>
-        <tr><th scope="row">AIRS-Bench</th><td>这一格是全体 agent 的情况：所有 agent 平均的折算分是 24.1%。20 个任务里有 4 个，至少有一个 agent 的某一次运行超过了人类的最好成绩</td><td>人类的最好成绩是折算的参照点，达到它记为 100%</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>发布时成功率很低，就给模型留出了提高的空间，对应<a href="good.html#challenging">第四部分</a>的第一条性质「有挑战」。Terminal-Bench 2.0 发布时已经有 63%，论文自己也说它可能在一年内被做满，也就是最好的系统接近满分。</p>
+<section class="sec" id="computer">
+  <h2>终端、桌面和代码比赛：Terminal-Bench、OSWorld、CodeClash</h2>
+  {{fig 45 |}}
+  <p><a href="https://arxiv.org/abs/2601.11868">Terminal-Bench</a>（Merrill 等，2026）有 89 个来自真实工作流程的难任务，全部在终端里完成，每个任务有自己的 Docker 环境和测试。左边是一个任务的组成：交给 agent 的是一个 Docker 容器和一段任务说明，这里是把一个 COBOL 程序用 Python 重写，结果要和原程序完全相同。测试脚本和参考解法不给 agent 看。右边是 agent 在容器里执行命令，结束后在同一个容器里运行测试，这一次 1 个通过、2 个不通过。</p>
+  <aside class="supp">
+    <p>89 是 2.0 版的任务数。按论文，测试只看容器的最终状态，不看 agent 执行过什么命令，允许上网安装软件包和查资料，每个任务至少跑 5 次，各有自己的时间上限。发布时 Codex CLI 加 GPT-5.2 的成功率是 63%，论文自己也说它可能在一年内被做满，也就是最好的系统接近满分。</p>
+  </aside>
+  {{fig 46 |}}
+  <p><a href="https://arxiv.org/abs/2404.07972">OSWorld</a>（Xie 等，2024）让 agent 在一个完整的操作系统里跨多个应用完成真实的桌面任务，agent 看着屏幕截图来操作，评分办法是检查系统的最终状态。左边的表每一行是一个任务：初始状态的截图、任务说明和一段评分脚本。第一行的任务是「帮我把亚马逊存在电脑里的 cookie 都清掉」，脚本检查这些 cookie 是不是删掉了。右上是两个任务的操作过程。右下是结构图：agent 收到任务说明和观察（截图和界面元素的清单），发出鼠标和键盘的动作，虚拟机里有操作系统和各种应用，最后按虚拟机的最终状态评分。</p>
+  <aside class="supp">
+    <p>按论文，任务有 369 个，论文的实验里每个最多 15 步。其中 30 个任务故意设计成办不了，agent 判断出办不了才得分。发布时最好的成功率是 12.24%，人是 72.36%。</p>
+    <p>后来查出的问题：Zhu 等人发现，和 Chrome 有关的 46 个任务里，有 13 个的评分依赖真实网站的页面结构和网址，网站改版以后评分脚本就失效了。一个开源的 agent 在这 46 个任务上的成绩被低估了 28 个百分点。</p>
+  </aside>
+  {{fig 47 |}}
+  <p><a href="https://arxiv.org/abs/2511.00839">CodeClash</a>（Yang 等，2025）里，agent 在多轮的比赛中改进自己的代码库，再到代码竞技场里一对一地比，它拿到的只有目标，没有指示。左边画的是一轮：先是改代码的阶段，两个模型各自改自己的代码库；再是比赛的阶段，两份代码在竞技场里比，图上的竞技场是 Battlesnake，比完得出胜者和日志，日志带进下一轮。一场比赛有 15 轮。右上的表是八个模型在六种竞技场上的 Elo 分，最后一栏 Overall 最高的是 Claude Sonnet 4.5 的 1389，最低的是 Qwen3 Coder 的 952。右下的三张图按轮数的百分比统计各个模型的改动：有没有依据，对输的原因有没有说错，改完有没有验证。</p>
+  <aside class="supp">
+    <p>按论文，运行框架固定用 mini-SWE-agent（一个只让模型执行 bash 命令的简单运行框架）。每两个模型在每种游戏上比 10 场，每一轮改代码最多 30 步，花费上限是 1 美元。最好的模型和专家写的程序比，一轮都没赢。</p>
+  </aside>
 </section>
 
-<section class="sec" id="flaws">
-  <h2>后来在这些基准测试里查出的问题</h2>
-  <p>Zhu 等人 2025 年的论文《Establishing Best Practices for Building Rigorous Agentic Benchmarks》挑了 10 个常用的 agent 基准测试逐项检查，其中四个是这一讲的案例或案例的后续版本，列在下面的表里。后续版本指 SWE-bench Verified：它是 OpenAI 从 SWE-bench 里人工筛出的 500 道题，筛掉的是描述不清或测试有问题的题。</p>
-  <p>表里有三个词。子串匹配只检查回复里有没有出现指定的那段文字。语言模型评审指让一个语言模型来判断 agent 的答案对不对。百分点是两个百分数直接相减的差。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">基准测试</th><th scope="col">查出的问题</th><th scope="col">分数往哪边偏，偏多少</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">τ-bench</th><td>航空领域有 38% 的任务故意设计成办不了，比如改签一张不能退改的机票，agent 应该查过记录后拒绝办理。这类任务只要数据库没有被改动就算成功。一个什么都不做的 agent 只返回空回答，不会改动数据库，也算通过</td><td>高估。什么都不做的 agent 在航空任务上拿到 38%，比基于 GPT-4o 的 agent 还高</td></tr>
-        <tr><th scope="row">WebArena</th><td>WebArena 比对文字答案的办法有三种，其中两种查出了问题：子串匹配和语言模型评审。子串匹配不管答案里多出来的内容。有一部分任务在这些网站上无法完成，agent 应该回答这件事办不了，语言模型评审把空回答也判成了正确</td><td>高估。论文给的幅度是 1.4% 到 5.2%</td></tr>
-        <tr><th scope="row">OSWorld</th><td>和 Chrome 有关的 46 个任务里，有 13 个的评分依赖真实网站的页面结构和网址。网站改版以后，评分脚本就失效了</td><td>低估。一个开源的 agent 在这 46 个任务上的成绩被低估了 28 个百分点</td></tr>
-        <tr><th scope="row">SWE-bench Verified</th><td>单元测试覆盖不了所有情况，错误的补丁也可能通过</td><td>高估。5.3% 的任务不解决 issue 也能通过</td></tr>
-      </tbody>
-    </table>
-    <figcaption>出处：<a href="https://arxiv.org/abs/2507.02825">Zhu 等，2025</a>。</figcaption>
-  </figure>
+<section class="sec" id="open">
+  <h2>查资料、经营售货机和做研究：BrowseComp、Vending-Bench、AIRS-Bench</h2>
+  {{fig 48 |}}
+  <p><a href="https://arxiv.org/abs/2504.12516">BrowseComp</a>（Wei 等，2025）要 agent 找出很偏的事实：要坚持不懈、想各种办法浏览网页才找得到，找到之后却很容易核对。左边是三道例题和答案，第一道问 1990 到 1994 年间哪一场足球赛满足一连串关于裁判国籍、黄牌数和换人的条件，答案是「爱尔兰对罗马尼亚」。右边的饼图是题目的主题分布，最多的是影视，占 16.2%。</p>
+  <aside class="supp">
+    <p>按论文，题目有 1,266 道，在真实的互联网上做，用什么浏览工具、跑几次、什么时候停都不规定，由一个模型判断 agent 的答案和标注的答案是不是同一个意思。发布时 OpenAI 的 Deep Research 答对 51.5%，带浏览功能的 GPT-4o 答对 1.9%，人解出了 29.2%。</p>
+  </aside>
+  {{fig 49 |}}
+  <p><a href="https://arxiv.org/abs/2502.15840">Vending-Bench</a>（Backlund 等，2025）让 agent 在模拟环境里经营一台自动售货机很多天，要管库存、定价和供应商，按最后的净资产评分。左边是结构：主 agent 自己用远程的工具，收发邮件、上网搜索、查余额；补货、定价、查库存、收现金这些售货机跟前的工具，由它交给一个子 agent 去用。邮件和进货都是模拟的。底下一行标着评分（Scoring），列了三样：净资产、卖出的件数、工具的使用。右上的表是各个模型的结果，Claude 3.5 Sonnet 的平均净资产最高，是 2,217.93 美元，表里人的成绩是 844.05 美元。</p>
+  <aside class="supp">
+    <p>按论文，起始资金 500 美元，每天扣 2 美元。净资产是手里的现金，加机器里没取出的现金，加没卖出的货按进价折算的价值。每个模型跑 5 次，一次运行在对话记录满 2,000 条消息或者连续 10 天付不起日常费用时结束。人的成绩只有一个人做过。</p>
+  </aside>
+  {{fig 50 |}}
+  <p><a href="https://arxiv.org/abs/2602.06855">AIRS-Bench</a>（Lupidi 等，2026）有 20 个机器学习的研究任务，取自报告了当时最好成绩（state of the art，简称 SOTA）的论文。agent 没有现成的基线代码，要从想法做到实验，成绩和人类的 SOTA 比。左边是一个任务的例子：任务由问题、数据集、指标三样定义，这里是文本相似度、SICK 数据集和 Spearman 相关系数，SOTA 是 0.854。agent 经过研究、计划、设计、训练、调试、评估，交出一份预测结果，评分后看它有没有超过 SOTA。右边的柱状图是各个 agent 的平均折算分，最高的是 0.40。</p>
+  <aside class="supp">
+    <p>按论文，环境是一个容器，数据已经下载好，有一块 GPU，每次运行 24 小时，每个任务至少跑 10 次。折算时人类的最好成绩记为 100%。论文测了 14 个 agent，所有 agent 平均的折算分是 24.1%。20 个任务里有 4 个，至少有一个 agent 的某一次运行超过了人类的最好成绩。</p>
+  </aside>
 </section>

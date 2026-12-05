@@ -1,128 +1,60 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>设计一个记忆系统，要回答三个问题：存什么，什么时候存取，怎么存取。</li>
-    <li>什么时候存取，常见的答案是三种触发方式：agent 按需调用工具，后台的流程自动处理，由某个事件触发。</li>
-    <li>怎么存取，常见的答案是三种存放的办法：文件系统最简单但查找慢，数据库查得快，知识图谱能表达事物之间的关系和随时间的变化、建起来最费事。</li>
-    <li>能用文件系统就先用文件系统，对查找速度有要求时再考虑另外两种。</li>
+    <li>读一个记忆系统可以问三个问题：存取什么，什么时候触发存取，怎么存取。</li>
+    <li>触发的方式常见的有三种：agent 按需调用工具，后台的流程，事件触发。</li>
+    <li>存放的办法最常见的有三种：文件系统把每条记忆存成文件，数据库靠检索来取，知识图谱把信息存成实体和关系。</li>
+    <li>能用文件系统就用文件系统，代价是延迟，对查找速度有要求时再考虑另外两种。</li>
     <li>后面三部分讲四种架构模式：从经验里学做法，分层的记忆，反思式整理，记忆维护。</li>
   </ul>
 </section>
 
 <section class="sec" id="three">
   <h2>三个问题：存什么，什么时候存取，怎么存取</h2>
-  <p>记忆系统看上去各不相同，但每一个都要回答同样的三个问题。读后面任何一个记忆系统时，都可以拿这三个问题去问它。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">问题</th><th scope="col">常见的答案</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">存什么<br><span class="muted small">What</span></th><td>事实（具体的和一般的），做法，对话的进展</td></tr>
-        <tr><th scope="row">什么时候存取<br><span class="muted small">When</span></th><td>agent 按需调用工具，后台的流程，事件触发</td></tr>
-        <tr><th scope="row">怎么存取<br><span class="muted small">How</span></th><td>文件系统，数据库加检索，知识图谱</td></tr>
-      </tbody>
-    </table>
-    <figcaption>每一格里列的都只是常见的答案，不同的系统还有别的做法。第一行的三样对应三种长期记忆：事实是语义记忆存的知识，做法是程序性记忆存的东西，对话的进展是情景记忆存的经历。具体的事实可以理解成关于某个用户的事实，一般的事实可以理解成一般的知识。</figcaption>
-  </figure>
-</section>
-
-<section class="sec" id="when">
-  <h2>什么时候存取：三种触发方式</h2>
-  <p>「什么时候存取」的三种答案，区别在于一次存或取是怎样启动的，所以叫作三种触发方式。下表的例子里有两个系统。MemGPT 是第四部分讲的一个让模型自己用函数读写记忆的系统。Mem0 是第五部分讲的一个每轮对话之后自动提取和更新事实的记忆系统。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">触发方式</th><th scope="col">怎么回事</th><th scope="col">例子</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">agent 按需调用工具<br><span class="muted small">on-demand</span></th><td>读写记忆是 agent 可以调用的工具。它在做任务的过程中自己判断什么时候该查、什么时候该记</td><td>MemGPT 的搜索和写入函数</td></tr>
-        <tr><th scope="row">后台的流程<br><span class="muted small">background worker</span></th><td>另有一套流程处理对话的内容，由它决定存什么、取什么。做任务的 agent 自己不用读写记忆</td><td>Mem0 用一套单独的流程，从每一轮新的对话里提取事实、更新记忆</td></tr>
-        <tr><th scope="row">事件触发<br><span class="muted small">event-driven</span></th><td>系统事先定好某些情况。这样的情况出现时，系统自动启动一次记忆操作</td><td>MemGPT 在上下文窗口快满时发出警告，提醒模型把重要的内容存起来</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>三种方式可以同时用。MemGPT 就是表里第一种和第三种的结合。</p>
+  {{fig 24 |}}
+  <p>读后面任何一个记忆系统，都可以问这三个问题，答案因系统而异。存取什么（What）：事实（具体的和一般的）、做法、对话的进展，也就是第一部分讲的几种记忆的内容。什么时候触发存取（When）：可以把读写记忆做成工具，由 agent 按需调用；可以让一个后台的流程看着对话，由它决定存什么、取什么；也可以由事件触发。第四部分讲的 MemGPT 把语言模型当作操作系统来看，上下文窗口快满了、用户提出了请求这类系统事件，都会触发一次记忆操作。怎么存取（How）：文件系统，数据库加检索，知识图谱。做法不止这三种，这三种最常见。</p>
+  <aside class="supp">
+    <p>后台流程的一个例子是<a href="upkeep.html#mem0">第五部分</a>讲的 Mem0：一套单独的流程从每一轮新的对话里提取事实、更新记忆，做任务的 agent 自己不用读写记忆。三种触发方式可以同时用。</p>
+  </aside>
 </section>
 
 <section class="sec" id="files">
   <h2>文件系统：把记忆存成文件</h2>
-  <p>不管记忆是哪一种，都需要一个办法把信息存下来，以后再读出来。最常见的三种办法是文件系统、数据库和知识图谱。</p>
-  <p>最直接的办法是把记忆存成文件，让 agent 自己管理这些文件。这样做有三个特点。</p>
-  <ul>
-    <li><b>天然有层级。</b>文件放在文件夹里，agent 可以先看一个文件夹里有什么，再进到子文件夹里看。</li>
-    <li><b>不需要专门的记忆工具。</b>列目录的 <code>ls</code>、搜索文字的 <code>grep</code> 这些命令行工具，就是读记忆的工具。写记忆就是写文件。</li>
-    <li><b>模型本来就会用。</b>现在的模型很擅长操作文件系统，读写文件的命令不用额外教。</li>
-  </ul>
-  <p>下图把三种长期记忆各对应到一组文件。</p>
-  {{fig 26 | 三种长期记忆各对应一组文件。程序性记忆是 AGENTS.md 和 mcp.json。语义记忆是几个文件夹，里面有 SKILL.md 和知识文件。情景记忆是 conversations 文件夹里按日期存的对话记录。图片来源：<a href="https://www.langchain.com/blog/how-we-built-agent-builders-memory-system">LangChain 的博客</a>。}}
-  <p>AGENTS.md 是放在项目里、给 agent 看的说明文件，写着这个项目的规矩和常用做法。mcp.json 列出 agent 可以连接的外部工具。SKILL.md 是一个技能文件，图把它放在语义记忆下面，这是这篇博客的归法。</p>
+  {{fig 25 |}}
+  <p>不管哪一种记忆，底层都需要一个办法把信息存到磁盘上，以后再读出来。最常见的三种办法是文件系统、数据库和知识图谱，图上的三个图标依次代表它们。</p>
+  {{fig 26 |}}
+  <p>第一种办法把每条记忆存成一个文件，让 agent 自己管理这些文件。文件夹天然带来层级：agent 可以进一个文件夹看里面的记忆，再进子文件夹看。读写记忆用的就是 <code>grep</code>、<code>ls</code> 这些 bash 命令。右图来自 <a href="https://www.langchain.com/blog/how-we-built-agent-builders-memory-system">LangChain 的博客</a>，把三种记忆各对应到一组文件：程序性记忆是 AGENTS.md 和 mcp.json，语义记忆是几个文件夹里的 SKILL.md 和知识文件，情景记忆是 conversations 文件夹里按日期存的对话记录。图把技能文件 SKILL.md 放在语义记忆下面，因为技能文件里既有事实也有做法，两种记忆的界限在这里是模糊的。</p>
+  <aside class="supp">
+    <p>AGENTS.md 是放在项目里、给 agent 看的说明文件，写着这个项目的规矩和常用做法。mcp.json 列出 agent 可以连接的外部工具。</p>
+  </aside>
 </section>
 
 <section class="sec" id="db">
   <h2>数据库：把记忆存成可以检索的记录</h2>
-  <p>第二种办法是把记忆存进数据库，用检索的办法取，第 3 讲介绍的检索技术在这里都用得上。按怎么查，可以分成三种。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">查法</th><th scope="col">怎么做</th><th scope="col">适合什么情况</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">向量相似度</th><td>把每条记忆转成向量（embedding，一串数字，意思相近的文字转出来的数字也相近）存进向量数据库。查询也转成向量，找最相近的几条</td><td>问法和记忆的原文用词不同，但意思相关</td></tr>
-        <tr><th scope="row">按元数据查</th><td>在 SQLite 这类关系数据库里，给每条记忆存上时间、来源、类别等信息，用 SQL 语句按条件筛选</td><td>要按时间范围、按类别这类明确的条件找</td></tr>
-        <tr><th scope="row">关键词匹配</th><td>用 BM25（一种按词的出现频率给文档打分的经典算法）找包含某些词的记忆</td><td>要找的是一个确切的词，比如人名、编号、报错信息</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>三种查法经常混着用。哪些内容该转成向量、哪些该保留全文做精确查找，没有统一的答案，要看具体的应用。</p>
+  {{fig 27 |}}
+  <p>第二种办法把记忆存进数据库。用向量数据库，可以把记忆转成向量（embedding，一串数字，意思相近的文字转出来的数字也相近），按相似度检索。用 SQLite 这类数据库，给每条记忆存上元数据（时间、来源、类别这类描述记忆的信息），就可以用 SQL 语句按元数据查。要精确地查某个词，可以用 BM25（一种按词的出现频率给文档打分的经典算法）找出包含这个词的记忆。第 3 讲介绍的检索技术在这里都用得上。</p>
 </section>
 
 <section class="sec" id="graph">
   <h2>知识图谱：把记忆存成实体和关系</h2>
-  <p>第三种办法是知识图谱（knowledge graph），它最不直观。它把信息存成一张由节点和边组成的图：节点是实体，比如人、公司、产品，边是实体之间的关系，比如「任职于」「喜欢」。前两种办法把记忆存成一个个文件或一条条记录，知识图谱还能表达事物之间的关系，以及这些关系随时间的变化。</p>
-  <p>这里用 Zep 来说明。Zep 是一个面向 agent 的商业记忆服务，核心是一个知识图谱引擎。</p>
-  {{fig 28 | 左：Zep 官网上的示意图。节点是人、公司、话题、产品，边上写着关系，其中一条是「任职于，到 2026 年 3 月为止」。右：一篇教程里画的 Zep 的三层结构，从上到下是原始片段、实体和关系、社区。图片来源：<a href="https://www.getzep.com/">getzep.com</a> 和 <a href="https://blog.dailydoseofds.com/p/hands-on-build-an-ai-agent-with-human">Daily Dose of Data Science</a>。}}
-  <p>Zep 的图谱分三层，下表从最原始的一层列到概括程度最高的一层。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">层</th><th scope="col">存什么</th><th scope="col">怎么来的</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">原始片段<br><span class="muted small">episode</span></th><td>原样保存的输入：消息、文本或 JSON 数据</td><td>直接存入，不做任何删减</td></tr>
-        <tr><th scope="row">实体和关系<br><span class="muted small">semantic entity</span></th><td>从原始片段里提取的实体，以及实体之间的关系</td><td>语言模型读每条新消息，提取实体和事实</td></tr>
-        <tr><th scope="row">社区<br><span class="muted small">community</span></th><td>联系紧密的一群实体，加上一段概括这群实体的摘要</td><td>用一种聚类算法把实体分组，再让语言模型给每一组写摘要</td></tr>
-      </tbody>
-    </table>
-    <figcaption>出处：<a href="https://arxiv.org/abs/2501.13956">Rasmussen 等，2025</a>。</figcaption>
-  </figure>
-  <p>举一个例子。用户在一次对话里聊到自己的狗，还提到表弟很喜欢这条狗。系统读了这段对话，会建两个实体，「表弟」和「狗」，再在两者之间连一条边「喜欢」。对话越积越多，这张图谱会变得很大。这时第三层就有用了：查找时可以先从社区这一层找出相关的是哪一群实体。</p>
-  <p>Zep 的每条事实都带时间。新的信息和图谱里的旧事实矛盾时，旧的那条边会被标上失效的时间，但不会被删掉。配图里那条「任职于，到 2026 年 3 月为止」的边就是这个意思：这个人曾经在这家公司工作，现在不在了，两件事图谱里都记着。</p>
-  <p>图谱比前两种办法多出来的，是可以沿着关系查：从某个节点出发，沿着边向外一层层找。顺着关系把有关的信息一起找出来，这件事由检索程序来做。知识图谱主要用来存语义记忆。</p>
+  {{fig 28 |}}
+  <p>第三种办法是知识图谱，它最不直观。这里用 <a href="https://arxiv.org/abs/2501.13956">Zep</a> 来说明，它是为 agent 做的知识图谱。左边是 <a href="https://www.getzep.com/">Zep 官网</a>上的示意图：节点是人、公司、话题、产品，边上写着关系，比如「认识」「关心」「使用」，还有一条是「任职于，到 2026 年 3 月为止」。右边画的是 Zep 的三层。第一层是原始片段（episodes），放文档、对话这些原始数据。第二层是实体（entities）和实体之间的关系。第三层是社区（communities），是聚在一起的一群群实体和各自的摘要。</p>
+  <p>Zep 用语言模型从对话里提取实体和关系。比如用户聊到自己的狗，还提到表弟很喜欢这条狗，系统就建「表弟」和「狗」两个实体，再连一条「喜欢」的边。图谱变得很大之后，Zep 让语言模型做聚类：看哪些实体之间的边多、聚得紧，给每一群写一段摘要。检索时先搜这些摘要，找出相关的是哪些实体。使用的人也可以自己规定要哪些类型的实体和关系，做成针对某个领域的图谱。</p>
+  <aside class="supp">
+    <p>Zep 的每条事实都带时间。新的信息和图谱里的旧事实矛盾时，旧的那条边会被标上失效的时间，但不会被删掉。左图里「任职于，到 2026 年 3 月为止」的边就是这个意思：这个人曾经在这家公司工作，现在不在了，两件事图谱里都记着。</p>
+    <p>按 Zep 的论文，把实体分组用的是一种聚类算法，给每一组写摘要的是语言模型。</p>
+  </aside>
 </section>
 
 <section class="sec" id="choose">
   <h2>三种办法怎么选</h2>
-  <p>下表把三种办法放在一起比较。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col"></th><th scope="col">文件系统</th><th scope="col">数据库</th><th scope="col">知识图谱</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">怎么查</th><td>agent 用命令行工具自己搜索和查看文件</td><td>向量相似度、SQL 条件、关键词</td><td>沿着关系查，也可以配合向量和关键词</td></tr>
-        <tr><th scope="row">好处</th><td>最简单，自带层级，模型本来就会用</td><td>查得快，技术成熟</td><td>能表达事物之间的关系和随时间的变化</td></tr>
-        <tr><th scope="row">代价</th><td>慢。查一次要好几轮模型调用</td><td>没检索到的内容模型就看不到</td><td>建图谱要调用很多次语言模型，结构最复杂</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>介绍一个系统的论文通常都论证自己的系统最好，所以很难从论文里得出一个通用的排名。这一讲的建议是：能用文件系统的地方，就先用文件系统。理由是它的结构最简单，查什么、怎么查都让模型自己决定，现在的模型做得了这件事。告诉模型「这是你的文件系统，把它当记忆来用」，很多时候就行得通。</p>
-  <p>文件系统的代价是延迟，对查找速度有要求时，再考虑另外两种办法。<a href="eval.html#lme">第六部分</a>有一组具体的数字：把轨迹存成文件、让一个会写代码的 agent 去查的做法准确率最高，它的查询耗时是最基本的检索的几百倍。</p>
+  <p>知识图谱主要用来存语义记忆。它比数据库多出来的是实体之间的关系，查找时可以沿着关系在图上走。这样一部分计算就从 agent 背后的模型转到了查找的过程里。</p>
+  <p>哪一种办法最有效、最快，要看应用，而且每篇论文都会论证自己的系统最好。这里的建议是：能用文件系统的地方，就用文件系统。给模型一个文件系统，告诉它把这当作记忆来用，通常效果就不错。这也是做 agent 得到的一条普遍经验：搭最简单的东西，让模型自己做主。代价是延迟，因为 agent 要一条条地运行命令、处理结果、再走下一步。对查找速度有要求时，才需要另外两种办法。</p>
+  <p>哪些内容转成向量、哪些保留全文，同样是设计上的选择。MemGPT 把文档转成向量来搜，对话保留全文，按确切的字符串查。</p>
 </section>
 
 <section class="sec" id="patterns">
   <h2>四种架构模式一览</h2>
-  <p>已有的系统回答这三个问题时，常见的组合有四种，叫作四种架构模式。<a href="upkeep.html#recap">第五部分最后的对照表</a>按存什么、什么时候写、什么时候读，把四种模式排在一起比较。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">模式</th><th scope="col">一句话</th><th scope="col">例子</th><th scope="col" class="nw">在哪一部分</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">从经验里学做法<br><span class="muted small">Learning Procedures<br>from Experience</span></th><td>把过去做成功的任务整理成可以再用的做法</td><td>Voyager、Agent Workflow Memory、技能文件</td><td><a href="skills.html">第三部分</a></td></tr>
-        <tr><th scope="row">分层的记忆<br><span class="muted small">Tiered Memory Hierarchy</span></th><td>把记忆分成短期和长期的几层，在层与层之间搬运</td><td>MemGPT、MemoryOS</td><td><a href="tiers.html">第四部分</a></td></tr>
-        <tr><th scope="row">反思式整理<br><span class="muted small">Reflective Memory<br>Consolidation</span></th><td>让模型对经历做反思，把反思得出的结论也存进记忆</td><td>Reflexion、Generative Agents</td><td><a href="upkeep.html#reflect">第五部分</a></td></tr>
-        <tr><th scope="row">记忆维护<br><span class="muted small">Memory Maintenance</span></th><td>存了之后继续整理：合并、更新、删除旧的记忆，或者利用空闲时间提前推理</td><td>Sleep-time compute、A-Mem、Mem0</td><td><a href="upkeep.html#maintain">第五部分</a></td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>这四种模式是对已有论文的一种归纳。记忆系统怎样分类，目前没有公认的标准，一个系统也可以同时用到几种模式。</p>
+  {{fig 29 |}}
+  <p>后面三部分讲四种架构模式。<a href="skills.html">从经验里学做法</a>（Learning Procedures from Experience）：把过去做成功的轨迹取出来再用。<a href="tiers.html">分层的记忆</a>（Tiered Memory Hierarchy）：组织长期和短期的记忆。<a href="upkeep.html#reflect">反思式整理</a>（Reflective Memory Consolidation）：先对记忆做反思，再存起来。<a href="upkeep.html#maintain">记忆维护</a>（Memory Maintenance）：清理、删除或更新旧的记忆。这四种模式是读论文归纳出来的一种看法，没有教科书作依据，用来分析各种记忆的实现是有用的。</p>
 </section>

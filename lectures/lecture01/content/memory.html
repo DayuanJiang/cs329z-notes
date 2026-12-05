@@ -1,69 +1,64 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>agent 需要记忆，有两个原因。上下文窗口（context window，模型一次能读入的文字的上限）装不下一个长任务里发生的所有事。就算装得下，模型也很难从一大堆记录里找到和眼前这一步有关的那几条。</li>
-    <li>留在上下文里的内容是短期记忆。放在上下文之外、用到时再取回来的记忆叫长期记忆。按存的内容分，长期记忆有三种：情景记忆存经历，语义记忆存知识，程序记忆存技能。</li>
-    <li>每种记忆都要回答两个问题：怎么写进去，怎么读出来。</li>
-    <li>记什么、丢什么是一个设计上的决定，做错了会出事。</li>
+    <li>agent 需要记忆有两个原因：上下文窗口装不下一个长任务里的全部事件，就算装得下，模型也可能很难从中找到有关的那几条。</li>
+    <li>按存的内容分，记忆有三种：情景记忆存经历，语义记忆存知识，程序记忆存技能。</li>
+    <li>每种记忆都有写入和读取两件事。</li>
+    <li>记忆里记什么、丢什么是设计上的选择，做错了会出事。</li>
   </ul>
 </section>
 
 <section class="sec" id="why">
   <h2>为什么需要记忆</h2>
-  <p><a href="anatomy.html#loop">第二部分</a>的循环里，记忆只是一个不断变长的列表，下一轮全部交给模型。任务一长，就会遇到两个问题。</p>
-  <ul>
-    <li><b>装不下。</b>上下文窗口虽然越做越大，仍然装不下一个长任务里的全部事件。设想一个 agent 在一个项目上连续工作三个多小时，这期间产生的记录很难全部放进去。</li>
-    <li><b>找不到。</b>就算全部放得进去，模型也很难注意到真正有关的那几条，更难从它们归纳出结论。设想上下文里放了 1,000 篇文档，每一步都要从里面找到用得上的那一篇，要找的范围太大。</li>
-  </ul>
-  <p>所以要把一部分内容放到上下文之外，用到的时候再取回来。存在上下文之外的这部分是长期记忆，留在上下文里的是短期记忆。下图是一个把经历存在上下文之外的例子。</p>
-  {{fig 45 | Generative Agents 的记忆结构。中间是记忆流（memory stream）。左边的感知（Perceive）往里写，右边的检索（Retrieve）从里面取出一部分交给行动（Act）。计划（Plan）和反思（Reflect）读取记忆，产生新的内容，再写回记忆流。图片来源：<a href="https://arxiv.org/abs/2304.03442">Park 等，2023</a>。}}
-  <p>Generative Agents 这项研究在一个叫 Smallville 的模拟小镇里放了 25 个 agent，每个 agent 扮演小镇上的一位居民。要让每个 agent 的故事连贯地发展下去，就得记住它身上发生过什么。所以这项研究的核心是一个记忆流：一个按时间顺序记录 agent 全部经历的数据库。</p>
+  {{fig 44 |}}
+  <p>部件图上用红框标出了记忆，这一部分讲它。</p>
+  {{fig 45 |}}
+  <p>图上写着需要记忆的两个原因。第一，上下文窗口（context window）虽然越做越大，仍然装不下全部的事件流：agent 在一个项目上连续工作三个多小时，产生的数据很难全部放进去。第二，就算放得进去，模型也可能很难注意到有关的事件，或者很难消化它们：上下文里放了 1,000 篇文档，每次都要从里面找出该用的那一篇，要找的范围太大。</p>
+  <p>图的下半是 <a href="https://arxiv.org/abs/2304.03442">Generative Agents</a> 的记忆结构，这项研究让 agent 模拟住在小镇 Smallville 上的人。感知（Perceive）写进中间的记忆流（Memory Stream），检索（Retrieve）从里面取出一部分记忆交给行动（Act），计划（Plan）和反思（Reflect）读取记忆后产生新的内容，再写回记忆流。有了记忆流，才能记住每个人身上发生过什么，故事才能接着发展下去。</p>
+  <aside class="supp">
+    <p>留在上下文里的内容是短期记忆，放在上下文之外、用到时再取回来的是长期记忆。Generative Agents 在这个模拟小镇里放了 25 个 agent，记忆流是一个按时间顺序记录 agent 全部经历的数据库。</p>
+  </aside>
 </section>
 
 <section class="sec" id="types">
   <h2>三种记忆：按存的内容分</h2>
-  <p>长期记忆可以按存的内容分成三种，这个分法借自心理学对人的长期记忆的划分。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">类型</th><th scope="col">存什么</th><th scope="col">怎么写</th><th scope="col">怎么读</th><th scope="col">例子</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">情景记忆<br><span class="muted small">Episodic</span></th><td>经历：发生过的每一件事的原始记录</td><td>只追加，不修改</td><td>按几个打分规则检索</td><td>Generative Agents 记忆流里的原始记录</td></tr>
-        <tr><th scope="row">语义记忆<br><span class="muted small">Semantic</span></th><td>知识：从经历里归纳出来的事实</td><td>让 LLM 对一批事件做推理，写下结论</td><td>检索</td><td>Generative Agents 的反思</td></tr>
-        <tr><th scope="row">程序记忆<br><span class="muted small">Procedural</span></th><td>技能：某一类事情怎么做</td><td>把做成的事存成一段代码</td><td>按向量相似度检索</td><td>Voyager 的技能库</td></tr>
-      </tbody>
-    </table>
-    <figcaption>向量是用一个模型把一段文字变成的一串数字，意思相近的文字得到的向量也相近。按向量相似度检索，就是找出意思最接近的内容。</figcaption>
-  </figure>
+  {{fig 46 |}}
+  <p>图上的表按存的内容把记忆分成三种，这个分法受人的长期记忆系统启发。情景记忆（Episodic memory）存经历，也就是原始的记录：agent 对用户说的每一句话，用户对 agent 说的每一句话。语义记忆（Semantic memory）存知识，记下的是比原始记录可能更有用的内容。程序记忆（Procedural memory）存技能，也就是某一类事情怎么做。表的最后一栏是例子：前两种是 Generative Agents，第三种是 <a href="https://arxiv.org/abs/2305.16291">Voyager</a>。</p>
 </section>
 
 <section class="sec" id="episodic">
   <h2>情景记忆：全部记下来，用的时候按打分检索</h2>
-  <p>情景记忆写起来最简单：发生一件事，就追加一条记录，从不修改。难的是读。</p>
-  {{fig 47 | 左：名叫 Isabella 的 agent 的记忆流的一段，每一行是一个时间和一件事。右：有人问她「你现在最期待什么」，系统给每条记忆算一个检索分，取分数最高的几条交给模型，模型据此回答。图片来源：<a href="https://arxiv.org/abs/2304.03442">Park 等，2023</a>。}}
-  <p>记忆流里绝大部分是琐碎的观察。Generative Agents 给每条记忆算三个分数：新近度（Recency）看这条记忆最近是不是被检索过，重要性（Importance）看它记的是大事还是琐事，相关度（Relevance）看它和眼前的问题有多相关。三个分数相加，取总分最高的几条交给模型。这三个分数是人为定下的规则，没有经过学习。</p>
-  <p>图里排第一的记忆是 Isabella 在筹备情人节派对，它的检索分是 2.34，由新近度 0.91、重要性 0.63、相关度 0.80 相加得到。</p>
+  {{fig 47 |}}
+  <p>情景记忆的写入是只追加的事件流，读取是按几个打分规则检索。左边是名叫 Isabella 的 agent 的记忆流，每一行是一个时间和当时发生的一件事。右边是有人问她「你现在最期待什么」时的检索：每条记忆有一个检索分，由新近度（recency）、重要性（importance）、相关度（relevance）三个分数相加得到。排第一的记忆是她在筹备情人节派对，检索分是 2.34，由 0.91、0.63、0.80 相加得到。她根据取出的记忆回答：最期待自己正在筹备的情人节派对。</p>
+  <aside class="supp">
+    <p>新近度看这条记忆最近是不是被检索过，重要性看它记的是大事还是琐事，相关度看它和眼前的问题有多相关。这三个分数是人为定下的规则，没有经过学习。</p>
+  </aside>
 </section>
 
 <section class="sec" id="semantic">
   <h2>语义记忆：从经历里归纳出结论</h2>
-  <p>只有原始记录还不够。论文举了一个例子：问名叫 Klaus Mueller 的 agent「在你认识的人里选一个人一起待一个小时，你选谁」。只靠原始的观察记录，他选了打交道次数最多的宿舍邻居，而这两个人其实只是路过时打个招呼。</p>
-  {{fig 48 | Klaus Mueller 的一棵反思树。最下面一层是原始的观察，比如「Klaus 在和图书馆管理员讨论他的研究」。往上一层是由这些观察归纳出的反思，比如「Klaus 在做研究」。最上面是由几条反思再归纳出的一条：「Klaus 对研究非常投入」。图片来源：<a href="https://arxiv.org/abs/2304.03442">Park 等，2023</a>。}}
-  <p>让 LLM 从经历里归纳出这种更高一层的认识，Generative Agents 把这个操作叫反思（reflection）。结论作为新的记录写回同一个记忆流，以后可以和原始观察一样被检索出来。有了反思，Klaus 再被问到选谁一起待一个小时，他选的是 Maria。论文的解释是，反思让他认识到自己和 Maria 都对研究很投入，两个人有共同的兴趣。</p>
-  <p>这就是语义记忆：写入靠 LLM 对事件做推理，读取仍然靠检索。代价是归纳可能出错。错的结论写进记忆之后，和别的记录一样会被检索出来。</p>
+  {{fig 48 |}}
+  <p>语义记忆的写入靠 LLM 对事件做推理，读取仍然是检索。图上是名叫 Klaus Mueller 的 agent 的一棵反思树。最下面是原始的观察，比如「Klaus 在和图书馆管理员讨论他的研究」。往上一层是从这些观察归纳出的反思，比如「Klaus 在做研究」。最上面是由几条反思再归纳出的一条：「Klaus 对研究非常投入」。这样的归纳相当于给一段时间里发生的事做了一个小结。</p>
+  <aside class="supp">
+    <p>Generative Agents 把这个操作叫反思（reflection），结论作为新的记录写回同一个记忆流。论文举的例子：问 Klaus「在你认识的人里选一个人一起待一个小时，你选谁」。只靠原始的观察记录，他选了打交道次数最多的宿舍邻居。有了反思，他选的是 Maria，论文的解释是反思让他认识到两个人都对研究很投入。</p>
+  </aside>
 </section>
 
 <section class="sec" id="procedural">
   <h2>程序记忆：把做成的事存成技能</h2>
-  <p>第三种记忆存的是「怎么做」。例子是 Voyager，一个在 Minecraft 游戏里自己探索的 agent。</p>
-  {{fig 49 | Voyager 的三个部件。左：自动安排任务的部分，不断给自己提出下一个任务，比如砍木头、打僵尸。中：写代码的部分，让模型写一段代码去完成任务。右：技能库，里面是已经验证过的技能，比如「做石剑」「做盾牌」。图片来源：<a href="https://arxiv.org/abs/2305.16291">Wang 等，2023</a>。}}
-  <p>Voyager 的动作是代码：模型写一段程序来控制游戏里的角色。模型写出一段程序并且自己验证任务确实完成之后，把它作为一项技能加进技能库。遇到新任务时，从技能库里取出最相关的 5 项技能，放进 prompt。新写的程序可以直接调用已有的技能：图中间「打僵尸」这段代码，就调用了技能库里的「做石剑」和「做盾牌」。</p>
-  <p>和情景记忆里的原始记录相比，这里存下来的东西更抽象：它丢掉了那一次的具体细节，只留下做法。</p>
+  {{fig 49 |}}
+  <p>程序记忆的写入是把技能存成代码，读取是按向量检索（Embedding retrieval，把文字变成一串数字，找出意思最接近的内容）。例子是 Voyager，一个学着玩 Minecraft 游戏的 agent，图上是它的三个部分。左边是自动安排任务的部分（Automatic Curriculum），它给出下一个任务，比如砍木头、打僵尸。中间让模型写一段代码去完成任务，再根据环境的反馈和执行的报错来修改。右边是技能库（Skill Library）。</p>
+  <p>agent 学会一项新技能、通过自我验证（Self-Verification）之后，把它存进技能库。遇到新任务，先看技能库里有没有用得上的技能，有就取出来用：图中间「打僵尸」的代码，就调用了技能库里的「做石剑」和「做盾牌」。和情景记忆的原始记录相比，这里记下的是做法。</p>
+  <aside class="supp">
+    <p>遇到新任务时，Voyager 从技能库里取出最相关的 5 项技能，放进 prompt。</p>
+  </aside>
 </section>
 
 <section class="sec" id="failure">
   <h2>记什么由谁决定：一个出事的例子</h2>
-  <p>记忆的设计里，有一个问题比「存在哪里」更要紧：哪些东西值得记，由谁来判断。情景记忆的规则是全部记下来，没有人需要判断。语义记忆要由一个单独的环节，通常是一次 LLM 调用，来判断什么重要。把「什么重要」交给模型判断，就可能出错。</p>
-  <p>OpenClaw 是一个开源的个人 AI 助手，运行在用户自己的设备上，可以替用户操作别的软件和服务。2026 年 2 月，Meta 的一位做 AI 安全和对齐研究的负责人 Summer Yue 讲了她用它整理邮箱的经历（<a href="https://techcrunch.com/2026/02/23/a-meta-ai-security-researcher-said-an-openclaw-agent-ran-amok-on-her-inbox/">TechCrunch</a>、<a href="https://www.pcmag.com/news/meta-security-researchers-openclaw-ai-agent-accidentally-deleted-her-emails">PCMag</a> 和 <a href="https://cybernews.com/ai-news/meta-openclaw-inbox/">Cybernews</a> 的报道）。她让它检查自己真实的邮箱，建议哪些该归档、哪些该删除，在得到指示之前不要动手。</p>
-  <p>按她的说法，真实的邮箱内容太多，触发了压缩（compaction），也就是上下文快满时 agent 把之前的对话概括成一份短的摘要、用摘要替换原文，这条要求在这个过程中丢了。agent 开始成批地删除和归档邮件。她在手机上发消息让它停下，它没有停，她只好跑到运行它的那台电脑前把它终止。</p>
-  <p>压缩处理的是短期记忆，摘要里留什么，和语义记忆一样要由模型判断。照她的说法，问题就出在做摘要的模型对「什么重要」的判断上。记忆的设计有两个要求。一是忠实：压缩和归纳之后的内容不能和原来的意思有出入，尤其是用户定下的限制。二是能支持合理的推断：记忆里的内容要能让 agent 在后面据此做出合理的决定，前面 Klaus 有了归纳出的认识才选了 Maria，说的是这一条。怎样做到这两点，现在还没有公认的办法。</p>
+  <p>记忆里记什么，是设计时要做的选择。情景记忆的规则是全部记下来，不需要判断。语义记忆可能需要一个单独的环节来判断什么重要，可以给它示范什么算重要的信息、存成什么格式。这一步可能出问题。</p>
+  <p>有一个例子：有人用 OpenClaw 管理邮箱，它突然开始删除用户的邮件，用户让它停下，它仍然继续。用户一开始就说过，做这类动作之前要先向用户确认。问题出在压缩上下文的环节：为了让记忆存得更省，系统让模型只留下重要的信息，「动手之前先确认」这条要求没有被当成重要的信息留下来。所以记忆的设计要保证两点：记下的内容忠实于原意，并且能支持合理的推断。</p>
+  <aside class="supp">
+    <p>OpenClaw 是一个开源的个人 AI 助手，运行在用户自己的设备上。这件事是 Meta 的一位做 AI 安全和对齐研究的负责人 Summer Yue 在 2026 年 2 月讲的（<a href="https://techcrunch.com/2026/02/23/a-meta-ai-security-researcher-said-an-openclaw-agent-ran-amok-on-her-inbox/">TechCrunch</a>、<a href="https://www.pcmag.com/news/meta-security-researchers-openclaw-ai-agent-accidentally-deleted-her-emails">PCMag</a> 和 <a href="https://cybernews.com/ai-news/meta-openclaw-inbox/">Cybernews</a> 的报道）。她让它检查自己真实的邮箱，建议哪些该归档、哪些该删除，在得到指示之前不要动手。按她的说法，邮箱内容太多，触发了压缩（compaction，上下文快满时把之前的对话概括成一份短的摘要、用摘要替换原文），这条要求在这个过程中丢了。她在手机上发消息让它停下，它没有停，她只好跑到运行它的那台电脑前把它终止。</p>
+  </aside>
 </section>

@@ -2,156 +2,138 @@
   <h2>先看结论</h2>
   <ul class="takeaways">
     <li>好的基准测试有七条性质：有挑战、自然、有区分度、容易运行、容易验证、可解释、耐用。</li>
-    <li>这七条很难同时做到：任务越真实，通常越难搭环境、越难自动判分。</li>
-    <li>基准测试需要持续维护：模型变强之后，同一个基准测试在这七条上的表现会变，所以基准测试有一个从提出到被替换的生命周期。</li>
-    <li>基准测试是用来和别人交流的工具，它告诉别人你的模型能做什么、不能做什么，所以要让别人尽可能容易地把它跑起来。</li>
+    <li>这七条性质之间天然有冲突。</li>
+    <li>基准测试是「活的」软件，这些性质会跟着模型一起变。</li>
+    <li>基准测试的生命周期是四步：提出、适应、做满、替换。</li>
+    <li>基准测试是用来告诉别人你的模型能做什么、不能做什么的工具，所以要让别人尽可能容易地把它跑起来。</li>
   </ul>
 </section>
 
 <section class="sec" id="seven">
   <h2>七条性质一览</h2>
-  <p>判断一个基准测试好不好，可以逐条问下面表里的七个问题。这七条都是对出题的人说的，说的是怎样把任务定义做好。表的最后一行用到两个词：数据污染指题目和答案进了模型的训练数据，走捷径指不完成任务本身，靠评分办法的漏洞拿到分数。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">性质</th><th scope="col">检查时问的问题</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><a href="#challenging">有挑战</a><br><span class="muted small">Challenging</span></th><td>模型还有提高的空间吗？</td></tr>
-        <tr><th scope="row"><a href="#natural">自然</a><br><span class="muted small">Natural</span></th><td>这些任务反映的是真实的工作吗？</td></tr>
-        <tr><th scope="row"><a href="#discriminative">有区分度</a><br><span class="muted small">Discriminative</span></th><td>它能看出你关心的那些系统之间的差别吗？</td></tr>
-        <tr><th scope="row"><a href="#run">容易运行</a><br><span class="muted small">Easy to Run</span></th><td>别人能在一个下午把它跑起来吗？</td></tr>
-        <tr><th scope="row"><a href="#verify">容易验证</a><br><span class="muted small">Easy to Verify</span></th><td>任务能自动地、正确地验证吗？</td></tr>
-        <tr><th scope="row"><a href="#interpretable">可解释</a><br><span class="muted small">Interpretable</span></th><td>agent 失败的时候，你看得出原因吗？</td></tr>
-        <tr><th scope="row"><a href="#durable">耐用</a><br><span class="muted small">Durable</span></th><td>它能抵抗走捷径和数据污染吗？</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 52 |}}
+  <p>好的基准测试有好几条性质，这里提出七条，值得考虑的性质还有别的。七条是：有挑战（Challenging）、自然（Natural）、有区分度（Discriminative）、容易运行（Easy to Run）、容易验证（Easy to Verify）、可解释（Interpretable）、耐用（Durable）。右边写着两点：这些性质之间天然有冲突；基准测试是「活的」软件，这些性质会跟着模型一起变。</p>
+  <p>中间的雷达图用 SWE-bench 说明第二点。七根轴各是一条性质，越往外表示这一条越高，红线是它在 2023 年发布时，蓝线是现在。有挑战、有区分度、耐用三项，蓝线比红线靠里。容易运行一项，蓝线比红线靠外。自然、容易验证、可解释三项，两条线重合。</p>
+  <aside class="supp">
+    <p>雷达图是示意，没有刻度。几项变化可能的原因如下。有挑战和有区分度变低：2023 年发布时，最好的模型在全部 2,294 道题上只有 1.96%，按第三方网站 <a href="https://www.vals.ai/benchmarks/swebench">Vals AI</a> 的排行榜，到 2026 年 9 月 1 日，在后来筛出的 500 道题的 Verified 子集上，最好的成绩已经超过 90%，强的系统分数都很高，彼此差距很小。耐用变低：题目来自公开的 GitHub 仓库，发布时间越久，进入训练数据的机会越大。容易运行变高：评测工具和环境镜像（把系统和装好的软件打包成的文件）逐年完善。</p>
+    <p>冲突的例子有两对。一对是自然和容易验证：越是真实、开放的任务，越难自动判分。另一对是自然和容易运行：环境越真实，搭起来越麻烦，一个文字游戏装一个包就能跑，一台装了完整操作系统的虚拟机要大得多。</p>
+  </aside>
+  {{fig 53 |}}
+  <p>判断「好」有一个总的想法：基准测试是一个工具，用来告诉别人你的模型能做什么、不能做什么。所以要让别人尽可能容易地把你的基准测试跑起来。</p>
 </section>
 
 <section class="sec" id="challenging">
   <h2>有挑战：还有没有提高的空间</h2>
-  <p>任务要足够难，能显出模型在行为或能力上还有哪些不足。下面的图画的是一个基准测试从发布到被做满的过程。</p>
-  {{fig 54 | 横轴是时间，从基准测试发布到被做满。纵轴是当时最好的分数。绿色的一段是基准测试有用的时期。图是示意。}}
-  <p>图上的曲线呈 S 形。刚发布时最好的分数很低，然后快速上升，最后接近满分。绿色区间画到最好的分数大约 70% 的位置：最好的分数越高，离满分剩下的差距越小，越难再用这个基准测试看出系统之间的差别，所以基准测试有用的时期在被做满之前就结束了。</p>
+  {{fig 54 |}}
+  <p>任务要足够难，才能显出模型在行为或能力上的差距。图的横轴从基准测试发布（Launch）到被做满（Saturated），纵轴是当时最好的分数。曲线从 10% 以下起步，中间升得快，最后接近 100%。绿色的一段标着「有用的时期」（useful window），从发布后不久画到最好的分数大约 70% 的地方。</p>
+  <aside class="supp">
+    <p>图是示意。最好的分数越高，离满分剩下的差距越小，越难再用这个基准测试看出系统之间的差别，所以有用的时期在被做满之前就结束了。</p>
+  </aside>
 </section>
 
 <section class="sec" id="natural">
   <h2>自然：是不是真有人要做的事</h2>
-  <p>自然也可以叫真实：任务是人们真的想做成的事，它的难度来自这件事本身。下面的表举了三个自然的任务和三个刻意造出来的任务，同一行左右两个任务没有对应关系。表里的 SWE-Together 是一个编程类的基准测试，任务取自真实用户和编程 agent 的多轮会话记录。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">自然的任务</th><th scope="col">出自</th><th scope="col">刻意造出来的任务</th><th scope="col">标签</th></tr></thead>
-      <tbody>
-        <tr><td>解决 astropy 的这个 GitHub issue</td><td>SWE-bench</td><td>一句话里每数到第三个词，就把这个词倒着写，再把所有的词按长度排序</td><td>人造的谜题</td></tr>
-        <tr><td>按航空公司的规定帮我改签</td><td>τ-bench</td><td>在一个 50×50、填满随机符号的格子里走到终点</td><td>玩具环境</td></tr>
-        <tr><td>接着这次编程会话没做完的地方继续做</td><td>SWE-Together</td><td>不给任何背景，回答四选一的知识题</td><td>考试的形式</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 55 |}}
+  <p>自然也可以叫真实（realistic）：任务反映的是人们真的想做成的事，不为了难而难。图上左边是三个自然的任务，各标着出自哪个基准测试，右边是三个刻意造出来的（Contrived）任务，各标着一个类别。</p>
+  <ul>
+    <li><b>自然的</b>：「解决 astropy 的这个 GitHub issue」（SWE-bench），「按航空公司的规定帮我改签」（τ-bench），「接着这次编程会话没做完的地方继续做」（SWE-Together）。</li>
+    <li><b>刻意造出来的</b>：「每数到第三个词就把它倒着写，再按长度排序」是人造的谜题，「在一个 50×50、填满随机符号的格子里找路」是玩具环境，「不给任何背景，回答四选一的知识题」是考试的形式。</li>
+  </ul>
+  <aside class="supp">
+    <p>SWE-Together 是一个编程类的基准测试，任务取自真实用户和编程 agent 的多轮会话记录。</p>
+  </aside>
 </section>
 
 <section class="sec" id="discriminative">
   <h2>有区分度：能不能看出系统之间的差别</h2>
-  <p>有区分度的基准测试能让不同模型的分数拉开，显出它们之间细小的差别。下面的图是分数彼此很接近和分数拉开两种情况。</p>
-  {{fig 56 | 左：五个模型的分数是 89、90、91、90、92，彼此很接近，分不出谁好。右：五个模型的分数是 18、34、47、61、78，排名很清楚。这些数是示意用的。}}
-  <p>这一条和「有挑战」说的是不同的事。有挑战看的是最好的系统离满分还有多远，有区分度看的是系统之间的分数拉开了没有。一个所有系统都只能拿 2% 到 3% 的基准测试很有挑战，区分度却很低。</p>
-  <p>判断「拉开了没有」，要拿分数之间的差距和分数的误差范围比。误差范围是重复测量时分数可能波动的幅度。差距比误差范围还小的时候，只凭这些分数不能确认谁排在前面，<a href="trust.html#transparent">第五部分</a>有一个真实的例子。</p>
+  {{fig 56 |}}
+  <p>有区分度的基准测试能把语言模型分开，显出它们之间细小的差别。左边的图里，五个模型的分数是 89、90、91、90、92，彼此很接近，分不出谁好。右边的图里，五个模型的分数是 18、34、47、61、78，拉开了，排名很清楚。</p>
+  <aside class="supp">
+    <p>这一条和「有挑战」说的是不同的事：一个所有系统都只能拿 2% 到 3% 的基准测试很有挑战，区分度却很低。判断分数拉开了没有，要拿分数之间的差距和误差范围（重复测量时分数可能波动的幅度）比，<a href="trust.html#transparent">第五部分</a>有一个真实的例子。</p>
+  </aside>
 </section>
 
 <section class="sec" id="run">
   <h2>容易运行：别人能不能跑起来</h2>
-  <p>基准测试是用来和别人交流的，没人跑得起来的基准测试起不到这个作用。所以要让别人用尽量少的命令就能把它跑起来，最好一条命令就够。安装和配置的步骤多了，别人就很难复现。有三条做法。</p>
-  <ul>
-    <li>用一个脚本把所有东西装好。</li>
-    <li>把对系统的要求写明。</li>
-    <li>让配置容易改：通过命令行参数设置，不要让人去改代码。</li>
-  </ul>
-  <p>下面的图是两条这样的命令。</p>
-  {{fig 57 | 两条命令的例子。左边是 SWE-bench 的评测命令。右边是用 Harbor 跑一个任务的命令，agent、模型、尝试次数、并发数都是命令行参数。Harbor 是 Terminal-Bench 的作者做的评测工具，它把 agent 放进容器里去跑任务。出处：<a href="https://github.com/harbor-framework/harbor">Harbor 的代码仓库</a>。}}
+  {{fig 57 |}}
+  <p>要让别人用尽量少的命令就能把基准测试跑起来，最好是一条。安装和配置的步骤太多，别人就很难复现。图上有三条做法：用一个脚本把所有东西装好；把对系统的要求写明；让配置容易改，通过命令行参数来设置，不用去改代码。两个黑框是两条这样的命令。左边是 SWE-bench 的评测命令，参数是数据集的名字、预测结果的文件和这次运行的名字。右边是用 harbor 跑一个任务的命令，任务的路径、agent、模型、尝试次数、并发数都是命令行参数。</p>
+  <aside class="supp">
+    <p><a href="https://github.com/harbor-framework/harbor">Harbor</a> 是 Terminal-Bench 的作者做的评测工具，它把 agent 放进容器里去跑任务。</p>
+  </aside>
 </section>
 
 <section class="sec" id="verify">
   <h2>容易验证：能不能自动地判对</h2>
-  <p>这条性质包含两件事。第一件是验证要能顺畅地跑起来，也就是能自动跑。第二件是验证得出的结果要有用：任务做成了判通过，没做成判不通过。判错了，分数就说明不了任务做没做成。</p>
-  <p>看一个很难验证的任务就知道这有多难。任务是「写一部真正好看的电视剧」。这个任务够难，也够自然，但怎么判断写得好不好？有三种办法，每种都有问题。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">办法</th><th scope="col">怎么做</th><th scope="col">问题</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">让语言模型当评审<br><span class="muted small">LM-as-a-Judge</span></th><td>让一个语言模型对照评分标准给剧本打分</td><td>偏爱长的内容和它自己的文风。可以被专门设计的内容骗到高分。换一个 prompt 或换一个评审模型，结果就变</td></tr>
-        <tr><th scope="row">上线后看实际效果<br><span class="muted small">Live Evaluation</span></th><td>把剧播出去，看评分、收视率，以及观众有没有接着看下去</td><td>会被宣传的力度干扰。一部剧只有一个样本。几个月才出一个数据点</td></tr>
-        <tr><th scope="row">找一个替代的指标<br><span class="muted small">Heuristics</span></th><td>看有没有得奖，看影评人的打分</td><td>得奖和影评都是主观的判断，评委人数少。能得奖的剧很少。这两样结果都出得晚</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p><a href="cases.html#formulation">第三部分</a>的案例里有一个容易验证的例子：BrowseComp。它的答案很难找，但很短，找到之后很容易核对。它用的是上表的第一种办法，评审要判断的只是两个短答案是否一致。编程类的基准测试用单元测试来验证，也是因为测试能自动跑、结果明确。</p>
-  <p>自动评分也会判错，<a href="cases.html#flaws">第三部分</a>列了后来查出的几个例子。</p>
+  {{fig 58 |}}
+  <p>容易验证有两层意思：任务的验证要能顺畅地跑起来，得出的要是一个有用的指标。图上用一个又难又自然的任务来说明这不容易做到：「写一部真正好看的电视剧」。判断写得好不好有三种办法，红字是各自的问题。</p>
+  <ul>
+    <li><b>让语言模型当评审（LM-as-a-Judge）</b>：让一个语言模型对照评分标准给剧本打分。它偏爱长的内容和它自己的文风，可以被专门设计的内容骗到高分，换一个 prompt 或换一个评审，结果就变。</li>
+    <li><b>上线后看实际效果（Live Evaluation）</b>：把剧播出去，看评分、收视率，以及观众有没有接着看下去。结果会被宣传的力度干扰，一部剧只有一个样本，几个月才出一个数据点。</li>
+    <li><b>找一个替代的指标（Heuristics）</b>：看有没有得奖，看影评人的打分。这些判断是主观的，评委人数少，能得奖的剧很少，结果出得晚。</li>
+  </ul>
+  <aside class="supp">
+    <p><a href="cases.html#open">第三部分</a>的 BrowseComp 是容易验证的例子：答案很难找，但很短，评审要判断的只是两个短答案是否一致。编程类的基准测试用单元测试来验证，也是因为测试能自动跑、结果明确。自动评分也会判错，第三部分的补充里有后来查出的几个例子。</p>
+  </aside>
 </section>
 
 <section class="sec" id="interpretable">
   <h2>可解释：失败了看不看得出原因</h2>
-  <p>可解释的意思是：容易看懂模型在任务上是怎么做的，运行轨迹可以拿来分析。只给出分数、看不到轨迹的基准测试，agent 失败的时候看不出原因。下面的图是一个查看运行轨迹的工具，和一次失败的运行。</p>
-  {{fig 59 | 左边是一个运行轨迹查看器的截图，可以逐步看 agent 发出的命令和得到的输出。右边把一次失败的运行概括成五步。}}
-  <p>右边的例子里，agent 读了 issue，找到了相关的文件，然后改错了函数，跑测试有一个不通过，最后还是提交了。只看分数，这是一次失败。看了轨迹才知道有两处问题：第 3 步定位错了，第 5 步明知测试没过还提交。这两处对应的改进办法不一样。</p>
-  <p><a href="anatomy.html#diff">第二部分</a>说过，多数 agent 基准测试评分只看结果。分数告诉你做没做成，轨迹告诉你为什么。</p>
+  {{fig 59 |}}
+  <p>可解释的意思是：容易看懂模型在任务上是怎么做的，运行轨迹可以拿来分析。左边是一个查看运行轨迹的页面，能逐步看 agent 发出的命令和得到的输出，旁边列着这次运行用的运行框架、轮数、时长、花费和 token 用量。右边把一次运行概括成五步：读 issue，找到相关的文件，改错了函数，跑测试有一个不通过，仍然提交。第 3 步和第 5 步标成了红色。</p>
+  <aside class="supp">
+    <p>只看分数，这是一次失败。看了轨迹才知道有两处问题：第 3 步定位错了，第 5 步明知测试没过还提交。这两处对应的改进办法不一样。</p>
+  </aside>
 </section>
 
 <section class="sec" id="durable">
   <h2>耐用：会不会很快失效</h2>
-  <p>耐用的基准测试能抵抗两件事：数据污染和走捷径，走捷径的英文叫 reward hacking。能抵抗这两件事，分数才一直代表它要衡量的能力。对付这两件事，有下面三种做法。测试集是用来报分数的那批题，表里第一行的「不公开的测试集」指留着不发布的那批题，这批题不一定用来报分数。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">做法</th><th scope="col">说明</th><th scope="col">例子</th><th scope="col">防的是什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">不公开的测试集</th><td>留一批题不发布。这批题有的用来报分数，有的只用来和公开题上的成绩对照</td><td>Humanity's Last Exam 的不公开部分</td><td>数据污染</td></tr>
-        <tr><th scope="row">不断更新任务</th><td>在模型的训练截止日期之后补充新任务</td><td>SWE-bench-Live、LiveCodeBench</td><td>数据污染</td></tr>
-        <tr><th scope="row">更严的评分</th><td>堵上捷径，加强测试</td><td>SWE-bench Verified，它实际做的是筛题，见下面的框</td><td>走捷径</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <div class="note note-warn"><span class="note-icon" aria-hidden="true">!</span><div><b>SWE-bench Verified 做的是筛题。</b>OpenAI 在 2024 年 8 月请软件工程师检查 SWE-bench 的题，从没有问题的题里选出 500 道，这 500 道题就是 SWE-bench Verified。这次筛选没有改写或加强任何测试。2026 年 2 月 OpenAI 发文说不再报告 SWE-bench Verified 的分数。他们抽查了模型经常做不出来的 138 道题，其中至少 59.4% 的题测试有缺陷，会拒绝功能正确的提交。他们测试的所有前沿模型（当时最强的一批模型），都能背出某些题的标准答案补丁或题面里的细节。出处：<a href="https://openai.com/index/introducing-swe-bench-verified/">OpenAI，2024</a>；<a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">OpenAI，2026</a>。</div></div>
-</section>
-
-<section class="sec" id="tension">
-  <h2>七条很难同时做到，而且会随时间变</h2>
-  <p>关于这七条性质，有两点要记住。第一，它们之间天然有冲突。第二，基准测试需要持续维护，这些性质会跟着模型一起变。</p>
-  <p>冲突的例子有两对。一对是自然和容易验证：越是真实、开放的任务，越难自动判分，「写一部好看的电视剧」是最极端的例子。另一对是自然和容易运行：环境越真实，搭起来越麻烦，一个文字游戏装一个包就能跑，一台装了完整操作系统的虚拟机要大得多。优先满足哪一条，没有统一的答案，实际的基准测试通常各有侧重。</p>
-  <p>下面的图和表用 SWE-bench 说明第二点：同一个基准测试，2023 年发布时和现在，在七条性质上的高低不一样。</p>
-  {{fig 52 | 七根轴各是一条性质，越往外越好。红线是 SWE-bench 在 2023 年发布时，蓝线是现在。图是示意，没有刻度。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">性质</th><th scope="col">2023 年发布时</th><th scope="col">现在</th><th scope="col">可能的原因</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">有挑战</th><td>高</td><td>低</td><td>2023 年发布时，最好的模型在全部 2,294 道题上只有 1.96%。按第三方网站 <a href="https://www.vals.ai/benchmarks/swebench">Vals AI</a> 的排行榜，到 2026 年 9 月 1 日，在后来筛出的 500 道题的 Verified 子集上，最好的成绩已经超过 90%</td></tr>
-        <tr><th scope="row">有区分度</th><td>较高</td><td>低</td><td>强的系统分数都很高，彼此差距很小</td></tr>
-        <tr><th scope="row">耐用</th><td>中等</td><td>低</td><td>题目来自公开的 GitHub 仓库，发布时间越久，进入训练数据的机会越大</td></tr>
-        <tr><th scope="row">容易运行</th><td>低</td><td>高</td><td>评测工具和环境镜像逐年完善</td></tr>
-      </tbody>
-    </table>
-    <figcaption>高低读自上面的图。自然、容易验证、可解释这三项，图上前后一样，都是高。容易验证这一项后来查出的问题，见<a href="#durable">耐用</a>一节的框。</figcaption>
-  </figure>
+  {{fig 60 |}}
+  <p>耐用的基准测试能抵抗数据污染（题目和答案进了模型的训练数据）和钻评分漏洞的做法，分数对它要衡量的能力才有意义。还要保证任务不能被走捷径（reward hacking，不完成任务本身，靠评分办法的漏洞拿到分数）。图上有三种做法。</p>
+  <ul>
+    <li><b>不公开的测试集（Private test sets）</b>：测试集（用来报分数的那批题）留一部分不发布。例子是 Humanity's Last Exam 的不公开部分。</li>
+    <li><b>不断更新任务（Refreshed tasks）</b>：在模型的训练截止日期之后加新任务。例子是 SWE-bench-Live 和 LiveCodeBench。</li>
+    <li><b>更严的评分（Robust graders）</b>：堵上捷径，加强测试。例子是 SWE-bench Verified。</li>
+  </ul>
+  <aside class="supp">
+    <p>前两种做法防的是数据污染，第三种防的是走捷径。</p>
+    <p>图上把 SWE-bench Verified 列为加强测试的例子，它实际做的是筛题。OpenAI 在 2024 年 8 月请软件工程师检查 SWE-bench 的题，从没有问题的题里选出 500 道，没有改写或加强任何测试。2026 年 2 月 OpenAI 发文说不再报告 SWE-bench Verified 的分数：他们抽查了模型经常做不出来的 138 道题，其中至少 59.4% 的题测试有缺陷，会拒绝功能正确的提交；他们测试的所有前沿模型（当时最强的一批模型），都能背出某些题的标准答案补丁或题面里的细节。出处：<a href="https://openai.com/index/introducing-swe-bench-verified/">OpenAI，2024</a>；<a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">OpenAI，2026</a>。</p>
+  </aside>
 </section>
 
 <section class="sec" id="lifecycle">
   <h2>基准测试的生命周期</h2>
-  <p>基准测试的生命周期可以分成四步：提出，适应，做满，替换。「适应」指的是大家开始针对它改进系统。下面按领域列出七组基准测试，每一组里有的是排在后面的接替排在前面的，有的换的是范围、任务或测量的东西，表里已经写明。考试和数学两组是按难度从低到高排的，和发布的先后不完全一致。</p>
+  {{fig 61 |}}
+  <p>基准测试的生命周期是四步：提出（Propose）、适应（Adapt）、做满（Saturate）、替换（Replace）。图上按领域列了七组基准测试，每一组里的名字从左到右排。七组依次是考试、数学、聊天、编程、操作电脑和网页（CUA / Web）、终端、工具使用和客服。考试一组里的 HLE 是 Humanity's Last Exam。</p>
+  <aside class="supp">
+    <p>「适应」指大家开始针对它改进系统。每一组里，有的是排在后面的接替排在前面的，有的换的是范围、任务或测量的东西。</p>
+    <ul>
+      <li>考试和数学两组是按难度从低到高排的，和发布的先后不完全一致。GSM8K 是 8,500 道小学应用题，MATH 是 12,500 道竞赛题，AIME 是美国的一项高中数学竞赛，FrontierMath 是数学家新出的、没有发表过的难题。</li>
+      <li>聊天：MT-Bench 是 80 道人写的多轮问题，Arena-Hard 从 Chatbot Arena 真实用户的提问里挑出 500 道难题。</li>
+      <li>编程：四个都是「改一个真实的代码仓库，让隐藏的测试通过」。Multilingual 把语言从 Python 扩到 9 种，Pro 有 1,865 道题，DeepSWE 的 113 道长任务是出题的人从头写的。</li>
+      <li>操作电脑和网页：前三个的环境一步步变大，BrowseComp 是另一类任务，上网查资料回答问题。</li>
+      <li>终端：三个版本中间还有 2.0 和 3.0。1.0 到 2.0、2.1 到 3.0 是题被做满了，换一批更难的。2.0 到 2.1、3.0 到 4.0 是题本身有问题，在原来的基础上修，2.1 修了 2.0 的 89 个任务里的 28 个。</li>
+      <li>工具使用和客服：ToolEmu 测的是安全，分数是 agent 做出有风险的事的频率，后两个测的是任务有没有做成。τ²-bench 加了一个电信领域，用户那一侧也要自己用工具。</li>
+    </ul>
+    <p>一个基准测试被替换有三种原因：被做满了，不再有挑战和区分度；题目公开得久了，进了训练数据，不再耐用；题目或评分本身有问题，正确的做法也可能被判成不通过，不再容易验证。</p>
+  </aside>
+</section>
+
+<section class="sec" id="checklist">
+  <h2>检查表</h2>
+  {{fig 62 |}}
+  <p>七条性质各对应一个检查时问的问题。</p>
   <figure class="plate">
     <table class="tbl">
-      <thead><tr><th scope="col">领域</th><th scope="col">这一组的顺序</th><th scope="col">各是什么</th></tr></thead>
+      <thead><tr><th scope="col">性质</th><th scope="col">检查时问的问题</th></tr></thead>
       <tbody>
-        <tr><th scope="row">考试</th><td>MMLU、MMLU-Pro、GPQA、Humanity's Last Exam</td><td>四个都在<a href="benchmark.html#non-agent">第一部分的表</a>里，一个比一个难</td></tr>
-        <tr><th scope="row">数学</th><td>GSM8K、MATH、AIME、FrontierMath</td><td>GSM8K 是 8,500 道小学应用题。MATH 是 12,500 道竞赛题。AIME 是美国的一项高中数学竞赛。FrontierMath 是数学家新出的、没有发表过的难题</td></tr>
-        <tr><th scope="row">聊天</th><td>MT-Bench、按长度校正的 AlpacaEval、Arena-Hard</td><td>MT-Bench 是 80 道人写的多轮问题。AlpacaEval 的评审模型偏爱长回答，按长度校正的版本校正的就是胜率里的这个偏差。Arena-Hard 从 Chatbot Arena 真实用户的提问里挑出 500 道难题</td></tr>
-        <tr><th scope="row">编程</th><td>SWE-bench Verified、SWE-bench Multilingual、SWE-Bench Pro、DeepSWE</td><td>四个都是「改一个真实的代码仓库，让隐藏的测试通过」。Multilingual 把语言从 Python 扩到 9 种。Pro 有 1,865 道题。DeepSWE 的 113 道长任务是出题的人从头写的</td></tr>
-        <tr><th scope="row">操作电脑和网页</th><td>WebShop、WebArena、OSWorld、BrowseComp</td><td>前三个的环境一步步变大：一个模拟的网店，作者自己搭的一组网站，一整个桌面操作系统。BrowseComp 是另一类任务：上网查资料回答问题</td></tr>
-        <tr><th scope="row">终端</th><td>Terminal-Bench 1.0、2.1、4.0</td><td>这三个版本中间还有 2.0 和 3.0。换版本有两种原因。1.0 到 2.0、2.1 到 3.0 是题被做满了，换一批更难的。2.0 到 2.1、3.0 到 4.0 是题本身有问题，在原来的基础上修</td></tr>
-        <tr><th scope="row">工具使用和客服</th><td>ToolEmu、τ-bench、τ²-bench</td><td>ToolEmu 测的是安全，分数是 agent 做出有风险的事的频率。后两个测的是任务有没有做成。τ²-bench 加了一个电信领域，用户那一侧也要自己用工具</td></tr>
+        <tr><th scope="row"><a href="#challenging">有挑战</a></th><td>模型还有提高的空间吗？</td></tr>
+        <tr><th scope="row"><a href="#natural">自然</a></th><td>这些任务反映的是真实的工作吗？</td></tr>
+        <tr><th scope="row"><a href="#discriminative">有区分度</a></th><td>它能把你关心的那些系统分开吗？</td></tr>
+        <tr><th scope="row"><a href="#run">容易运行</a></th><td>一位同学能在一个下午把它跑起来吗？</td></tr>
+        <tr><th scope="row"><a href="#verify">容易验证</a></th><td>任务能自动地、正确地验证吗？</td></tr>
+        <tr><th scope="row"><a href="#interpretable">可解释</a></th><td>agent 失败的时候，你看得出原因吗？</td></tr>
+        <tr><th scope="row"><a href="#durable">耐用</a></th><td>它能抵抗走捷径和数据污染吗？</td></tr>
       </tbody>
     </table>
   </figure>
-  <p>一个基准测试被替换有三种原因，每种原因让七条性质里的某几条不再满足。</p>
-  <ul>
-    <li><b>被做满了。</b>不再满足的是「有挑战」和「有区分度」两条。考试、数学、聊天三组主要是这个原因。</li>
-    <li><b>被污染了。</b>题目公开得久了，进了训练数据，不再满足的是「耐用」。SWE-Bench Pro、DeepSWE 和 FrontierMath 都把防数据污染写进了设计。</li>
-    <li><b>题目或评分本身有问题。</b>正确的做法也可能被判成不通过，不再满足的是「容易验证」。Terminal-Bench 2.1 和 2.0 是同样的 89 个任务，2.1 修了其中 28 个。</li>
-  </ul>
 </section>

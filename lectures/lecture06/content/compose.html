@@ -1,85 +1,55 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>真实的 workflow 是几种基本模式组合成的，拿模式去对照真实的系统，常常只能近似地对上。</li>
-    <li>STORM 给一个主题，写出一篇带引用的维基百科式长文，它写大纲的流程里能找到<a href="workflows.html#five">上一部分</a>五种模式中的四种，其中两种只是近似地对得上。</li>
-    <li>Archon 把「怎样组合」这件事也自动化了：根据基准测试（benchmark，一组题目加一个打分的办法）、调用预算（最多可以调用多少次模型）、一批可用的模型和一批可用的零件，用搜索找出一个由生成、评审、排序、融合等零件组成的多层 workflow，论文把它叫架构。</li>
-    <li>两个系统都是用很多次模型调用换来更好的结果：Archon 的论文自己说，这样的架构花的时间和钱可能是只调用一次模型的 5 倍，这是一个粗略的数。</li>
+    <li>真实的 workflow 往往是几种基本模式组合成的更大的系统。</li>
+    <li>STORM 给一个主题就写出一篇带引用的维基百科式长文，它生成大纲的流程里能找到<a href="workflows.html#five">上一部分</a>五种模式中的四种，其中两种只是近似地对得上。</li>
+    <li>Archon 把怎样组合也自动化了：给定基准测试（benchmark，一组题目加一个打分的办法）、调用预算（最多可以调用多少次模型）、可用的模型和零件，它搜索出一个 workflow 的架构。</li>
+    <li>放宽每道题的预算之后，Archon 搜出来的架构在论文的实验里超过了 o1。</li>
+    <li>workflow 比 agent 更容易复现和调试。</li>
   </ul>
 </section>
 
 <section class="sec" id="storm">
   <h2>STORM：给一个主题，写一篇维基百科式的文章</h2>
-  <p>STORM 是斯坦福的 Shao 等人 2024 年发表的一个写作系统。使用者说一句「我想多了解一下 2024 年花莲地震」，它就去查资料，先生成一份大纲，再写出一篇维基百科长度的文章，带引用和参考来源。这件事适合做成 workflow：需要哪些步骤是说得清的，但又比一次模型调用复杂得多。</p>
-  {{fig 22 | 左边是使用者的一句请求。右边是 STORM 的产出：一份分层的大纲，和一篇带引用的长文。图片来源：<a href="https://github.com/stanford-oval/storm">STORM 的代码仓库</a>。}}
+  {{fig 21 |}}
+  <p>真实的系统是这些基本模式的组合，比处理邮件那样的小例子复杂得多。</p>
+  {{fig 22 |}}
+  <p><a href="https://arxiv.org/abs/2402.14207">STORM</a> 是 2023 到 2024 年间的一篇论文提出的写作系统。使用者说一句「我想多了解一下 2024 年花莲地震」（图左），它就去查资料，生成一份目录（图中），再写出一篇维基百科长度的文章（图右），带引用和参考来源。这件事适合做成 workflow：需要哪些步骤是说得清的，但又比一次模型调用复杂得多。</p>
 </section>
 
 <section class="sec" id="pipeline">
   <h2>STORM 的大纲是怎样生成的</h2>
-  <p>STORM 生成大纲时同时走两条路：一条让模型直接写一份大纲草稿，另一条从多个视角去提问和搜索，为的是多样性和覆盖面。两条路在最后汇合。</p>
-  {{fig 24 | STORM 生成大纲的流程，圆圈里的数字是步骤编号。红色的框和文字标出了每一块对应哪一种 workflow 模式。Orchestrator-Workers 的标注带一个星号，图右下角的小字说明它在这里很接近 parallelization。图片来源：<a href="https://arxiv.org/abs/2402.14207">Shao 等，2024</a>，红色标注是后加的。}}
-  <p>下表按步骤编号逐步说明。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">步骤</th><th scope="col">做什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">① 调研</th><td>让模型列出和主题相关的其他主题，取这些主题的维基百科文章的目录</td></tr>
-        <tr><th scope="row">② 确定视角</th><td>把这些目录交给模型，让它提出若干个写这篇文章应该照顾到的视角。以地震为例，可以是地震学家、地质学家、政治人物、当地居民</td></tr>
-        <tr><th scope="row">③ 读和问</th><td>每个视角各开一场模拟的对话。一方是「维基百科作者」，带着这个视角，先读主题和这场对话里已有的问答，再提一个问题</td></tr>
-        <tr><th scope="row">④ 拆成搜索词<br>⑤ 搜索和筛选<br>⑥ 综合</th><td>另一方是「专家」。它把问题拆成几个搜索词去上网搜索，筛掉不可信的结果，再根据留下的来源写出回答。用到的来源存进参考资料</td></tr>
-        <tr><th scope="row">⑦ 直接生成</th><td>和上面几步同时进行：只给主题，让模型凭自己的知识直接写一份大纲草稿</td></tr>
-        <tr><th scope="row">⑧ 修订</th><td>把主题、大纲草稿和所有对话交给模型，修订出最终的大纲</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>有几个视角、各是谁，由模型根据主题提出，程序只限定上限。一场对话问几轮也有上限，模型可以自己提前结束，问得太久则由程序截断。有了大纲和参考资料之后，文章按节来写，每一节单独生成。</p>
-</section>
-
-<section class="sec" id="labels">
-  <h2>在 STORM 里找出四种模式</h2>
-  <p>把流程图和上一部分的五种模式对照，可以找到其中四种，五种里只有 routing 没有出现。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">模式</th><th scope="col">在 STORM 的哪一块</th><th scope="col">对得上的地方和对不上的地方</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">prompt chaining</th><td>左边的一串：主题，调研，确定视角；以及底下的一串：大纲草稿，修订，最终大纲</td><td>后一步用前一步的输出，是标准的 prompt chaining</td></tr>
-        <tr><th scope="row">orchestrator-workers</th><td>② 确定视角，每个视角各自走完后面的对话</td><td>视角的数量和内容是模型看了主题才定的，这一点符合。但每个视角走的流程完全一样，数量也有上限，所以在这里它很接近 parallelization。图上的星号说的就是这一点</td></tr>
-        <tr><th scope="row">evaluator-optimizer</th><td>③ 到 ⑥ 的对话循环</td><td>只是近似。两个角色来回多轮，一方的输出决定另一方下一轮做什么，这一点像。但「专家」给的是问题的答案，并没有评审哪一份草稿</td></tr>
-        <tr><th scope="row">parallelization</th><td>整个右半边（对话）和 ⑦ 直接生成大纲草稿，两条路同时进行，在 ⑧ 汇合</td><td>程序事先写好了每次都分成这两路，是标准的 parallelization</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>表里四种模式就有两种只是大致相像。模式是用来帮助看懂和交流的，不必要求每个系统都能完全归进某一类。</p>
+  {{fig 24 |}}
+  <p>这是 STORM 生成大纲的流程，圆圈里的数字是步骤编号。从主题（Topic）出发，先调研相关的文章（①），再确定若干个视角（②）。以地震为例，视角可以是地震学家、地质学家、政治人物、当地居民。每个视角各开一场对话：带着这个视角的「维基百科作者」读和问（③），「专家」把问题拆成搜索词（④），上网搜索并筛选（⑤），综合出回答（⑥），可信的来源存进参考资料。这样一问一答循环下去，得到一场完整的对话。与此同时，另一路只从主题直接生成一份大纲草稿（⑦）。最后用所有对话修订草稿，得到最终的大纲（⑧）。文章再根据大纲和收集到的参考资料来写，这一步图上没有画。</p>
+  <p>红色的框和文字标出每一块对应哪一种 workflow 模式。</p>
+  <ul>
+    <li><b>prompt chaining（左边）。</b>从主题到调研，再根据调研的结果生成大纲，是一连串的调用。</li>
+    <li><b>orchestrator-workers（上面的大框）。</b>程序里没有写明要几个视角、各是什么，由 LLM 根据主题决定，每个视角再各自走完后面的流程。图上的星号说明，它在这里很接近 parallelization。</li>
+    <li><b>近似的 evaluator-optimizer（对话的循环）。</b>这里生成的是问题，拿回的是回答，和标准的模式略有不同。相像的地方是：生成一个输出，得到反馈，再生成下一个输出。</li>
+    <li><b>parallelization（下面）。</b>程序事先规定分成两路：一路直接生成草稿，一路生成这些对话。两路同时进行，最后汇合成大纲。</li>
+  </ul>
+  <p>左边那一路已经能得到一份大纲，还要走右边这些步骤，是因为这样得到的视角更多样，文章也好得多。视角的数量由 LLM 决定，程序只限定上限。一场对话问几轮也有上限，LLM 可以自己提前结束，问得太久则由程序截断。</p>
+  <aside class="supp">
+    <p>按论文的做法，① 是让模型列出和主题相关的其他主题，取这些主题的维基百科文章的目录；② 把这些目录交给模型，让它提出视角。对话的循环和 evaluator-optimizer 的差别是：「专家」给的是问题的答案，并没有评审哪一份草稿。五种模式里只有 routing 没有出现。</p>
+  </aside>
 </section>
 
 <section class="sec" id="storm-results">
   <h2>STORM 的效果</h2>
-  <p>论文在 100 个主题上比较了 STORM 和三个基线（拿来作比较的现有做法）。Direct Gen 不搜索，直接让模型写一份大纲，再照大纲写全文。RAG 是检索增强生成：用主题去搜索，把搜索结果和主题一起交给模型，生成大纲或全文。oRAG 的大纲和 RAG 一样生成，写文章时再用每一节的标题去搜索更多的资料，按节来写。表的最后一行是把 STORM 去掉一个部件之后的对照：保留模拟对话，但不生成大纲，直接根据主题和对话写全文。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">方法</th><th scope="col" class="r">ROUGE-1</th><th scope="col" class="r">ROUGE-L</th><th scope="col" class="r">实体召回率</th><th scope="col" class="r">有趣程度</th><th scope="col" class="r">条理</th><th scope="col" class="r">相关性</th><th scope="col" class="r">覆盖面</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Direct Gen</th><td class="r">25.62</td><td class="r">12.63</td><td class="r">5.08</td><td class="r">2.87</td><td class="r">4.60</td><td class="r">3.10</td><td class="r">4.16</td></tr>
-        <tr><th scope="row">RAG</th><td class="r">28.52</td><td class="r">13.18</td><td class="r">7.57</td><td class="r">3.14</td><td class="r">4.22</td><td class="r">3.05</td><td class="r">4.08</td></tr>
-        <tr><th scope="row">oRAG</th><td class="r">44.26</td><td class="r">16.51</td><td class="r">12.57</td><td class="r">3.90</td><td class="r">4.79</td><td class="r">4.09</td><td class="r">4.70</td></tr>
-        <tr><th scope="row">STORM</th><td class="r">45.82</td><td class="r">16.70</td><td class="r">14.10</td><td class="r">3.99</td><td class="r">4.82</td><td class="r">4.45</td><td class="r">4.88</td></tr>
-        <tr><th scope="row">STORM 去掉大纲阶段</th><td class="r">26.77</td><td class="r">12.77</td><td class="r">7.39</td><td class="r">3.33</td><td class="r">4.87</td><td class="r">3.35</td><td class="r">4.37</td></tr>
-      </tbody>
-    </table>
-    <figcaption>来自 <a href="https://arxiv.org/abs/2402.14207">Shao 等，2024</a> 的表 2。前三列是和人写的维基百科文章比，满分是 100，越高越好：ROUGE-1 和 ROUGE-L 都衡量用词的重合程度，实体召回率是人写的文章里出现的人名、地名等，有多大比例也出现在生成的文章里。后四列是一个评审模型按评分表打的分，1 到 5 分。</figcaption>
-  </figure>
-  <ul>
-    <li><b>只靠模型自己的知识，离人写的文章最远。</b>Direct Gen 在和人写的文章比的三列上都是五行里最低的。</li>
-    <li><b>大纲这一步很关键。</b>去掉大纲阶段之后，ROUGE-1 从 45.82 降到 26.77，只比 Direct Gen 的 25.62 略高。</li>
-    <li><b>STORM 比最强的基线 oRAG 好，但差距有大有小。</b>条理这一列几乎没有区分度，五行都在 4.22 到 4.87 之间。</li>
-  </ul>
+  {{fig 25 |}}
+  <p>表的前三行 Direct Gen、RAG、oRAG 是拿来作比较的做法，其中 Direct Gen 不走这套流程、直接生成，RAG 是检索增强生成（先搜索，再把搜到的内容交给模型）。第四行是 STORM，最后一行是把 STORM 去掉大纲阶段、直接写文章的对照。左边三列衡量生成的文章和人写的文章有多相似，右边四列是一个 LLM 按评分表打的分，1 到 5 分，依次是有趣程度、条理、相关性、覆盖面。STORM 在左边三列都是最高的；右边四列里有三列最高，条理一列略低于去掉大纲阶段的那一行。</p>
+  <aside class="supp">
+    <p>论文在 100 个主题上做了这项比较。三个基线的做法是：Direct Gen 不搜索，直接让模型写一份大纲，再照大纲写全文；RAG 用主题去搜索，把搜索结果和主题一起交给模型；oRAG 的大纲和 RAG 一样生成，写文章时再用每一节的标题去搜索更多的资料，按节来写。</p>
+    <p>左边三列的满分是 100：ROUGE-1 和 ROUGE-L 衡量用词的重合程度，实体召回率（Entity Recall）是人写的文章里出现的人名、地名等，有多大比例也出现在生成的文章里。去掉大纲阶段之后，ROUGE-1 从 45.82 降到 26.77，只比 Direct Gen 的 25.62 略高，可见大纲这一步很关键。</p>
+  </aside>
 </section>
 
 <section class="sec" id="archon">
   <h2>Archon：让程序去搜索 workflow 的结构</h2>
-  <p>STORM 的流程是人设计出来的。Archon 把设计流程这件事也交给程序：给它一批生成、评审、排序、融合这类零件，让一个搜索算法自动组合出一个 workflow。它是斯坦福的 Saad-Falcon 等人的工作。</p>
-  {{fig 26 | 左边是四样输入：目标基准测试、调用预算、可用的 LLM、可用的零件。中间是搜索：提出一个候选架构，在基准测试上抽样测一下，根据结果再提出下一个。右边是输出：一个优化过的多层架构，图里 G、C、R、F 分别是生成、评审、排序、融合。图片来源：<a href="https://arxiv.org/abs/2409.15254">Saad-Falcon 等</a>。}}
-  <p>可用的零件有七种。一个架构由几层零件依次连接而成，上一层的输出交给下一层。</p>
+  {{fig 26 |}}
+  <p><a href="https://arxiv.org/abs/2409.15254">Archon</a> 把前面这些模式的想法连起来，自动搭出 workflow。左边是四样输入：要优化的目标基准测试、调用预算、一批可用的 LLM、一批可用的零件（图上的 Inference Time Techniques）。中间是搜索：提出一个候选架构，在基准测试上抽样看它做得怎么样，根据结果再提出下一个，这样反复尝试。右边是输出：一个 workflow 的架构，图里 G、C、R、F 分别是生成、评审、排序、融合。</p>
+  {{fig 27 |}}
+  <p>这张表列出七种零件，各栏依次是定义、输入、输出、调用模型的次数和适用的任务。下面只译出每种零件做什么。</p>
   <figure class="plate">
     <table class="tbl">
       <thead><tr><th scope="col">零件</th><th scope="col">做什么</th></tr></thead>
@@ -88,28 +58,36 @@
         <tr><th scope="row">Fuser<br><span class="muted small">融合</span></th><td>读若干个候选回答，经过推理，合并成一个回答</td></tr>
         <tr><th scope="row">Critic<br><span class="muted small">评审</span></th><td>给每个候选回答列出优点和缺点</td></tr>
         <tr><th scope="row">Ranker<br><span class="muted small">排序</span></th><td>按「有多大可能是正确答案」给候选回答排序，返回前 K 个</td></tr>
-        <tr><th scope="row">Verifier<br><span class="muted small">验证</span></th><td>先让模型写出支持这个回答的理由，再让模型判断这个回答「正确」还是「不正确」。判为正确的回答才进入下一层</td></tr>
-        <tr><th scope="row">Unit Test Generator<br><span class="muted small">生成检验项</span></th><td>根据 prompt 生成 5 到 10 条检验项</td></tr>
-        <tr><th scope="row">Unit Test Evaluator<br><span class="muted small">执行检验项</span></th><td>用这些检验项逐条检查候选回答，全部通过的才进入下一层</td></tr>
+        <tr><th scope="row">Verifier<br><span class="muted small">验证</span></th><td>检验候选回答的推理，每个候选要调用两次模型</td></tr>
+        <tr><th scope="row">Unit Test Generator<br><span class="muted small">生成检验项</span></th><td>生成用来检验候选回答的 unit test</td></tr>
+        <tr><th scope="row">Unit Test Evaluator<br><span class="muted small">执行检验项</span></th><td>用生成的 unit test 检验候选回答</td></tr>
       </tbody>
     </table>
-    <figcaption>来自 <a href="https://arxiv.org/abs/2409.15254">Archon 论文</a>的零件一览表。</figcaption>
   </figure>
-  <p>这里的「unit test」比代码的单元测试（检查代码的输出对不对的小段测试代码）含义更宽。对一般的任务，它是一句用自然语言写的要求，由 LLM 判断通过或不通过。所有零件用的都是现成的大语言模型，只靠 prompt 让它们扮演不同的角色，没有训练任何模型。</p>
+  <p>unit test（单元测试，原指检查代码的输出对不对的小段测试代码）在这里更接近评估的条件，比如「回答要简洁」「解释要清楚」。所有零件用的都是现成的 LLM，只靠 prompt 让它们做不同的事。LLM 排序的能力要看情况：排几个候选已经做得不错，要排上千个就一定不行。</p>
+  <aside class="supp">
+    <p>按论文的做法，Verifier 先让模型写出支持这个回答的理由，再让模型判断这个回答「正确」还是「不正确」，判为正确的回答才进入下一层。Unit Test Generator 生成 5 到 10 条检验项，Unit Test Evaluator 逐条检查，全部通过的回答才进入下一层。</p>
+  </aside>
 </section>
 
 <section class="sec" id="math">
   <h2>一个搜出来的架构：解数学题</h2>
-  <p>下面是 Archon 为数学题搜出来的一个架构，从左到右共六层。</p>
-  {{fig 28 | Archon 为数学题搜出来的一个架构。每个方框是一个零件，下面的小字是它用的模型。图片来源：<a href="https://arxiv.org/abs/2409.15254">Saad-Falcon 等</a>。}}
-  <p>第 1 层是 4 个 Generator，用的模型是 GPT-4o、Llama 3.1 405B、Qwen 2.5 72B、Wizard 8x22B，每个模型各生成 5 个解答，一共 20 个候选。第 2 层的 Critic 给 20 个候选分别写出优点和缺点，第 3 层的 Ranker 给候选重新排序，这两层用的都是 Claude 3.5 Sonnet。第 4 层是 4 个 Fuser，每个 Fuser 拿到一部分候选，判断其中哪个解答是对的，合成一个回答。第 5 层的 Verifier 用 GPT-4o 逐个判断第 4 层给出的回答是否正确，判为正确的才交给第 6 层。第 6 层的 Fuser 合成唯一的最终输出。</p>
-  <p>这个架构有一个前提：候选之间要有差异。如果 20 个候选几乎相同，后面的评审、排序、融合都没有东西可挑，整个架构就失去了作用。这个架构只是搜索在一组设定下得到的一个结果，不必当成解数学题的推荐做法。</p>
+  {{fig 28 |}}
+  <p>这是 Archon 为数学题搜出来的一个架构，每个方框是一个零件，下面的小字是它用的模型。最左边 4 个 Generator 分别用 GPT-4o、Llama 3.1 405B、Qwen 2.5 72B、Wizard 8x22B，每个模型生成 5 个解答，一共 20 个候选。Critic 给 20 个候选分别写出优点和缺点，Ranker 给它们重新排序，这两步用的都是 Claude 3.5 Sonnet。接着是 4 个 Fuser，每个拿到一部分候选，判断其中哪个解答是对的，合成一个回答；方框里的模型名是做融合的模型，它融合的不一定是同名模型生成的候选。然后 Verifier 用 GPT-4o 检验这些回答，最后一个 Fuser 合成唯一的输出。</p>
+  <p>这个架构有一个前提：候选之间要有差异，没有差异，整个流程就失去了作用。它只是搜索得到的一个结果，不必当成解数学题的推荐做法，要说明的是可以针对自己的场景生成并优化这样的 workflow。</p>
 </section>
 
 <section class="sec" id="budget">
   <h2>token 预算越多，搜出来的架构越好</h2>
-  <p>Archon 搜出来的架构有多好，要看允许它用多少 token（模型处理文字的最小单位，花费按它计算）。做搜索的人可以给架构回答一道题用的 token 设一个上限，超过上限的候选架构直接排除。这个上限下面叫 token 预算。前面说的调用预算是同一类限制，它限的是模型调用的次数。下面的图把 token 预算从每道题 1 万加到 10 万，看搜出来的架构平均分怎样变。</p>
-  {{fig 29 | 横轴是每道题允许的最大输入加输出 token 数，从 1 万到 10 万。纵轴是三个基准测试（Arena-Hard-Auto、MATH、CodeContests）上的平均分。蓝线是 Archon。两条水平线是不随 token 预算变化的参照：红色虚线是 MoA（Mixture-of-Agents，一种人设计的多模型架构），紫色点线是 OpenAI 的推理模型 o1。橙线和绿线是另外两种自动搜索的方法 AFlow 和 ADAS。图片来源：<a href="https://arxiv.org/abs/2409.15254">Saad-Falcon 等</a>的图 1。}}
-  <p>图要表达的是：每道题允许用的 token 超过某个数量之后，自动搜出来的、用多个现成模型组合成的架构，在这三个基准测试上的平均分可以超过 o1。token 预算放宽到约 5 万时，Archon 的平均分和 o1 基本持平。</p>
-  <p>代价不小。这样的架构要连续调用很多次模型，论文自己指出，花的时间和钱可能是只调用一次模型的 5 倍。</p>
+  {{fig 29 |}}
+  <p>横轴是每道题允许的最大输入加输出 token 数（token 是模型处理文字的最小单位，花费按它计算），从 1 万到 10 万。纵轴是 Arena-Hard-Auto、MATH、CodeContests 三个基准测试上的平均分。蓝线是 Archon，橙线 AFlow、绿线 ADAS 和红色虚线 MoA 是拿来比较的其他方法，紫色点线是 o1。图要说明的是：token 预算放宽、允许搜索更复杂的架构之后，Archon 搜出来的架构在论文的实验里超过了 o1，预算约 5 万时两者基本持平。o1 大概是论文发表时做数学题最强的模型。</p>
+  <aside class="supp">
+    <p>AFlow 和 ADAS 是另外两种自动搜索的方法，MoA（Mixture-of-Agents）是一种人设计的多模型架构，o1 是 OpenAI 的推理模型。代价不小：这样的架构要连续调用很多次模型，论文自己指出，花的时间和钱可能是只调用一次模型的 5 倍。</p>
+  </aside>
+</section>
+
+<section class="sec" id="recap">
+  <h2>小结</h2>
+  {{fig 30 |}}
+  <p>workflow 比 agent 更容易复现和调试。常见的 workflow 模式有五种：prompt chaining、routing、parallelization、orchestrator-workers、evaluator-optimizer。实际的 workflow 往往是这些部件组合成的更大的系统。</p>
 </section>

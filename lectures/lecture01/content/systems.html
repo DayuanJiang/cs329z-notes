@@ -1,77 +1,47 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>复合 AI 系统（compound AI system）指用多个互相配合的部件来完成任务的系统。实际的 AI 产品通常是这样的系统，单独一个模型只是其中一个部件。</li>
-    <li>复合 AI 系统里有一个关键的设计选择：下一步做什么由谁决定。由事先写好的代码决定，叫 workflow；由 LLM 自己决定，叫 agent。</li>
-    <li>workflow 可以很强。编程竞赛系统 AlphaCode 2 的步骤是固定的，它在编程竞赛里的成绩估计超过 85% 的参赛者。</li>
-    <li>基本的检索增强生成（RAG）是用得很广的一种 workflow：先检索，再把检索到的内容拼进 prompt，最后生成回答。</li>
-    <li>agent 工程可以分成三层：系统、数据、评估。agent 表现不好时，先问问题出在哪一层。</li>
+    <li>每一个 agent 都是同一张骨架图的某个版本，差别在每个方框怎样实现、各部分配合得好不好。</li>
+    <li>agent 工程可以分成系统、数据、评估三层，agent 表现不好时先问问题出在哪一层。</li>
+    <li>workflow 和 agent 都是复合 AI 系统（compound AI system，一个 LLM 加上别的部件），区别在步骤由代码固定，还是由 LLM 决定。</li>
+    <li>workflow 可以很强，解编程题的 AlphaCode 2 就是一个例子。</li>
+    <li>检索增强生成（RAG）是用得很广的一种 workflow：先检索，再把检索到的内容加进问题，最后生成回答。</li>
   </ul>
 </section>
 
-<section class="sec" id="compound">
-  <h2>复合 AI 系统是什么</h2>
-  <p>真实的产品里，LLM 通常和别的部件组合在一起用。ChatGPT Plus 就是一个例子：除了 LLM，它还有上网浏览的插件、执行 Python 的插件和 DALL-E 图像生成器，回答时由 LLM 决定什么时候调用它们。这种组合叫复合 AI 系统。这个词出自 <a href="https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/">Matei Zaharia 等 11 位作者 2024 年 2 月发表的一篇文章</a>。</p>
-  <p class="lead-in">文章的定义是：<mark>复合 AI 系统用多个互相配合的部件来完成 AI 任务，包括对模型、检索器或外部工具的多次调用</mark>。</p>
-  <p>文章的主要判断是：AI 领域最好的成绩，越来越多是由多个部件组成的系统做出来的，单靠一个模型做出来的越来越少。</p>
-</section>
-
-<section class="sec" id="who-decides">
-  <h2>workflow 和 agent：下一步由谁决定</h2>
-  <p class="lead-in">workflow 和 agent 都是复合 AI 系统，都是一个 LLM 加上别的部件。它们的区别只有一条：<mark>下一步做什么，是代码定的，还是 LLM 定的</mark>。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">比较的方面</th><th scope="col">workflow</th><th scope="col">agent</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">步骤由谁决定</th><td>事先写好的代码</td><td>LLM。每一步做完，由它根据看到的结果决定下一步做什么，以及什么时候算做完</td></tr>
-        <tr><th scope="row">LLM 做什么</th><td>完成每个阶段内部的工作。下一个阶段是哪个，由代码决定</td><td>既完成每一步的工作，也决定这些工作的先后顺序</td></tr>
-        <tr><th scope="row">修 GitHub 上的 bug<br>时的例子</th><td><a href="https://arxiv.org/abs/2407.01489">Agentless</a>：固定的三个阶段，定位、修复、验证补丁</td><td><a href="https://arxiv.org/abs/2405.15793">SWE-agent</a>：由模型自己选择打开哪些文件、运行什么命令、什么时候提交</td></tr>
-        <tr><th scope="row">好处</th><td>行为可以预期，出了错容易找到是哪一步</td><td>灵活，能处理事先没有料到的情况</td></tr>
-        <tr><th scope="row">代价</th><td>任务不符合预设的步骤时就做不了</td><td>把更多的责任交给了模型，花费和耗时难以预估</td></tr>
-      </tbody>
-    </table>
-  </figure>
-</section>
-
-<section class="sec" id="alphacode">
-  <h2>workflow 可以很强：AlphaCode 2</h2>
-  <p>既然 agent 更灵活，为什么还要 workflow？因为在步骤可以事先想清楚的任务上，workflow 能做到非常好的成绩。AlphaCode 2 是一个例子。</p>
-  {{fig 56 | 横轴是参赛者的百分位，也就是成绩好于百分之多少的参赛者。纵轴是得分。黑线是人类参赛者，蓝色的点是 AlphaCode 2，灰色的点是上一代 AlphaCode 的估计值。图片来源：<a href="https://storage.googleapis.com/deepmind-media/AlphaCode2/AlphaCode2_Tech_Report.pdf">AlphaCode 2 技术报告</a>。}}
-  <p>AlphaCode 2 是 Google DeepMind 2023 年 12 月发布的编程竞赛系统。它解一道题的步骤是固定的，一共四步：为一道题生成最多一百万个候选程序；把候选程序拿到题目给的样例上运行，输出不对或者编译不过的都丢掉；把行为相似的程序归成一类，这一步叫聚类；给剩下的程序打分，最多提交 10 个。四步的顺序固定写在代码里。LLM 负责第一步的生成和第四步的打分，接下来该做哪一步由代码决定。</p>
-  <p>报告的评测是在编程竞赛网站 Codeforces 上做的。AlphaCode 2 在 10 次提交以内解出了 43% 的题，上一代 AlphaCode 是 25%。按比赛排名折算，报告估计它平均处在第 85 百分位，也就是成绩好于 85% 的参赛者。代价是算力：一道题要生成最多一百万个候选程序，花费远高于一次调用。</p>
-</section>
-
-<section class="sec" id="rag">
-  <h2>RAG：用得很广的一种 workflow</h2>
-  <p>检索增强生成（Retrieval-Augmented Generation，简称 RAG）在回答问题时把 LLM 和外部的知识来源连起来。模型的权重里没有的知识、训练之后才出现的知识、只存在于某家公司内部的知识，都可以用这个办法接进来。下面的图和表各用一个例子说明 RAG 的三个步骤。</p>
-  {{fig 57 | 上面是一个例子：问题是「是什么保护消化系统不受感染」，检索器从文本库里找到一段讲胃酸和蛋白酶的维基百科文字，阅读器根据这段文字给出答案并标出出处。阅读器（图上标作 Reader）指读了检索到的文字再回答的模型。下面是 RAG 的三个步骤。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">步骤</th><th scope="col">做什么</th><th scope="col">例子：用户问今天本地的天气</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">一 检索<br><span class="muted small">Retrieve</span></th><td>在文档库或外部数据源里搜索和问题有关的内容</td><td>去天气网站或天气接口查到今天的预报</td></tr>
-        <tr><th scope="row">二 增强<br><span class="muted small">Augment</span></th><td>把检索到的内容作为上下文，和用户的问题拼在一起</td><td>把预报的文字放在问题前面，组成新的 prompt</td></tr>
-        <tr><th scope="row">三 生成<br><span class="muted small">Generate</span></th><td>LLM 根据检索到的事实来回答</td><td>模型读了预报，回答气温和是否下雨</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>三步的顺序是固定的，每个问题都先检索再生成，所以基本的 RAG 是一个 workflow。</p>
-  <p>检索也可以交给模型来决定：把「检索」做成一个工具交给模型，由模型自己决定要不要查、查什么、查几次。这时下一步由模型决定，系统就是 agent。<a href="reasoning.html#react-example">第三部分</a>里 ReAct 回答问题的例子就是这样做的。</p>
+<section class="sec" id="skeleton">
+  <h2>合起来：agent 的骨架</h2>
+  {{fig 53 |}}
+  <p>把前面几部分合起来，就是这张 agent 的骨架图。LLM 核心负责推理和规划，记忆把状态带到后面的步骤和任务里，工具用来调用各种 API，环境是 agent 做动作、取得观察的地方。写代码的、浏览网页的、操作命令行的 agent，都是这张图的某个版本，差别在每个方框是怎样实现的，以及各部分配合得好不好。</p>
+  <p>真实的产品还会把这些部件和别的部件组合起来用，这样的系统叫复合 AI 系统。</p>
 </section>
 
 <section class="sec" id="layers">
   <h2>agent 工程的三层：系统、数据、评估</h2>
-  <p>agent 的部件很多，做起工程来容易顾此失彼。可以把所有的工作分成三层来想。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">层</th><th scope="col">管什么</th><th scope="col">具体的事</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">系统<br><span class="muted small">System</span></th><td>架构：agent 有哪些部件，它们怎样连起来</td><td>选模型，设计工具，设计记忆，决定用 workflow 还是 agent</td></tr>
-        <tr><th scope="row">数据<br><span class="muted small">Data</span></th><td>agent 用什么数据来学，prompt 里放什么内容</td><td>用来训练的例子，任务的示范，交给 agent 的上下文</td></tr>
-        <tr><th scope="row">评估<br><span class="muted small">Evals</span></th><td>怎样知道 agent 做得好不好，包括用哪个指标</td><td>选基准测试，定指标，搭评估的工具</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>指标本身要仔细选。选错了指标，一个弱的 agent 也能显得不错。</p>
-  <p>这三层最直接的用处是查问题。agent 表现不如预期时，先问问题出在哪一层：是架构不对（系统），是给它的例子和上下文不对（数据），还是评估的办法不对（评估）。后面各讲的安排大体上也按这三层来分：第 2 到 9 讲讲系统的各个部件，第 10 讲起讲评估和数据。</p>
+  {{fig 55 |}}
+  <p>agent 的部件很多，图上把 agent 工程分成三层。系统层（The system）是架构：agent 有哪些部件，它们怎样连起来。数据层（The data）是 agent 从什么学、prompt 里放什么：训练用的例子，任务的示范，交给 agent 的上下文。评估层（The evals）是怎样判断 agent 做得好不好，也包括指标本身：指标选错了，一个弱的 agent 也会显得不错。</p>
+  <p>agent 表现不如预期时，先问问题出在哪一层：系统，数据，还是评估。</p>
+</section>
+
+<section class="sec" id="who-decides">
+  <h2>workflow 和 agent：下一步由谁决定</h2>
+  {{fig 56 |}}
+  <p class="lead-in">系统层的一个关键选择是步骤由谁决定。图上写着：workflow 和 agent 都是复合 AI 系统，<mark>workflow 的步骤由代码固定，agent 的步骤由 LLM 决定</mark>。图下方注明的出处是 Zaharia 等人 2024 年的文章《<a href="https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/">The Shift from Models to Compound AI Systems</a>》。</p>
+  <p>workflow 的例子是 <a href="https://arxiv.org/abs/2407.01489">Agentless</a>，它按固定的几个阶段修 GitHub 上的问题：找到文件，写补丁，跑测试。LLM 在每个阶段里面工作，从不决定下一个阶段是哪个。agent 的例子是 <a href="https://arxiv.org/abs/2405.15793">SWE-agent</a>，由模型自己选择打开哪些文件、运行什么、什么时候算做完。agent 更灵活，也把更多的责任交给了模型。</p>
+  <p>workflow 可以很强。图的下半是 AlphaCode 2 的成绩：横轴是得分低于这一点的参赛者所占的百分比，纵轴是平均得分，黑线是人类参赛者，蓝点是 AlphaCode 2，标在 87% 的位置，灰点是上一代 AlphaCode 的估计值，标在 46%。图右边的说明是：AlphaCode 2 用 fine-tuning 过的 LLM 来生成和打分，另有一个执行代码的模块，一道题最多生成一百万个候选程序，再筛选和打分。</p>
+  <aside class="supp">
+    <p>图下方那篇文章由 Matei Zaharia 等 11 位作者在 2024 年 2 月发表，复合 AI 系统这个词出自这里。文章的定义是：用多个互相配合的部件来完成 AI 任务的系统，包括对模型、检索器或外部工具的多次调用。</p>
+    <p>AlphaCode 2 是 Google DeepMind 2023 年 12 月发布的系统，步骤固定为四步：生成候选程序；在题目给的样例上运行，输出不对或编译不过的丢掉；把行为相似的程序归成一类；给剩下的程序打分，最多提交 10 个。评测在编程竞赛网站 Codeforces 上做，它在 10 次提交以内解出了 43% 的题，上一代 AlphaCode 是 25%。</p>
+    <p>图上标的是 87%。<a href="https://storage.googleapis.com/deepmind-media/AlphaCode2/AlphaCode2_Tech_Report.pdf">技术报告</a>的估计是它平均处在第 85 百分位，也就是成绩好于 85% 的参赛者。</p>
+  </aside>
+</section>
+
+<section class="sec" id="rag">
+  <h2>RAG：用得很广的一种 workflow</h2>
+  {{fig 57 |}}
+  <p>另一种用得很广的 workflow 是检索增强生成（Retrieval Augmented Generation，简称 RAG），它在回答问题时把 LLM 和外部的知识来源实时连起来。图的上半是一个例子：问题是「是什么保护消化系统不受感染」，检索器（Retriever）从文本库里找到一段讲胃酸和蛋白酶的维基百科文字，阅读器（Reader）根据这段文字给出答案并标出出处。</p>
+  <p>图的下半是三个步骤。检索（Retrieve）：在文档里搜索有关的内容。增强（Augment）：把找到的内容作为上下文加到用户的问题里。生成（Generate）：LLM 根据检索到的事实来回答。比如问题要用到天气，就先去天气网站读有关的内容，把它加进问题，再生成回答，这样的回答更符合事实，前后也更一致。</p>
+  <aside class="supp">
+    <p>三步的顺序是固定的，每个问题都先检索再生成，所以基本的 RAG 是一个 workflow。检索也可以做成一个工具交给模型，由模型自己决定要不要查、查什么、查几次，这时系统就是 agent。<a href="reasoning.html#react-example">第三部分</a>里 ReAct 回答问题的例子就是这样做的。</p>
+  </aside>
 </section>

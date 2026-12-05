@@ -69,7 +69,7 @@
     "systems": {
       "eyebrow": "第六部分",
       "title": "workflow 和 agent：<br>下一步由谁决定",
-      "lede": "这一部分回答 workflow 和 agent 的区别在哪：下一步做什么，由事先写好的代码决定，还是由模型决定。"
+      "lede": "这一部分先把五个部件合成一张骨架图，把 agent 工程分成系统、数据、评估三层，再回答 workflow 和 agent 的区别在哪：下一步做什么，由事先写好的代码决定，还是由模型决定。"
     },
     "challenges": {
       "eyebrow": "第七部分",

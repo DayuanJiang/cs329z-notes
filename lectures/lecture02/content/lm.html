@@ -3,87 +3,72 @@
   <ul class="takeaways">
     <li>语言模型是一个给一串 token 算概率的模型：依次算出「前面这些 token 之后，下一个是某个 token」的概率，再把这些概率连乘。</li>
     <li>每一步，模型都给词表（所有可能的 token 组成的固定集合）里的每一个 token 一个概率，从里面挑一个接到后面，再算下一步，就是生成文字。</li>
-    <li>挑的办法叫解码策略，常用的有四种：greedy、top-k、top-p 和束搜索（beam search）。</li>
-    <li>temperature 是挑之前对概率分布做的一次调整：它越低，结果越接近「每次都选最可能的那个」，它越高，结果越多样。</li>
-    <li>解码策略和 temperature 怎么定，看三件事：要不要多样性，任务是什么，预算有多少。</li>
+    <li>挑的办法叫解码策略，这一部分讲到四种：greedy、top-p、top-k 和束搜索（beam search）。</li>
+    <li>temperature 越低，结果越接近「每次都选最可能的那个」，temperature 越高，结果越多样。</li>
+    <li>解码策略和 temperature 怎么定，看任务是什么、预算有多少。</li>
   </ul>
 </section>
 
 <section class="sec" id="stack">
   <h2>这一讲在整套技术里的位置</h2>
-  <p>和大语言模型有关的技术可以分成三层。最下面一层是模型工程（LLM Engineering），把模型造出来。中间一层是模型适配（LLM Adaptation），让模型在你的场景里好用。最上面一层是模型应用（LLM Applications），在模型之上搭应用，聊天机器人和 agent 都在这一层。</p>
-  {{fig 2 | 三层技术和三门课各自覆盖的范围。蓝色圈是 CS336（从零造语言模型），绿色圈是 CS224N（自然语言处理入门），粉色圈是这门课（CS329Z）。}}
-  <p>这门课讲的是最上面一层，其余各讲只讲怎样使用模型。这一讲是例外，它讲训练一个现代 LLM、再用它来推理时有哪些核心的设计决定，以及这些决定带来的限制怎样影响人们在应用里使用 LLM 的方式。</p>
+  {{fig 2 |}}
+  <p>图上把和大语言模型有关的技术分成三层：最下面的模型工程（LLM Engineering）把模型造出来，中间的模型适配（LLM Adaptation）让模型在自己的场景里好用，最上面的模型应用（LLM Applications）在模型之上搭应用，聊天机器人和 agent 都在这一层。三个圈是三门课各自覆盖的范围：蓝色圈是 CS336（从零造语言模型），绿色圈是 CS224N（自然语言处理入门），粉色圈是这门课（CS329Z）。</p>
+  {{figs 3 4 |}}
+  <p>这门课在最上面一层工作，其余各讲只使用模型，但搭应用的人仍然要懂一点模型是怎么工作的。右图是这一讲的两个目标：讲清训练一个现代 LLM、再用它来推理时有哪些核心的设计决定，弄清这些决定带来的限制怎样影响应用使用 LLM 的方式。</p>
 </section>
 
 <section class="sec" id="definition">
   <h2>语言模型就是一个算概率的公式</h2>
-  <p class="lead-in">语言模型的定义是一个公式：<mark>一串 token 的概率，等于每个 token 在它前面所有 token 之后出现的概率的乘积</mark>。</p>
-  <p>写成公式是 <code>P(x1, …, xT) = P(x1) × P(x2 | x1) × … × P(xT | x1, …, xT-1)</code>。<code>x1</code> 到 <code>xT</code> 是这串文字里的第 1 个到第 T 个 token，竖线后面是条件。</p>
-  {{fig 8 | 句子「The class was about agents.」的概率是怎么算出来的。每一行是一个条件概率：The 是 0.0377，The 之后的 class 是 0.0001，The class 之后的 was 是 0.0344，最后的句号是 0.0252。六个条件概率连乘，结果是 1.2e-17。}}
-  <p>句子越长，乘出来的数越小，计算机的浮点数很快就表示不了。所以实际计算时取每个概率的对数再相加。</p>
-  <p>上面把 token 当成了词。实际上，文字先被切成小块，每一小块是一个 token，可以是一个词、半个词或一个标点。词表有多大是模型设计时定下的，例如 Meta 的模型 Llama 3 的词表约有 12.8 万个 token（<a href="https://github.com/meta-llama/llama3/blob/main/MODEL_CARD.md">Meta 的模型说明</a>）。任何文字都能用词表里的 token 拼出来，模型的概率就是在这个固定的集合上算的。</p>
+  {{fig 7 |}}
+  <p class="lead-in">语言模型的定义是图上这个公式：<mark>一串 token 的概率，等于从第一个到最后一个 token，每个 token 在它前面所有 token 之后出现的概率的乘积</mark>。三种颜色的字各对应公式的一部分。</p>
+  {{fig 8 |}}
+  <p>图上用句子「The class was about agents.」演示。每一行是一个条件概率：The 是 0.0377，The 之后的 class 是 0.0001，The class 之后的 was 是 0.0344，最后的句号是 0.0252，全部连乘得到 1.2e-17。这些数非常小，为了数值稳定，实际计算时通常取每个概率的对数再相加，图下方的小字说的就是这一点。</p>
+  <p>上面把 token 当成了词。实际上文字先被切成小块，每一小块是一个 token，任何文字都能用这些小块拼出来。词表有多大是设计模型时定的，例如 12.8 万个，模型的概率就是在这个固定的集合上算的。</p>
+  {{fig 9 |}}
+  <p>图上圈出的是等号左边：给一串文字算出概率，语言模型做的就是这件事。</p>
 </section>
 
 <section class="sec" id="generative">
   <h2>生成式模型和判别式模型</h2>
-  <p>机器学习模型常被分成两类。判别式（Discriminative）模型学的是怎样把不同的类别分开，有代表性的是逻辑回归和支持向量机。生成式（Generative）模型学的是数据本身的分布，也就是什么样的数据出现的可能性有多大，有代表性的是朴素贝叶斯和扩散模型。</p>
-  {{fig 11 | 左：判别式模型学的是一条把两类数据分开的线。右：生成式模型学的是数据本身的分布。图片来源：Akanksha Malhotra，medium.com。}}
-  <p>拿猫和狗的图片举例。判别式模型学一条分界线，回答「这张图是猫还是狗」。生成式模型能回答「猫的图片里出现这样一组像素的可能性有多大」，也能画出一张猫的图。</p>
-  <p>语言模型属于生成式：给它任意一串 token，它都能算出这串 token 的概率，它学的是 token 序列本身的分布。这两类的界线有些模糊，公式右边的每一项是在整个词表里决定下一个 token 是哪一个，单看这一项很像一个分类问题。</p>
-  <p>生成式的模型<mark>可以从里面抽样</mark>：模型每一步给出的是整个词表上的概率，所以可以按这个概率随机抽一个 token 接到后面，再算下一步，一步一步生成文字。</p>
+  {{fig 11 |}}
+  <p>判别式（Discriminative）模型学的是怎样把不同的类别分开，例子是逻辑回归和支持向量机（SVM），左图里它学到的是一条分界线。生成式（Generative）模型学的是数据本身的分布，例子是朴素贝叶斯和扩散模型。把蓝点看成猫的图片、红点看成狗的图片：判别式模型学猫和狗的差别，生成式模型能画出一张猫的图，也能说出一组像素有多大可能是猫。</p>
+  {{figs 12 13 |}}
+  <p>左图提问：按这个公式给 token 序列算概率的语言模型，是生成式还是判别式。右图是答案：语言模型是生成式的，因为给它任意一串 token，它都能算出这串 token 的概率。两类的界线有些模糊，公式右边的每一项是在词表里决定下一个 token 是哪一个，这种写法容易让人把它看成判别式。生成式的模型<mark>可以从里面抽样</mark>。</p>
 </section>
 
 <section class="sec" id="sampling">
   <h2>怎样挑出下一个 token</h2>
-  <p>已经有了「The class was about」这四个 token。模型给词表里的每个 token 算出它接在后面的概率，然后从里面挑一个。</p>
-  {{fig 17 | 「The class was about」之后，概率最高的十个 token 和它们的概率。橙色框标出的是概率最高的 to，它的概率是 0.3171。}}
-  <p>这一步挑了概率最高的 to，把它接在后面，再对「The class was about to」算一次。</p>
-  {{fig 18 | 「The class was about to」之后概率最高的十个 token。橙色框标出的是这一步选中的 begin，它的概率 0.0855 排在第二位。}}
-  <p>第二步演示的是按概率随机抽一个：选中的是排第二的 begin，概率最高的 be 没有被选中。再往下走一步选中句号，最后得到「The class was about to begin.」。每一步拿到的是一个概率分布，从里面怎么挑是可以选择的。</p>
+  {{figs 16 17 |}}
+  <p>已经有了「The class was about」四个 token。左图对每个候选 token 算它接在后面的条件概率，图上列出十个。右图把这些概率画成条形，橙色框标出概率最高的 to，它的概率是 0.3171，这一步就选它，接到后面。</p>
 </section>
 
 <section class="sec" id="strategies">
-  <h2>四种解码策略</h2>
-  <p>从概率分布里挑 token 的办法叫解码策略（decoding strategy）。下面的表用上一节两张图里的数字来演示。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">策略</th><th scope="col">怎么挑</th><th scope="col">用图里的数字演示</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">greedy<br><span class="muted small">贪心</span></th><td>每一步都选概率最高的 token</td><td>第一步选 to，第二步选 be</td></tr>
-        <tr><th scope="row">top-k</th><td>只在概率最高的 k 个 token 里，按它们的相对概率随机抽一个</td><td>k 取 5 时，第二步的候选是 be、begin、go、start、get</td></tr>
-        <tr><th scope="row">top-p<br><span class="muted small">也叫 nucleus</span></th><td>把 token 按概率从高到低排好，从头往后加，累计概率达到 p 就停，只在这些 token 里随机抽</td><td>p 取 0.3 时，第一步只有 to 一个候选，因为它自己的概率 0.3171 已经超过 0.3</td></tr>
-        <tr><th scope="row">束搜索<br><span class="muted small">beam search</span></th><td>同时保留几条候选的序列，每一步都把它们各自往后延伸，最后选整条序列得分最高的</td><td>见下面的<a href="#beam">束搜索</a>一节</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  <h2>不一定选概率最高的：解码策略</h2>
+  {{fig 18 |}}
+  <p>对「The class was about to」再算一次，这一步选中的是排第二的 begin，概率 0.0855，概率最高的 be 没有被选。模型给出的是一个概率分布，从里面挑 token 的办法叫解码策略（decoding strategy），图上列了三种。greedy 每一步都选概率最高的 token。top-p（也叫 nucleus）把概率从高到低累加，加到超过 p 为止，比如 30%，只在这些 token 里抽。top-k 只在概率最高的 k 个 token 里抽，k 取 5 时这一步的候选是 be、begin、go、start、get。</p>
+  {{fig 19 |}}
+  <p>再往下一步选中句号，得到「The class was about to begin.」。</p>
 </section>
 
 <section class="sec" id="temperature">
   <h2>temperature：让概率更集中或更分散</h2>
-  <p>temperature 是一个可以调的数，记作 T。它在抽样之前改变概率分布的形状。T 低时，概率集中到最可能的几个 token 上。T 高时，概率在各个 token 之间分得更平均。</p>
-  {{fig 20 | 同一个 prompt（交给模型的那段输入文字）「I am tired, I will take a ___」在四个 temperature 下的下一个 token 的分布。T 等于 0.1 时 nap 几乎占了全部的概率，T 等于 2.0 时五个候选词的概率已经比较接近。右边红字写的是「把所有概率除以 T，再重新归一化到加起来等于 1」，照这句话的字面去做，分布不会有任何变化，实际的算法见下面的正文。图片来源：<a href="https://towardsdatascience.com/decoding-the-temperature-parameter-in-llms/">Towards Data Science</a>。}}
-  <p>模型最后一层输出的是一组分数，词表里每个 token 一个，叫 logits。把 logits 送进 softmax 函数（把一组分数变成加起来等于 1 的概率），才得到概率。<mark>temperature 作用在 logits 上：先把每个 logit 除以 T，再做 softmax</mark>（<a href="https://arxiv.org/abs/1503.02531">Hinton 等，2015</a>）。它没有固定的取值范围，只是一个缩放的系数：T 等于 1 保持原样，T 越接近 0 越接近 greedy。</p>
+  {{fig 20 |}}
+  <p>temperature 是一个可以调的数，记作 T。T 越高，输出越多样；T 越低，越接近每次都选概率最高的那个。四张小图是同一个 prompt（交给模型的那段输入文字）「I am tired, I will take a ___」在四个 T 下的下一个 token 的分布：T 等于 0.1 时 nap 几乎占了全部的概率，T 等于 2.0 时五个候选词的概率已经比较接近。右边红字写的做法是把所有概率除以 T，再重新归一化到加起来等于 1，实际被除的是变成概率之前的那组分数，叫 logits。T 没有固定的取值范围，它只是一个缩放的系数。</p>
+  <aside class="supp">
+    <p>照红字的字面去做，把概率除以 T 再归一化，分布不会有任何变化。实际的算法是先把每个 logit 除以 T，再做 softmax（把一组分数变成加起来等于 1 的概率的函数），见 <a href="https://arxiv.org/abs/1503.02531">Hinton 等，2015</a>。T 等于 1 时分布保持原样。</p>
+  </aside>
 </section>
 
 <section class="sec" id="beam">
   <h2>束搜索：往后多看几步再决定</h2>
-  <p>前面三种策略每一步只决定一个 token，定了就不再改。束搜索同时保留几条候选的序列，往后多走几步，再决定留下哪一条。</p>
-  {{fig 21 | 一棵束搜索的树。从 start 出发，绿色的节点是被保留下来、继续往后延伸的候选，灰色的节点是被放弃的。例如第一步保留了 arrived 和 the，之后在这两条线上分别往后延伸。图片来源：<a href="https://medium.com/@chawthirisan/beam-search-navigating-possibilities-with-controlled-exploration-dde901e9baa7">Chaw Thiri San，medium.com</a>。}}
-  <p>束搜索要同时保存多条序列各自的中间结果，每一步要算的东西也成倍增加，所以时间和内存的开销都比前三种大。</p>
+  {{fig 21 |}}
+  <p>束搜索不在每一步只定下一个 token，它同时保留几条候选的序列，往后多走几步，再决定沿哪一条继续。图上从 start 出发，第一步保留了 arrived 和 the 两条，下一步两条各自往后延伸，再从延伸出来的节点里只挑几个继续往后走，其余的节点就此放弃。它要保存所有候选各自的中间结果，所以时间和内存的开销都更大。</p>
 </section>
 
 <section class="sec" id="choose">
   <h2>怎么选</h2>
-  <p>解码策略和 temperature 怎么定，要看三件事。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">要考虑的事</th><th scope="col">怎么影响选择</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">要不要多样性</th><td>temperature、top-p、top-k 都是用来调多样性的。调高 temperature、调大 p 或 k，输出更多样</td></tr>
-        <tr><th scope="row">任务是什么</th><td>数学和代码的下一个 token 比较好预测，用低的 temperature。创意写作的输出多样一些可能更好，temperature 可以高一些</td></tr>
-        <tr><th scope="row">预算有多少</th><td>束搜索的时间和内存开销更大，预算紧的时候不合适</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 22 |}}
+  <p>每种解码策略各有取舍。temperature、top-p、top-k 都用来调多样性。用哪一种看任务：数学和代码更好预测，可以用低的 temperature，创意写作多样一些可能更好。还要看预算，束搜索的时间和内存开销更大。</p>
+  {{fig 23 |}}
+  <p>图上列了三份延伸阅读：讲解码策略的 <a href="https://huggingface.co/blog/mlabonne/decoding-strategies">Decoding Strategies in Large Language Models</a>，讲<a href="https://huggingface.co/learn/llm-course/en/chapter2/4">分词器</a>的一节教程，和讲生成式模型的<a href="https://deepgenerativemodels.github.io/notes/introduction/">导论笔记</a>。</p>
 </section>
