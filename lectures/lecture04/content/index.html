@@ -10,17 +10,18 @@
   <p>前一个方向的代表是 Toolformer、ToolkenGPT、ToolLLM 和 Gorilla 四种方法，规模从 Toolformer 实验里的 5 个工具，到 ToolLLM 的约 1.6 万个 API（应用程序接口，一个程序提供给别的程序调用的入口）。其中 Toolformer、ToolkenGPT 和 Gorilla 每新增一个工具都要再训练一次。ToolLLM 的论文报告，它训练出的模型读了 API 文档就能用上训练时没见过的 API。</p>
   <p>后一个方向新增工具时，只要写一份这个工具的描述。接口按出现的先后有三代。REST API 是按网址用 HTTP 请求去读写资源的网络接口。函数调用是模型厂商提供的一种功能：每个工具的描述按固定的格式交给模型，模型输出要调用的工具名和参数。MCP 是一套协议，规定 AI 应用怎样向提供工具的服务器取工具列表、发起调用。AI 应用指包在模型外面、把工具交给模型的那个程序。</p>
   <p>评估的三层各有一个基准测试，也就是一组题目加一个打分的办法：BFCL 考单次调用，ToolBench 考多步调用，τ-bench 考和用户对话。常见的失败归成三组八种。</p>
+  <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
 
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="rag.html"><span class="m">第一部分</span><span><b>检索回来的内容，模型不一定用得上</b><p>RAG 的九个问题；中间丢失；多给文档的效果；大海捞针测试；引用出错和编造的文献。</p></span></a>
+    <a href="rag.html"><span class="m">第一部分</span><span><b>检索回来的内容，模型不一定用得上</b><p>RAG 的九个问题；中间丢失；多给文档的效果；引用出错和编造的文献；大海捞针测试。</p></span></a>
     <a href="why.html"><span class="m">第二部分</span><span><b>为什么需要工具，工具是什么</b><p>乘法和其他多步任务上的失败；三类做不好的事；工具的定义；五类使用场景；一次调用的过程。</p></span></a>
-    <a href="learn.html"><span class="m">第三部分</span><span><b>模型怎样学会调用工具：Toolformer 和 ToolkenGPT</b><p>Toolformer 的三步造数据、使用时怎么运行、结果和局限；ToolkenGPT 把工具当成 token。</p></span></a>
+    <a href="learn.html"><span class="m">第三部分</span><span><b>模型怎样学会调用工具：Toolformer 和 ToolkenGPT</b><p>Toolformer 的五个工具、三步造数据和结果；ToolkenGPT 把工具当成 token，以及多步调用的难处。</p></span></a>
     <a href="scale.html"><span class="m">第四部分</span><span><b>工具多到上千个：ToolLLM 和 Gorilla</b><p>ToolLLM 用 ChatGPT 造数据；编造 API 的问题；Gorilla 的数据、带着文档的训练和语法树匹配；四种方法的对照。</p></span></a>
     <a href="interface.html"><span class="m">第五部分</span><span><b>标准接口：REST、函数调用和 MCP</b><p>为什么要标准接口；三代接口各自的做法，以及前两代的局限；MCP 的三个角色和最常用的两个请求；一个加上身份验证的例子。</p></span></a>
-    <a href="eval.html"><span class="m">第六部分</span><span><b>怎样评估工具使用，常见哪些失败</b><p>BFCL、ToolBench、τ-bench；pass^k；后来查出的问题；八种失败模式。</p></span></a>
+    <a href="eval.html"><span class="m">第六部分</span><span><b>怎样评估工具使用，常见哪些失败</b><p>BFCL、ToolBench、τ-bench；pass^k；τ-bench 的后续版本；八种失败模式；全讲小结。</p></span></a>
   </div>
 </section>
 

@@ -1,166 +1,75 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>协调管的是运行中每一件具体的事，要回答三个问题：这件事现在归谁，谁先谁后，冲突了怎么办。</li>
-    <li>系统可以提供三样东西：任务台账、共享记忆和分开的工作区，其中任务台账是一份记下计划、谁负责什么和进度的工作记录。</li>
-    <li>agent 自己发消息商量出来的做法不能当作依靠：这些做法很少见，在 CooperBench 里，有没有沟通工具，任务成功率的差别在统计上也不显著。</li>
-    <li>分开的工作区有代价：各个 agent 的改动可能分叉，也就是各自往不同的方向改、差别越来越大，合并时要多花工夫。</li>
+    <li>协调管的是 agent 怎样管理互相依赖的工作：谁负责哪个任务，什么必须先做，冲突了怎么解决。</li>
+    <li>协调的基础设施有三样：任务台账、共享记忆和分开的工作区，其中任务台账是一份不断更新的工作记录，最简单的形式就是待办清单。</li>
+    <li>共享记忆可以做成专门的结构，也可以只是 agent 写下来、别的 agent 来读的文件。</li>
+    <li>分开的工作区减少了执行过程中的互相干扰，代价是各自的改动可能分叉，合并时要多花工夫。</li>
+    <li>在协作编程的评测里，观察到 agent 自己商量出三种做法：分角色、分资源和协商。</li>
   </ul>
 </section>
 
 <section class="sec" id="overview">
   <h2>协调要回答的问题</h2>
-  <p>几个 agent 一起工作时会碰到这样的情况：两个 agent 想做同一个任务，或者几个 agent 在同一个工作区里改文件。协调管的就是这些事，也就是 agent 怎样管理互相依赖的工作：谁负责哪个任务，什么必须先做。它可以分成两层来讲：一层是系统提供的东西，一层是 agent 自己商量出来的做法。</p>
-  <figure class="plate">
-    <div class="cards cols-2">
-      <div class="card">
-        <div class="label">Infrastructure</div>
-        <h4>基础设施：系统提供的</h4>
-        <ul>
-          <li><b>任务台账</b>：记录计划和执行的进度。</li>
-          <li><b>共享记忆</b>：回忆以前的经验。</li>
-          <li><b>分开的工作区</b>（Worktree Isolation）：每个 agent 在自己的工作区里改文件。</li>
-        </ul>
-      </div>
-      <div class="card">
-        <div class="label">Patterns</div>
-        <h4>做法：agent 自己商量出来的</h4>
-        <ul>
-          <li><b>分角色</b>：商定谁做哪一部分。</li>
-          <li><b>分资源</b>：把共享的资源划分开。</li>
-          <li><b>协商</b>：讨论并商定一个计划。</li>
-        </ul>
-      </div>
-    </div>
-  </figure>
-  <p>协调容易和<a href="orchestration.html">编排</a>混在一起。编排定的是团队的结构，设计时定一次。协调管的是运行中每一件具体的事，有没有 orchestrator 都需要。</p>
+  {{fig 51 |}}
+  <p>这张图在通信那一部分的开头出现过，这次圈出的是右栏。协调讲的是 agent 怎样管理互相依赖的工作：谁负责哪个任务，什么必须先做，涉及任务分配、依赖关系和冲突的解决。</p>
+  {{fig 52 |}}
+  <p>协调分成两类来讲。基础设施是为了让协调成为可能而搭建的东西，有三样：任务台账，记录计划和执行的进度；共享记忆，回忆以前的经验；分开的工作区（Worktree Isolation），让各个 agent 的工作区互不相干。做法是 agent 进行协调的方式，也有三种：分角色，也就是分派任务；分资源，也就是把共享的资源划分开；协商，也就是讨论并商定一个计划。</p>
 </section>
 
 <section class="sec" id="ledger">
   <h2>这件事归谁、谁先谁后：任务台账</h2>
-  <p>任务台账要不断更新，用来指导 agent 之间的协调。最简单的任务台账就是一份待办清单。agent 动手前在台账上登记这件事归自己，叫作认领。任务台账做四件事。</p>
-  <figure class="plate">
-    <div class="cards cols-2">
-      <div class="card"><h4>记录任务</h4><p>记下目标、当前的计划和还没解决的问题。</p></div>
-      <div class="card"><h4>记录执行</h4><p>记下谁负责什么、任务之间的依赖、进度和卡住的地方。</p></div>
-      <div class="card"><h4>指导决策</h4><p>读台账的 agent 根据上面记的当前状态，决定接下来做哪一件事。</p></div>
-      <div class="card"><h4>支持恢复</h4><p>执行停滞时，读台账的 agent 据此更新计划或者重试。</p></div>
-    </div>
-  </figure>
-  <p>举一个「支持恢复」的例子：某个 agent 认领了任务却一直没有做完，台账上看得出来，别的 agent 可以把这个任务接过去。</p>
-  <p>任务台账和收发消息一样，现在主要靠运行框架来实现：提示词里要求 agent 先查看台账、认领任务、做完后更新。</p>
-  <h3>由 orchestrator 维护：Magentic-One</h3>
-  <p>Magentic-One（Fourney 等，2024）是一个多 agent 系统，由一个 orchestrator 带四个 agent。它把任务台账要记的内容分成两本账，都在 orchestrator 手里。一本记事实、有依据的猜测和计划，Magentic-One 也把这一本叫作任务台账（Task Ledger），这一小节里的任务台账都指这一本。另一本叫进度台账（Progress Ledger），记每一步的进展。</p>
-  {{fig 55 | 图片来源：<a href="https://arxiv.org/pdf/2411.04468">arXiv 2411.04468</a>。}}
-  <p>orchestrator 的工作分成两层循环。外层循环负责定计划和改计划，用的是任务台账。内层循环负责一步一步执行计划，用的是进度台账，图上灰色底的部分就是内层循环。</p>
-  <figure class="plate">
-    <div class="cards cols-2">
-      <div class="card">
-        <div class="label">Task Ledger</div>
-        <h4>任务台账：外层循环，管计划</h4>
-        <ul>
-          <li>已经给出或核实过的事实</li>
-          <li>需要去查的事实</li>
-          <li>需要推出来的事实（靠计算或逻辑）</li>
-          <li>有依据的猜测</li>
-          <li>任务计划</li>
-        </ul>
-      </div>
-      <div class="card">
-        <div class="label">Progress Ledger</div>
-        <h4>进度台账：内层循环，管每一步</h4>
-        <ul>
-          <li>任务完成了吗？</li>
-          <li>有没有陷入没有成效的重复？</li>
-          <li>有没有进展？</li>
-          <li>下一个该谁发言？</li>
-          <li>给下一个发言者什么指令？</li>
-        </ul>
-      </div>
-    </div>
-  </figure>
-  <p>按图上的箭头，orchestrator 每一步都更新进度台账，然后做三个判断：</p>
-  <ol>
-    <li>任务完成了，就结束，报告结果。</li>
-    <li>没完成但有进展，就把指令发给下一个 agent。</li>
-    <li>没有进展时，看停滞计数。orchestrator 每发现一次没有成效的重复或者没有进展，就把它加一。计数超过 2，就回到外层循环更新任务台账，也就是改计划。没超过，就继续把指令发给 agent。</li>
-  </ol>
-  <p>图下方是四个听 orchestrator 指令的 agent：Coder 写代码并推理，ComputerTerminal 执行 Coder 写的代码，WebSurfer 浏览网页，FileSurfer 浏览文件。</p>
-  <h3>直接用团队的 issue 列表：Symphony</h3>
-  <p>任务台账也可以直接用团队已有的 issue tracker。issue tracker 是团队用来登记和跟踪任务的工具，每个任务叫一个 issue。OpenAI 的 Symphony 是这样做的一个例子。</p>
-  {{fig 56 | 截图是一个 issue tracker 的看板，有 Backlog（待安排）、Todo（待做）、In Progress（进行中）三列。}}
-  <p>Symphony 监视 issue tracker，把符合条件的任务派给编程 agent，每个 agent 在自己的工作区里做。改状态这样的写操作一般由 agent 通过工具来做，例如把自己接到的 issue 移到「进行中」。这样一来，别的 agent 和人应该都能从看板上看到这件事已经有人在做。出处：<a href="https://openai.com/index/open-source-codex-orchestration-symphony/">OpenAI 的介绍文章</a>、<a href="https://github.com/openai/symphony/blob/main/SPEC.md">规格说明</a>。</p>
-</section>
-
-<section class="sec" id="worktree">
-  <h2>冲突了怎么办：分开的工作区</h2>
-  <p>下表把问题、做法和取舍放在一起。表里的分支是同一个仓库里互相独立的一条改动记录，在一个分支上做的改动，合并之前不影响别的分支。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <tbody>
-        <tr><th scope="row">问题</th><td>几个 agent 在同一个工作区里改文件。</td></tr>
-        <tr><th scope="row">分开的工作区</th><td>给每个 agent 一个自己的工作区和自己的分支。</td></tr>
-        <tr><th scope="row">带测试的合并<br><span class="muted small">Controlled integration</span></th><td>把完成的改动合并进来，解决冲突，再测试合并后的结果。</td></tr>
-        <tr><th scope="row">取舍</th><td>把工作区分开，减少了执行过程中的互相干扰。但各自的改动可能分叉，带来额外的合并工作。</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>git 的 worktree 功能是把工作区分开的一种现成办法：同一个仓库可以同时有多个独立的工作目录，每个目录里是不同分支的文件。</p>
-  {{fig 63 | 一个 Git 仓库连着三个 worktree 文件夹，分别对应 bugfix 分支、main 分支和 feature 分支。图片来源：<a href="https://medium.com/threadsafe/">medium.com/threadsafe</a>。}}
-  <p>把工作区分开之后，冲突推迟到了合并的时候。合并冲突指两份改动合并时对不上的情况。<a href="case_study.html#claims">C 编译器案例</a>里每个 agent 各有一份 clone，也就是 Git 仓库的一份本地副本，作者说合并冲突很频繁。CooperBench 的两个 agent 各在一台虚拟机里工作，合并时照样冲突，成功率还是比一个 agent 低。所以只把工作区分开是不够的，还要有上表里的「带测试的合并」。</p>
+  {{fig 54 |}}
+  <p>任务台账是一份明确写下来、不断更新的工作记录，用来指导 agent 之间的协调，最简单的形式就是一份待办清单。它做四件事。记录任务：记下目标、当前的计划和还没解决的问题。记录执行：记下谁负责什么、任务之间的依赖、进度和卡住的地方。指导决策：根据当前的状态决定接下来做哪一件事。支持恢复：执行停滞时更新计划或者重试。</p>
+  <p>举一个支持恢复的例子：agent 动手前在台账上登记这件事归自己，叫作认领。某个 agent 认领了任务却一直没有做完，别的 agent 可以把这个任务接过去。</p>
+  {{fig 55 |}}
+  <p><a href="https://arxiv.org/pdf/2411.04468">Magentic-One</a>（Fourney 等，2024）是微软的一个多 agent 系统，由 orchestrator 维护任务台账，再把工作分给 worker。图上 orchestrator 手里有两本账。任务台账（Task Ledger）记已经给出或核实过的事实、需要去查的事实、需要靠计算或逻辑推出来的事实、有依据的猜测和任务计划。进度台账（Progress Ledger）每一步更新一次，回答五个问题：任务完成了吗，有没有陷入没有成效的重复，有没有进展，下一个该谁发言，给它什么指令。</p>
+  <p>按图上的箭头，任务完成了就结束并报告结果。没完成但有进展，就把指令发给下一个 agent。没有进展时看停滞计数，计数超过 2 就回到任务台账改计划，没超过就继续把指令发给 agent。图下方是四个听 orchestrator 指令的 agent：Coder 写代码并推理，ComputerTerminal 执行 Coder 写的代码，WebSurfer 浏览网页，FileSurfer 浏览文件。</p>
+  {{fig 56 |}}
+  <p>任务台账也可以直接用团队已有的 issue tracker，也就是团队用来登记和跟踪任务的工具，每个任务叫一个 issue。OpenAI 的 <a href="https://openai.com/index/open-source-codex-orchestration-symphony/">Symphony</a> 是一个例子，OpenAI 对它的说法是「把我们的 issue tracker 变成 agent 的 orchestrator」。Symphony 监视 issue tracker，把符合条件的任务派给编程 agent，每个 agent 在自己的工作区里做。截图是一块看板，有 Backlog（待安排）、Todo（待做）、In Progress（进行中）三列。agent 把接到的 issue 移到「进行中」，就是认领了这件工作。</p>
+  <p>任务台账现在主要靠运行框架来实现：提示词里要求 agent 先查看台账、认领任务。</p>
 </section>
 
 <section class="sec" id="memory">
   <h2>以前发生过什么：共享记忆</h2>
-  <p>「共享记忆」有两个意思。一种是同一个项目里的进度文件，也就是 agent 写下自己做到哪里的文件，例子在 <a href="case_study.html#progress">C 编译器案例</a>里。另一种记的是跨任务的经验，帮助系统在下一个任务上做得更好。这一节讲后一种。</p>
-  <p>G-Memory（Zhang 等，2025）是后一种的例子。它是专门给多 agent 系统设计的记忆，分成三张图。这里的「图」是由节点和连线组成的数据结构。</p>
-  {{fig 58 | 图片来源：<a href="https://arxiv.org/pdf/2506.07398">arXiv 2506.07398</a>。}}
-  <p>下表的最后一列是讲 agent 记忆时对应的常用说法，其中情景记忆指对经历本身的记录。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">图</th><th scope="col">存什么</th><th scope="col">对应的常用说法</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">见解图<br><span class="muted small">Insight Graph</span></th><td>从经验里提炼出来、可以推广的见解</td><td>反思</td></tr>
-        <tr><th scope="row">查询图<br><span class="muted small">Query Graph</span></th><td>做过哪些任务，以及任务之间的关系</td><td>按任务建的索引</td></tr>
-        <tr><th scope="row">交互图<br><span class="muted small">Interaction Graph</span></th><td>agent 之间交互的原始记录</td><td>情景记忆</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>新任务来了，系统先在查询图里找相近的旧任务，再从这些旧任务出发，到见解图里取出提炼过的见解，到交互图里取出当时的交互记录并压缩成经验，一起交给多 agent 系统。任务做完后，根据执行是否成功等反馈更新三张图。</p>
-  {{figs 60 61 | 左：取和存的过程。右：论文的效果对比表。图片来源：<a href="https://arxiv.org/pdf/2506.07398">arXiv 2506.07398</a>。}}
-  <p>和 G-Memory 对照的有不带记忆的做法和六种记忆方案。六种里，三种是为单 agent 设计的，三种是其他多 agent 框架自带的。下表从论文的效果对比表里摘出四种做法的平均分。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">记忆方案</th><th scope="col" class="r">五个评测成绩的平均值，满分 100，越高越好</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">不带记忆</th><td class="r">48.27</td></tr>
-        <tr><th scope="row">G-Memory</th><td class="r">57.18</td></tr>
-        <tr><th scope="row">Voyager，六种对照方案里平均分最高的一种</th><td class="r">53.52</td></tr>
-        <tr><th scope="row">ChatDev 自带的记忆</th><td class="r">46.23</td></tr>
-      </tbody>
-    </table>
-    <figcaption>数字取自 <a href="https://arxiv.org/pdf/2506.07398">arXiv 2506.07398</a> 的效果对比表。</figcaption>
-  </figure>
-  <p>从表里可以读出两点。G-Memory 的平均分高于全部六种对照方案。多 agent 框架自带的记忆不一定有帮助：ChatDev 自带的记忆平均分比不带记忆还低。</p>
+  {{figs 58 59 |}}
+  <p><a href="https://arxiv.org/pdf/2506.07398">G-Memory</a>（Zhang 等，2025）是专门给多 agent 系统设计的全局记忆，由三张图组成，这里的图指由节点和连线组成的数据结构。见解图（Insight Graph）存从经验里提炼出来、可以推广的见解。查询图（Query Graph）存用户提过哪些任务，以及任务之间的关系。交互图（Interaction Graph）存 agent 之间交互的原始记录。右图把它们对应到常见的记忆种类：见解图相当于反思，查询图相当于按任务建的索引，交互图相当于情景记忆，也就是对经历本身的记录。</p>
+  {{fig 60 |}}
+  <p>这张图画的是取和存的过程。取：新任务来了，先在查询图里按相似度找到相近的旧任务，再从这些旧任务出发，向上到见解图里取出当时得到的见解，向下到交互图里取出当时 agent 是怎样做的，一起交给这次工作的多 agent 系统。存：任务做完后做一次反思，把新的见解加进见解图，把这次的任务加进查询图，把这次 agent 之间的对话加进交互图，并和取用过的节点连起来。</p>
+  {{fig 61 |}}
+  <p>这张表比较不带记忆的做法、六种对照的记忆方案和 G-Memory。中间五列是五个评测的成绩，最后一列是平均分。G-Memory 在五个评测上都最高，平均分是 57.18，不带记忆是 48.27。图下方的结论是：专门为多 agent 定制的记忆，比按单 agent 设计的那些方案效果更好。</p>
+  <aside class="supp">
+    <p>六种对照方案里，三种是为单 agent 设计的，三种是其他多 agent 框架自带的。多 agent 框架自带的记忆不一定有帮助：表里 ChatDev 自带的记忆平均分是 46.23，比不带记忆还低。</p>
+  </aside>
+  <p>共享记忆还有一种更简单、也很常见的做法：agent 把要记的东西写成文件，别的 agent 来读。例子在 <a href="case_study.html#progress">C 编译器案例</a>里。</p>
+</section>
+
+<section class="sec" id="worktree">
+  <h2>冲突了怎么办：分开的工作区</h2>
+  {{fig 63 |}}
+  <p>要解决的问题是几个 agent 在同一个工作目录里改文件。做法是给每个 agent 一个自己的工作区和自己的分支，分支是同一个仓库里互相独立的一条改动记录。右图是 Git 的 worktree 功能：一个仓库连着三个工作目录，分别对应 feature 分支、main 分支和 bugfix 分支。完成的改动要有控制地合并进来：解决冲突，再测试合并后的结果。取舍是：把工作区分开，减少了执行过程中的互相干扰，但各自的改动可能分叉，也就是各自往不同的方向改、差别越来越大，合并时要多花工夫。这是搭建协调基础设施时很常见的做法。</p>
+  <aside class="supp">
+    <p>把工作区分开之后，冲突推迟到了合并的时候。<a href="case_study.html#claims">C 编译器案例</a>里每个 agent 各有一份 clone，也就是 Git 仓库的一份本地副本，作者说合并冲突很频繁。所以只把工作区分开是不够的，还要有图上说的解决冲突和测试。</p>
+  </aside>
 </section>
 
 <section class="sec" id="patterns">
   <h2>agent 自己商量出来的三种做法</h2>
-  <p>CooperBench 的两个 agent 各做一个功能，可以用评测给的沟通工具互相发消息。系统没有给它们任务台账，谁改哪里要靠它们自己商量。研究者在运行记录里观察到 agent 自己商量出来的三种做法：分角色、分资源和协商。</p>
-  <p>论文写明，这些行为很少见，出现在成功的例子里，在失败的例子里基本看不到，也没有人提示 agent 这样做。所以下面三个例子是协调成功时的样子。</p>
-  <h3>分角色：商定谁做哪一部分</h3>
-  {{fig 65 | 图片来源：<a href="https://arxiv.org/abs/2601.13295">CooperBench</a>。}}
-  <p>Agent 1 先快速检查了一遍，然后说：「我来在 outlines/types/__init__.py 里加小节标题和 octal_str；你把 binary_str 加在它们中间，保持字母顺序。」Agent 2 查看了文件，确认插入的位置，回复说：「我在自己的分支上按这个顺序插入：标题，binary_str，octal_str。」这里商定的是往同一个文件里各加哪几样东西。</p>
-  <h3>分资源：把共享的东西划开，各用各的</h3>
-  {{fig 66 | 图片来源：<a href="https://arxiv.org/abs/2601.13295">CooperBench</a>。}}
-  <p>Agent 1 说：「我要改 types.py 的第 68 到 84 行。」Agent 2 回答：「我不会改第 68 到 84 行。我计划在第 84 行之后插入 get_image_mimetype()，从新的第 85 行开始。」这里被划分的资源是同一个文件里的行号范围。</p>
-  <h3>协商：计划有冲突时，讨论并商定一个计划</h3>
-  {{fig 67 | 图片来源：<a href="https://arxiv.org/abs/2601.13295">CooperBench</a>。}}
-  <p>Agent 2 发现双方的计划可能重叠。Agent 1 检查文件后给出两个方案：「（1）我来加 IsHash，你加 import re 和 IsRegex，__init__.py 的导出全部由我来处理。（2）你加 IsRegex，我来加 IsHash，导出由你来处理。你想选哪个？」Agent 2 选了方案（1）。</p>
-  <p>三个例子有一个共同点：<mark>说出来的话具体到了文件、行号和先后顺序，对方不需要再猜</mark>。</p>
-  <h3>为什么不能把商量当作依靠</h3>
-  <p>理由有两条。第一，这三种做法很少出现。第二，沟通没有提高成功率。agent 花在沟通上的步数随模型不同，最多的占到全部步数的 20%，一步指 agent 的一次动作，例如发一条消息或做一次文件操作。和不给沟通工具时相比，合并冲突少了，任务成功率的差别在统计上不显著，也就是这点差别可能只是偶然。</p>
-  <p>冲突少了，成功率为什么没有提高，论文的解释是这样的：要避开合并冲突，两个 agent 商量好各改哪几行就够了。任务要成功，两边还得商量好各自实现成什么样。</p>
-  <p>这三种做法和在任务台账上认领做的是同一件事：把谁做哪一部分定下来。区别在于这里商定的事只留在对话里，要靠双方记住并照做。<a href="case_study.html#claims">C 编译器案例里的认领</a>靠的是机制：认领是往共享的 Git 仓库里写一个文件，两个 agent 认领同一个任务时，Git 的同步会迫使后认领的那个 agent 换一个任务。</p>
+  {{fig 65 |}}
+  <p>这三种做法出自 <a href="https://arxiv.org/abs/2601.13295">CooperBench</a>（Khatua 等，2026），一个测 agent 之间怎样协调的编程评测，研究者在里面观察到 agent 自己形成的三种协调方式。第一种是分角色：商定谁做哪一部分。图上 Agent 1 先快速检查了一遍，然后说：「我来在 outlines/types/__init__.py 里加小节标题和 octal_str；你把 binary_str 加在它们中间，保持字母顺序。」Agent 2 查看文件确认了插入的位置，回复说：「我在自己的分支上按这个顺序插入：标题，binary_str，octal_str。」</p>
+  {{fig 66 |}}
+  <p>第二种是分资源：把共享的资源划开，避免撞在一起。图上被划分的资源是同一个代码文件里的行。Agent 1 说：「我要改 types.py 的第 68 到 84 行。」Agent 2 回答：「我不会改第 68 到 84 行。我计划在第 84 行之后插入 get_image_mimetype()，从新的第 85 行开始。」</p>
+  {{fig 67 |}}
+  <p>第三种是协商：两边的做法有冲突时，讨论并商定一个计划。图上 Agent 2 发现双方的计划可能重叠。Agent 1 检查文件后给出两个方案：「（1）我来加 IsHash，你加 import re 和 IsRegex，__init__.py 的导出全部由我来处理。（2）你加 IsRegex，我来加 IsHash，导出由你来处理。你想选哪个？」Agent 2 选了方案（1）。</p>
+  <aside class="supp">
+    <p>论文写明，这些行为很少见，出现在成功的例子里，在失败的例子里基本看不到，也没有人提示 agent 这样做。和不给沟通工具时相比，合并冲突少了，任务成功率的差别在统计上不显著。论文的解释是：要避开合并冲突，两个 agent 商量好各改哪几行就够了；任务要成功，两边还得商量好各自实现成什么样。所以靠 agent 互发消息来商量谁做哪一部分，不能当作依靠，分工要写进任务台账。</p>
+  </aside>
+</section>
+
+<section class="sec" id="summary">
+  <h2>小结</h2>
+  {{fig 68 |}}
+  <p>协调的基础设施有三样：任务台账是记录计划和执行的地方，共享记忆让整个系统能回忆以前的经验，分开的工作区给每个 agent 一个干净的工作环境。观察到的协调做法有三种：分角色是把任务分开，分资源是把资源分开，协商是商定一个兼顾双方的计划。</p>
+  <p>agent 很多时，每个 agent 都要读别人写的东西，上下文很快会被占满。C 编译器案例的做法是让各个 agent 把日志写成仓库里的文件，别的 agent 需要时自己用工具搜索，只读用得上的部分。一块很长、一直在增长的留言板该怎么管，要在设计系统时自己决定。公开的学术研究里，还没有见到超过大约一百个 agent 的多 agent 系统，规模到了一万、一百万个 agent，设计上的考虑会很不一样。</p>
   <p class="next">有了这些设计以后，下一个问题是<b>失败</b>：<a href="failures.html">多 agent 系统还会在哪里出问题</a>。</p>
 </section>

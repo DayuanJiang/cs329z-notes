@@ -1,144 +1,137 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>agent 每次调用模型之前，都要决定这一次的输入里放什么，这件事叫上下文管理，也叫上下文工程（context engineering）。</li>
-    <li>要做这件事有两个原因：输入越长，模型越难用好其中的信息；输入越长，花费和延迟也越高。</li>
-    <li>两条原则：让上下文只装当前任务需要的东西；改动上下文时保持连续，不要丢掉需求、目标、约束和进度。</li>
-    <li>五种模式是事件日志、把信息存到记忆里、compaction、屏蔽旧的观察结果、上下文隔离，其中事件日志本身不减少 token，另外四种模式各有代价。</li>
+    <li>每次调用 LLM，输入里放什么都要有人来安排，这件事叫上下文管理，也叫上下文工程（context engineering）。</li>
+    <li>上下文很长时，模型很难用好放在中间的事实；再好的模型，有了好的上下文工程也会做得更好。</li>
+    <li>上下文工程有两条原则：让上下文聚焦，保持连续。</li>
+    <li>五种模式是事件日志、把信息存到记忆里、compaction、屏蔽旧的观察结果、上下文隔离。</li>
     <li>五种模式互相兼容，真实的系统会同时用好几种。</li>
   </ul>
 </section>
 
 <section class="sec" id="why">
   <h2>从写 prompt 到管理上下文</h2>
-  <p>agent 的循环里，模型每一轮看到的输入都要由程序来准备：放哪些历史消息、哪些工具的说明、哪些文档。上下文管理要解决的就是往有限的上下文窗口里放什么。</p>
-  {{fig 57 | 左：prompt 工程。上下文窗口里只有 system prompt（放在最前面的固定指令）和一条用户消息，模型回答一次。右：agent 的上下文工程。左边一栏是可以给模型的东西：文档、工具、记忆文件、详细的指令、领域知识、消息历史。经过筛选，一部分进入上下文窗口。模型发出工具调用，工具的结果又回到消息历史里。图片来源：<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic，2025</a>。}}
-  <p>prompt 工程是 2022、2023 年前后大家最关心的事：怎样把一段指令写好，让模型按想要的方式回答。prompt 只是上下文的一部分，上下文工程的范围更大。上面的图出自 Anthropic 的上下文工程文章，文章给它配的说明点出了两者的差别：写 prompt 是做一次的事，筛选上下文则在每一次决定给模型什么的时候都要做。</p>
+  {{fig 56 |}}
+  <p>这还是 agent 的那个循环，只是在 LLM 调用外面多了一个绿框 Context Manager：每次调用 LLM 的输入都要有人来组织，这件事就是上下文管理。</p>
+  {{fig 57 |}}
+  <p>左边是 prompt 工程：上下文窗口里只有 system prompt（放在最前面的固定指令）和一条用户消息，模型回答一次。2022、2023 年前后大家最关心的就是怎样把一段 prompt 写好，让模型按想要的方式回答。右边是 agent 的上下文工程：可以给模型的东西很多，有文档、工具、记忆文件、详细的指令、领域知识、消息历史，要经过筛选（Curation），裁剪到能放进上下文窗口。模型发出工具调用，工具的结果又回到消息历史里。</p>
+  <aside class="supp">
+    <p>这张图出自 Anthropic 的<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">上下文工程文章</a>，文章给它配的说明点出了两者的差别：写 prompt 是做一次的事，筛选上下文则在每一次决定给模型什么的时候都要做。</p>
+  </aside>
 </section>
 
 <section class="sec" id="rot">
   <h2>为什么不能把所有东西都放进去</h2>
-  <p>上下文窗口越来越大，为什么不把全部历史和资料都放进去？有两个原因：输入越长，模型越难用好其中的信息；输入越长，花费和延迟也越高。</p>
-  <p>关于第一个原因，一个常被引用的实验是 Greg Kamradt 在 2023 年 11 月做的「大海捞针」测试（Needle in a Haystack）。做法是在一篇很长的文档的某个位置插入一句不相干的话，再问模型这句话里的内容。文档的长度和这句话的位置各换 35 档，每种组合测一次，结果画成下面这张图。</p>
-  {{fig 58 | 每个格子是一次测试。横轴是输入的总长度，从 1 千到 20 万 token。纵轴是那句被插入的话在文档里的位置，最上面是开头，最下面是结尾。绿色是模型答对了，红色是没答对。被测的是 Claude 2.1。图片来源：<a href="https://github.com/gkamradt/needle-in-a-haystack">Kamradt 的代码仓库</a>。}}
-  <p>他报告的结果是：这句话在文档最开头或最末尾时，几乎总能被找到；输入越长，找到的比例越低。</p>
-  <p>这个测试对现在的模型已经太容易。Chroma 这家公司在 2025 年 7 月发表了一份题为 Context Rot 的报告，测了 18 个模型，报告说现在的模型在这种原始的测试上接近满分。报告把任务换难了一些，结论是所有实验里模型的表现都随输入变长而下降。出处：<a href="https://research.trychroma.com/context-rot">Chroma，2025</a>。</p>
-  <p>第二个原因是花费和延迟。模型的花费按输入和输出的 token 数计算，输入越长，每一次调用越贵，等的时间也越长。</p>
+  {{fig 58 |}}
+  <p>这是「大海捞针」测试（Needle in a Haystack）的结果，被测的是 Claude 2.1。做法是在一篇文档的某个位置放一条事实，再让模型把它找出来。每个格子是一次测试：横轴是上下文的长度，从 1 千到 20 万 token；纵轴是这条事实在文档里的位置，最上面是开头，最下面是结尾；绿色是找到了，红色是没找到。图右边的标注说：上下文越长，找到的比例越低。上下文长过某个长度之后，放在中间的事实模型就用不上了。</p>
+  <p>模型在不断变好，但上下文工程仍然要做：最好的模型，有了好的上下文工程也会做得更好。</p>
+  <aside class="supp">
+    <p>这个测试是 Greg Kamradt 在 2023 年 11 月做的，对现在的模型已经太容易。Chroma 这家公司在 2025 年 7 月发表了一份题为 Context Rot 的报告，测了 18 个模型，报告说现在的模型在这种原始的测试上接近满分。报告把任务换难了一些，结论是所有实验里模型的表现都随输入变长而下降。出处：<a href="https://research.trychroma.com/context-rot">Chroma，2025</a>。</p>
+    <p>不能都放进去还有一个原因是花费和延迟：花费按输入和输出的 token 数计算，输入越长，每一次调用越贵，等的时间也越长。</p>
+  </aside>
 </section>
 
 <section class="sec" id="principles">
   <h2>两条原则</h2>
-  <p>决定上下文里放什么、删什么的时候，有两条原则要同时照顾。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">原则</th><th scope="col">意思</th><th scope="col">违反了会怎样</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">让上下文只装当前需要的东西<br><span class="muted small">Focus the context</span></th><td>上下文窗口里只留当前任务需要的东西。完整的对话历史和所有的观察结果不必都在里面</td><td>多余的信息让上下文变长、无关的内容变多，表现很可能变差，花费也更高</td></tr>
-        <tr><th scope="row">保持连续<br><span class="muted small">Preserve continuity</span></th><td>裁剪和改动上下文时，要留住需求、目标、约束和进度</td><td>丢了需求或约束，agent 的行为就会出乎意料。丢了进度，它会把做过的事再做一遍</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>Anthropic 的上下文工程文章对第一条的说法是：<mark>用尽可能少、但每个都有用的 token</mark>，让模型最有可能给出想要的结果。</p>
-  <p>两条原则是互相牵制的。最简单的上下文是把全部历史原样留着，连续性最好，但里面有很多当前任务用不上的东西。一旦开始删减，就要小心别把不能丢的东西删掉。</p>
-  <h3>还有一个实际的限制：别让缓存失效</h3>
-  <p>模型处理一段输入时，会为每个 token 算出一些中间结果，叫 KV 缓存（key-value cache）。如果下一次请求的开头部分和上一次完全相同，服务商可以直接复用这部分中间结果，更快也更便宜。前面任何一处有改动，从改动的地方往后都要重算。出处：<a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic 的 prompt 缓存文档</a>。</p>
-  <p>这个限制和第一条原则有冲突：第一条原则要求删掉用不上的旧内容，缓存要求不动旧内容。删掉旧内容省下了 token，却要重新建立缓存，两边要取舍。</p>
+  {{fig 59 |}}
+  <p>上下文工程有两条原则。</p>
+  <ul>
+    <li><b>让上下文聚焦（Focus the Context）。</b>上下文窗口里只留当前任务需要的东西。完整的对话历史和所有的观察结果不必都在里面，多余的信息只会让上下文膨胀，很可能让表现变差。</li>
+    <li><b>保持连续（Preserve Continuity）。</b>改动上下文时，要留住需求、目标、约束和进度。把全部历史原样留着最简单，什么都不会丢；一旦开始裁剪，丢了设计上的需求和约束，agent 的行为就会出乎意料。实际做的时候，这也意味着保住 KV 缓存（模型处理输入时算出的中间结果，下一次请求的开头部分不变就可以复用）：改动上下文里靠前的内容会让缓存失效，推理就更慢。</li>
+  </ul>
+  <aside class="supp">
+    <p>Anthropic 的上下文工程文章对第一条的说法是：用尽可能少、但每个都有用的 token，让模型最有可能给出想要的结果。保住缓存和第一条原则有冲突：删掉用不上的旧内容省下了 token，却要从改动的地方往后重新建立缓存，两边要取舍。出处：<a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic 的 prompt 缓存文档</a>。</p>
+  </aside>
 </section>
 
 <section class="sec" id="patterns">
   <h2>五种模式一览</h2>
-  <p>下表列出每种模式做什么、代价是什么，后面各有一节展开。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">模式</th><th scope="col">做什么</th><th scope="col">代价或要注意的地方</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><a href="#eventlog">事件日志</a><br><span class="muted small">Persistent event log</span></th><td>把发生过的每件事原样记进一份只追加的日志。每次调用模型时，从日志重新生成输入</td><td>它本身不减少 token</td></tr>
-        <tr><th scope="row"><a href="#memory">把信息存到记忆里</a><br><span class="muted small">Memory offloading</span></th><td>把以后可能用到的信息写进记忆或文件，上下文里对应的部分就可以删掉，用到时再取回</td><td>要靠模型自己判断该存什么、什么时候去取</td></tr>
-        <tr><th scope="row"><a href="#compaction">compaction</a></th><td>让语言模型把之前的历史总结成一段更短的描述</td><td>多一次模型调用，要等；摘要会丢细节</td></tr>
-        <tr><th scope="row"><a href="#masking">屏蔽旧的观察结果</a><br><span class="muted small">Observation masking</span></th><td>用程序把较早的工具输出隐藏或截短，不用调用模型。想法和动作保留</td><td>想法和动作仍在累积，上下文还是会变长</td></tr>
-        <tr><th scope="row"><a href="#isolation">上下文隔离</a><br><span class="muted small">Context isolation</span></th><td>把特定的任务交给子 agent，让它在自己的上下文窗口里做；上下文里只放眼前的任务真正需要的东西，别的等到需要时再加载</td><td>主 agent 和子 agent 加起来，总共用掉的 token 比单个 agent 多。主 agent 看不到子 agent 的过程</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 61 |}}
+  <p>管理上下文有五种模式。</p>
+  <ul>
+    <li><b><a href="#eventlog">事件日志</a>（Persistent Event Log）：</b>从系统的事件重新生成上下文。</li>
+    <li><b><a href="#memory">把信息存到记忆里</a>（Memory Offloading）：</b>把知识存进记忆，上下文里对应的部分就可以删掉。</li>
+    <li><b><a href="#compaction">compaction</a>：</b>把之前的上下文总结成一段压缩过的描述。</li>
+    <li><b><a href="#masking">屏蔽旧的观察结果</a>（Observation Masking）：</b>把较早的工具输出隐藏或截短。</li>
+    <li><b><a href="#isolation">上下文隔离</a>（Context Isolation）：</b>把特定的任务交给子 agent，上下文里只放眼前的任务真正需要的东西。</li>
+  </ul>
 </section>
 
 <section class="sec" id="eventlog">
   <h2>事件日志：每次从日志重建输入</h2>
-  <p>事件日志的做法是：把发生过的每件事原样记进一份只追加、不修改的日志，每次调用模型之前，从日志重新生成这一次的输入。</p>
-  <p>很多 agent 都用这个模式，这里以 OpenHands 为例。OpenHands 是一个开源的编程 agent 平台，它把这份事件日志叫作事件流（event stream）。</p>
-  {{fig 62 | 中间是事件流，黄色是用户的消息，蓝色是 agent 的动作，橙色是环境返回的观察结果，按编号排列。左边的 agent 读事件流，产生新的动作。右边的运行环境执行动作（运行 Python、运行 shell 命令、操作浏览器），得到观察结果，写回事件流。图片来源：<a href="https://arxiv.org/abs/2407.16741">Wang 等，2024</a>。}}
-  <p>从事件流生成模型的输入分四步。</p>
-  {{fig 63 | 从事件流到模型输入的四步：取出全部事件；筛出可以转成模型消息的那几类；把同一次模型回复里发出的多个动作合在一起；转换成消息，作为模型的输入。图片来源：<a href="https://docs.openhands.dev/sdk/arch/events">OpenHands 的文档</a>。}}
-  <p>每次都从事件日志重新生成输入，有三个好处。</p>
+  {{fig 62 |}}
+  <p>很多 agent 都用事件日志，这里以 <a href="https://arxiv.org/abs/2407.16741">OpenHands</a>（一个开源的编程 agent 平台）为例，它把这份日志叫事件流（Event Stream）。图中间是事件流：用户的消息（黄色）、agent 的动作（蓝色）、环境返回的观察结果（橙色）按编号一条一条写进去，每一条都带着来源和内容。例子里用户要 agent 生成 1 到 10 的数字，再做一个网页在 5000 端口显示它们。左边的 agent 读事件的历史，产生新的动作。右边的运行环境执行动作，比如运行 Python、运行 shell 命令、操作浏览器，得到观察结果，写回事件流。</p>
+  {{fig 63 |}}
+  <p>上面一排方框是每次调用 LLM 之前，从事件流生成输入的四步：取出全部事件；筛出可以转成模型消息的那几类；把同一次模型回复里发出的多个动作合在一起；转换成消息，作为 LLM 的输入。这样做有三个好处。</p>
   <ul>
-    <li><b>发生过的一切都原样保留。</b>日志只追加、不修改，裁剪上下文时日志本身不受影响。agent 做过的每个动作都有完整的记录。</li>
-    <li><b>裁剪上下文的规则可以都写在从日志生成输入的过程里。</b>后面的 compaction 和屏蔽旧的观察结果，都可以实现成这个过程里的规则。</li>
-    <li><b>每写入一条事件，都可以触发别的程序。</b>这些程序可以监控系统状态，更新界面，或者在某类事件之后自动发起别的操作。</li>
+    <li><b>发生过的一切都原样保留。</b>日志可以只追加、不修改。要删掉轨迹里的某一段时，改的只是交给 LLM 的那一份输入，日志本身不动，agent 做过的每个动作都有完整的记录。</li>
+    <li><b>每次调用 LLM，输入都从日志重新生成。</b>怎样把事件变成上下文，可以集中在这一层里处理。</li>
+    <li><b>可以挂上外部的程序。</b>每写入一条事件都可以触发别的程序，用来监控系统状态，或者在某类事件之后自动发起别的操作。</li>
   </ul>
 </section>
 
 <section class="sec" id="memory">
   <h2>把信息存到记忆里</h2>
-  <p>把信息写进记忆或文件，上下文里对应的部分就可以放心删掉，因为它在别处有保存。记忆指上下文之外保存信息的地方。这一节只简单介绍，记忆的各种做法第 7 讲会讲到。</p>
-  <p>下面用 MemGPT 做例子。MemGPT 是 2023 年一篇论文提出的 agent 设计，它让模型自己用工具调用来存信息和取信息。</p>
-  {{fig 64 | MemGPT 论文里的两段对话。左：用户提到男朋友 James 给她烤了生日蛋糕，这时系统发出提醒，说上下文快满了，agent 记下两条：生日是 2 月 7 日，男朋友叫 James。右：后来的一次对话里，用户说去了六旗游乐园，agent 搜索以前的消息，找到「James 和我是在六旗认识的」，于是问：是和 James 一起去的吗？图片来源：<a href="https://arxiv.org/abs/2310.08560">Packer 等，2023</a>。}}
-  <p>实现的办法有好几种：检索增强生成，工具调用，或者直接读写文件。共同点是：关于用户、关于过往经验的事实放在记忆里，不必每时每刻都占着上下文窗口。</p>
+  {{fig 64 |}}
+  <p>把信息存进记忆（上下文之外保存信息的地方）或文件，上下文里对应的部分就可以删掉，因为它在别处有保存。图上是 <a href="https://arxiv.org/abs/2310.08560">MemGPT</a> 论文里的两段对话。左边：用户提到男朋友 James 给自己烤了生日蛋糕，系统提醒上下文快满了，agent 于是记下两条：生日是 2 月 7 日，男朋友叫 James。右边：agent 问生日还做了什么，用户说去了六旗游乐园，agent 搜索以前的消息，找到「James 和我是在六旗认识的」，于是问：是和 James 一起去的吗？</p>
+  <p>实现的办法有好几种，比如检索增强生成和工具调用。共同点是：关于用户、关于过往经验的事实放在记忆里，不必每时每刻都占着上下文窗口。记忆的各种做法第 7 讲会讲到。</p>
 </section>
 
 <section class="sec" id="compaction">
   <h2>compaction：让模型总结旧的历史</h2>
-  <p>compaction 是在上下文太长时，让语言模型把之前的想法、动作、观察结果总结成一段摘要，用更少的 token 代替它们。</p>
-  {{fig 65 | 左边一列是不做任何处理的 agent：system prompt、用户的 prompt，然后是三轮，每轮有想法、动作、观察结果。右边一列是做了 compaction 之后：前两轮被一段摘要代替，第三轮原样保留。图片来源：<a href="https://arxiv.org/abs/2508.21433">Lindenbauer 等，2025</a>。}}
+  {{fig 65 |}}
+  <p>左边一列是不做任何处理的 agent：system prompt、用户的 prompt，然后是三轮，每轮有想法、动作、观察结果。右边一列做了 compaction：前两轮被 LLM 写的一段摘要（Summary）代替，第三轮原样保留，历史被压缩成更少的 token。</p>
   <ul>
-    <li><b>最简单的做法。</b>把允许的上下文长度设得比模型真正能处理的长度短一些。一旦超过，就把历史交给模型，让它写摘要。</li>
-    <li><b>更复杂的做法。</b>让 compaction 本身也成为一个 agent：它可以调用工具、搜索，把真正需要的上下文找齐再写摘要。</li>
-    <li><b>取舍。</b>简单的做法比较快；复杂的做法摘要质量可能更好，但人要等它做完才能继续。</li>
+    <li><b>最简单的做法。</b>把允许的上下文长度设得比模型真正能处理的长度短一些，一旦超过，就把历史交给模型写摘要。</li>
+    <li><b>更复杂的做法。</b>让 compaction 本身也成为一个 agent：它可以调用工具、搜索，把真正需要的上下文找齐。</li>
+    <li><b>取舍。</b>简单的做法比较快。复杂的做法可能更好，但人要等它做完才能继续。</li>
   </ul>
 </section>
 
 <section class="sec" id="masking">
   <h2>屏蔽旧的观察结果：比 compaction 更简单的办法</h2>
-  <p>JetBrains Research 的 Lindenbauer 等人在 2025 年的论文《The Complexity Trap》里提出：compaction 比实际需要的复杂，有一个更简单的办法效果差不多。出发点是下面这张图。</p>
-  {{fig 66 | 一个不做任何上下文管理的编程 agent，平均每一轮里三类 token 的占比：观察结果 83.9%，想法 9.6%，动作 6.5%。图片来源：<a href="https://arxiv.org/abs/2508.21433">Lindenbauer 等，2025</a>。}}
-  <p>编程 agent 上下文里的 token 大部分来自观察结果：读一个文件，整个文件进了上下文；运行一条命令，全部输出进了上下文。屏蔽旧的观察结果（下面简称屏蔽观察结果）的做法是：agent 已经用过旧的观察结果里的信息了，所以可以把它们换成很短的几行，或者直接删掉。论文的实现是保留全部的想法和动作，把 10 轮以前的观察结果换成一句占位的话。下面的图把它和不做处理、compaction 放在一起比较。</p>
-  {{fig 67 | 三列对比，每一列只画了三轮。(a) 不做处理。(b) 屏蔽观察结果：第一、二轮的观察结果换成很短的占位符（Mask），想法和动作都留着，最近一轮原样保留。(c) compaction：前面几轮换成语言模型写的一段摘要。图片来源：<a href="https://arxiv.org/abs/2508.21433">Lindenbauer 等，2025</a>。}}
-  <p>屏蔽观察结果的整个过程用程序就能完成，不需要调用模型。它和事件日志配合得很好：观察结果都在日志里，只要在从日志生成输入的过程里加一条规则就行。</p>
-  <h3>效果：花费和解决率都和 compaction 差不多</h3>
-  <p>论文让 SWE-agent（一个开源的编程 agent）在 SWE-bench Verified 上比较了三种做法：不做处理、屏蔽观察结果、compaction。SWE-bench Verified 是一套编程题，共 500 道，每道题要 agent 修好真实代码仓库里的一个问题。解决率是做对的题占的比例。论文测了五种模型配置，一种配置是一个模型加上是否开启思考这一项设置，下面的图画了其中三种。开启思考指让模型在给出回复之前先生成一段推理。</p>
-  {{fig 68 | 横轴是每个任务的花费（美元），纵轴是解决率。黑色圆点是不做处理，紫色三角是屏蔽观察结果，粉色方块是 compaction。越靠左上越好。图片来源：<a href="https://arxiv.org/abs/2508.21433">Lindenbauer 等，2025</a>。}}
-  <ul>
-    <li><b>五种配置里有四种，两种办法都把花费减了大约一半。</b>这四种配置下，花费比不做处理低 41% 到 57%。</li>
-    <li><b>两种办法之间，解决率分不出高下。</b>差距大多在误差范围以内。屏蔽观察结果更简单，也没有等模型写摘要的那段延迟。</li>
-    <li><b>花费减半的四种配置里，有一种的解决率下降了。</b>Gemini 2.5 Flash 开启思考的那一组，不做处理的解决率是 40.4%，屏蔽观察结果是 36.4%，compaction 是 31.4%。论文的显著性检验（用来判断一个差别是不是碰巧出现的）判定这两个下降都显著。</li>
-  </ul>
-  <p>这些结果只在编程任务上测过。作者自己说，编程任务的工具输出又长又多，天然有利于屏蔽观察结果。</p>
-  <h3>用屏蔽观察结果时要注意的两件事</h3>
-  <p>每屏蔽一次旧的观察结果，前面的内容就变了，从那里往后的缓存都要重建。实际做的时候可以隔几轮集中清理一次，比如每 5 轮或每 10 轮。</p>
-  <p>屏蔽观察结果也挡不住上下文一直变长。想法和动作仍然在累积，任务足够长时还是会碰到窗口的上限，那时仍然要做 compaction。所以两种办法常常叠起来用。</p>
+  {{fig 66 |}}
+  <p>这张图出自论文<a href="https://arxiv.org/abs/2508.21433">《The Complexity Trap》</a>，论文的主张是 compaction 比实际需要的复杂。图上是一个不做任何上下文管理的 agent，三类 token 的占比：观察结果 83.9%，想法 9.6%，动作 6.5%。观察结果占了绝大部分，编程 agent 尤其如此：搜到一篇文档，整篇进了上下文；运行一段代码，全部结果进了上下文。</p>
+  {{fig 67 |}}
+  <p>三列分别是不做处理、屏蔽旧的观察结果、compaction。中间一列里，第一、二轮的观察结果换成了很短的占位符（Mask），想法和动作都留着，最近一轮原样保留。理由是：旧的观察结果里的信息 agent 已经用过了，可以把它们截成几行，或者直接删掉。编程 agent 的观察结果往往很长，这个办法对它特别有用。</p>
+  <p>它和事件日志配合得很好：观察结果都在日志里，只要在从日志生成输入的那一步加一条规则，比如过了 10 轮就开始丢掉更早的观察结果。要注意两件事。每改一次输入，KV 缓存就失效一次，所以可以隔几轮集中清理一次，比如每 5 轮或每 10 轮。屏蔽之后上下文最终仍然可能碰到上限，所以两种办法常常叠起来用。</p>
+  {{fig 68 |}}
+  <p>三幅小图是三种模型配置。横轴是每个任务的花费（美元），纵轴是解决率，越靠左上越好。黑色圆点是不做处理，紫色三角是屏蔽旧的观察结果，粉色方块是 compaction。两种办法的花费都比不做处理低得多，彼此的解决率通常很接近，屏蔽有时略好一点，但差别不大。屏蔽更简单，完全用程序就能做，也没有等模型写摘要的那段延迟。</p>
+  <aside class="supp">
+    <p>论文的实现是保留全部的想法和动作，把 10 轮以前的观察结果换成一句占位的话。它让 SWE-agent（一个开源的编程 agent）在 SWE-bench Verified 上做比较，这是一套 500 道的编程题，每道题要修好真实代码仓库里的一个问题。一共测了五种模型配置，图上是其中三种。五种配置里有四种，两种办法都把花费减了大约一半，比不做处理低 41% 到 57%。</p>
+    <p>中间一幅是 Gemini 2.5 Flash 开启思考（让模型在回复之前先生成一段推理）的配置，解决率下降了：不做处理是 40.4%，屏蔽是 36.4%，compaction 是 31.4%，论文的显著性检验判定这两个下降都显著。这些结果只在编程任务上测过，作者自己说，编程任务的工具输出又长又多，天然有利于屏蔽。</p>
+  </aside>
 </section>
 
 <section class="sec" id="isolation">
   <h2>上下文隔离：子 agent 和渐进式披露</h2>
-  <p>上下文隔离的意思是：把内容分开放，一部分工作放到另一个上下文窗口里做，暂时用不到的说明等到需要时再放进上下文。有两种做法：把一部分工作交给子 agent，和渐进式披露。</p>
-  <h3>子 agent</h3>
-  <p>有些任务要大量地搜索、读很多文档，会占掉上下文窗口的大部分。可以让主 agent 派一个子 agent 去做。子 agent 在自己的上下文窗口里装满完成这件事所需的信息，做完之后只向主 agent 交回一段简短的总结。</p>
-  {{fig 69 | 上面的 Plan 是负责计划的主 agent，它把工作分给 Agent 1 和 Agent 2。每个虚线框是一个独立的上下文窗口。图片来源：LangChain 的文章<a href="https://www.langchain.com/blog/context-engineering-for-agents">《Context Engineering for Agents》</a>。}}
-  <p>Anthropic 的上下文工程文章给过一个量级：一个子 agent 可能用掉几万个 token 去探索，交回来的浓缩总结通常是 1,000 到 2,000 个 token。代价是总的 token 花费更高：子 agent 用掉的那几万个 token 没有进主 agent 的上下文，但同样要算钱。多 agent 的设计，第 8 讲会讲到。</p>
-  <h3>渐进式披露</h3>
-  <p>另一种做法是渐进式披露（progressive disclosure）：不必一开始就把所有工具和说明都放进上下文，需要的时候再给模型看。现在常见的实现是 skill。一个 skill 是一段写给模型的说明，讲的是「遇到这种情况该怎么做」。它存成一个目录，里面有一个 SKILL.md 文件，旁边可以带脚本和参考资料。下面的图是一个 skill 的例子。</p>
-  {{fig 70 | 一个处理 PDF 的 skill 的 SKILL.md 文件。上半部分是开头的元数据：名字和一句描述。下半部分是正文：概述、快速上手的代码，并提到更详细的内容在 reference.md 和 forms.md 两个文件里。图片来源：<a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Anthropic 2025 年 10 月介绍 Agent Skills 的文章</a>。}}
-  <p>skill 的内容分三层进入上下文。第一层是每个 skill 的名字和一句描述，启动时就放进 system prompt，让模型知道有哪些 skill、各自什么时候该用。第二层是 SKILL.md 的正文，模型判断某个 skill 和当前任务有关时，把它读进来。第三层是 skill 目录里的其他文件，比如图里的 forms.md，真的要用到时才读。</p>
-  <p>skill 和工具的区别在于被调用时发生什么。工具被调用时会对环境做动作。skill 被调用时不做动作，效果是把那段说明加进上下文，之后 agent 仍然要自己去调用工具把事情做完。</p>
-</section>
-
-<section class="sec" id="taxonomy">
-  <h2>另一种分类：写、选、压缩、隔离</h2>
-  <p>读别的资料时会遇到另一套分法：LangChain 的文章《Context Engineering for Agents》把上下文管理的办法分成写、选、压缩、隔离四类。</p>
-  {{fig 73 | 四栏分别是四类做法，每一栏里列了几种具体的操作。左下角的灰色方块代表模型的上下文。图片来源：<a href="https://www.langchain.com/blog/context-engineering-for-agents">LangChain 的文章</a>。}}
-  <p>前面五种模式里有四种能对到这四类里。写是把信息存到上下文窗口之外，选是把信息取进上下文窗口，这两类对应把信息存到记忆里的两步：存进去，和用到时再取回。压缩是只留下完成任务需要的 token，对应 compaction 和屏蔽旧的观察结果。隔离是把上下文拆开，对应上下文隔离的两种做法。事件日志不属于四类里的任何一类。</p>
+  {{fig 69 |}}
+  <p>上下文隔离的第一种做法是子 agent。上面的 Plan 是负责计划的主 agent，它把工作分给 Agent 1 和 Agent 2，每个虚线框是一个独立的上下文窗口。图下面的字是：用彼此隔离的上下文窗口并行地计算。有些任务要大量地搜索、读很多文档，会把上下文撑满。让主 agent 派一个子 agent 去做，子 agent 在自己的上下文窗口里装满完成这件事所需的信息，做完只向主 agent 交回一段简短的总结。</p>
+  <aside class="supp">
+    <p>Anthropic 的上下文工程文章给过一个量级：一个子 agent 可能用掉几万个 token 去探索，交回来的总结通常是 1,000 到 2,000 个 token。代价是总的花费更高：子 agent 用掉的 token 没有进主 agent 的上下文，但同样要算钱。</p>
+  </aside>
+  {{fig 70 |}}
+  <p>第二种做法是渐进式披露（progressive disclosure）：不必一开始就把所有工具和说明都放进 prompt，需要的时候再给模型看，常见的实现是 skill 文件。图上是一个处理 PDF 的 skill 的 SKILL.md 文件：上半部分是名字和一句描述，下半部分是正文，讲怎样处理 PDF，还带着代码。模型要处理 PDF 时调用这个 skill，这些说明才加进上下文。</p>
+  <p>上下文里平时只列出有哪些 skill，或者到哪里找 skill 文件，这份清单是 system prompt 的一部分，compaction 之后仍然在。skill 和工具的区别在于被调用时发生什么：工具对环境做动作；skill 只是把那段说明加进上下文，之后 agent 仍然要自己调用工具把事情做完。</p>
+  <aside class="supp">
+    <p>按 <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Anthropic 介绍 Agent Skills 的文章</a>，skill 的内容分三层进入上下文。名字和一句描述，启动时就放进 system prompt。SKILL.md 的正文，模型判断这个 skill 和当前任务有关时读进来。skill 目录里的其他文件，比如图里提到的 forms.md，真的要用到时才读。</p>
+  </aside>
 </section>
 
 <section class="sec" id="combine">
   <h2>这些模式是一起用的</h2>
-  <p>五种模式互相兼容，真实的系统是其中多种甚至全部的组合。例如先把知识存进记忆，再做 compaction：重要的事实已经存在别处，摘要丢了细节，这些事实也还找得到。</p>
+  {{fig 71 |}}
+  <p>这些办法互相兼容。可以先把知识存进记忆，再做 compaction。也可以用事件日志生成上下文，同时截短观察结果。真实的系统是其中多种甚至全部的组合。</p>
+</section>
+
+<section class="sec" id="taxonomy">
+  <h2>另一种分类：写、选、压缩、隔离</h2>
+  {{fig 74 |}}
+  <p>这是 LangChain 的文章<a href="https://www.langchain.com/blog/context-engineering-for-agents">《Context Engineering for Agents》</a>里的另一种分法，四栏是写、选、压缩、隔离，每一栏列了几种具体的操作。压缩对应 compaction 和屏蔽旧的观察结果。隔离对应渐进式披露和把工作派给子 agent。写和选同检索、记忆有关。红框标出的几块留到后面：长期记忆的写入和取回在第 7 讲，多个 agent 之间拆分上下文在第 8 讲。</p>
+</section>
+
+<section class="sec" id="recap">
+  <h2>小结</h2>
+  {{fig 75 |}}
+  <p>事件日志、记忆、compaction、屏蔽旧的观察结果、上下文隔离，是上下文管理的几种主要模式，真实的系统把它们组合起来用。设计怎样管理上下文时，记住两条原则：让上下文聚焦，保持连续。</p>
 </section>

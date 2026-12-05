@@ -1,104 +1,74 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>检索的基本单位是块（chunk）。检索器能找到的最小的东西就是一块，所以怎么切，决定了后面能找到什么。</li>
-    <li>块太小，它的向量里没有背景。块太大，一个向量要同时代表很多话题。常见的大小是 100 到 500 个 token，相邻的两块之间重叠一段，长度是一块的 10% 到 20%。</li>
-    <li>单独拿出来的一块，常常缺了「这是哪家公司、哪一年」这类背景。Contextual Retrieval 用语言模型给每一块补一两句背景。按 Anthropic（一家开发语言模型的公司）的测试，只看向量检索，全部相关内容里没有出现在前 20 个结果中的比例从 5.7% 降到 3.7%。再加上按词匹配的 BM25，降到 2.9%。</li>
-    <li>Late chunking 先让向量模型读完整篇文档，得到每个 token 的向量，再把每一块范围内的 token 向量取平均，作为这一块的向量。它不需要调用语言模型，背景信息留在向量里。</li>
+    <li>检索的基本单位是块，检索器能找到的最小的东西就是一块，所以怎么切决定了后面能找到什么。</li>
+    <li>块太小，它的向量里没有背景；块太大，一个向量要同时代表很多话题。</li>
+    <li>单独拿出来的一块常常缺了「哪家公司、哪一年」这类背景，Contextual Retrieval 让语言模型给每一块补一小段背景，再同时建向量索引和按词匹配的索引。</li>
+    <li>补背景之后，只用向量检索的检索失败率从 5.7% 降到 3.7%，再加上 BM25 降到 2.9%。</li>
+    <li>Late chunking 先把整篇文档变成每个 token 的向量，再按块的范围取平均，它不调用语言模型，背景留在向量里。</li>
   </ul>
 </section>
 
 <section class="sec" id="embeddings">
   <h2>向量表示：一个向量代表多大的东西</h2>
-  <p>embedding（向量表示）指把一段内容变成向量。按向量的相似度来找内容，叫向量检索。它需要两样东西：<mark>每一块有一个固定维数的向量，再加一个衡量相似度的办法</mark>。维数是向量里数字的个数。相似度通常用余弦相似度（两个向量夹角的余弦）或内积，这两种简单的办法效果已经很好。</p>
-  <p>不同的向量模型，一个向量代表的东西大小不同。下表列了五类，检索用的主要是第三行的段落向量。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">类型</th><th scope="col">例子</th><th scope="col">一个向量代表什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">静态的词向量</th><td>word2vec、GloVe</td><td>一个词</td></tr>
-        <tr><th scope="row">带上下文的向量</th><td>BERT、RoBERTa</td><td>某句话里的一个 token</td></tr>
-        <tr><th scope="row">段落向量</th><td>Sentence-BERT、DPR、E5</td><td>一块文字</td></tr>
-        <tr><th scope="row">多模态</th><td>CLIP</td><td>一段文字或一张图片，两者在同一个向量空间里</td></tr>
-        <tr><th scope="row">图</th><td>node2vec、图神经网络的编码器</td><td>图里的一个节点或一条关系</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>表的最后两行说明 RAG 的做法不限于文字。只要一种数据能变成向量，就可以用同一套流程去检索它。</p>
+  {{fig 23 |}}
+  <p>表下面的一句是要点：检索需要两样东西，<mark>每一块有一个固定维数的向量，再加一个衡量相似度的办法</mark>。把内容变成向量叫 embedding（向量表示），维数是向量里数字的个数，相似度通常用余弦相似度（两个向量夹角的余弦）或内积，这两种简单的办法效果已经很好。</p>
+  <p>表里列了五类向量表示，区别在一个向量代表多大的东西。静态的词向量（word2vec、GloVe）代表一个词。带上下文的向量（BERT、RoBERTa）代表某句话里的一个 token，比如 bank 这个词在讲金融的句子里会得到和别处不同的向量。段落向量（Sentence-BERT、DPR、E5）代表一块文字，检索用的主要是这一类。多模态的向量（CLIP）把文字和图片放进同一个向量空间。图的向量（node2vec、图神经网络的编码器）代表图里的一个节点或一条关系。最后两行说明 RAG 的做法不限于文字。</p>
 </section>
 
 <section class="sec" id="strategies">
   <h2>四种切块的办法</h2>
-  <p>切块（chunking）是把一篇很长的文档分成若干段。办法从简单到复杂有四种。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">办法</th><th scope="col">怎么切</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">固定大小<br><span class="muted small">Fixed-size chunking</span></th><td>按 token 数切，比如每块 100 到 500 个 token。相邻的两块之间通常留一段重叠，长度是一块的 10% 到 20%，让落在边界上的句子至少在一块里是完整的</td></tr>
-        <tr><th scope="row">按语义的边界<br><span class="muted small">Semantic chunking</span></th><td>按文字本身的逻辑边界切：一句话一块，一段一块，或者一节一块</td></tr>
-        <tr><th scope="row">带上附加信息<br><span class="muted small">Context-enriched chunking</span></th><td>每一块另外带上元数据或摘要，比如它属于哪篇文档、哪一节</td></tr>
-        <tr><th scope="row">让语言模型来切<br><span class="muted small">AI-driven dynamic chunking</span></th><td>让语言模型读文档，找出话题自然转换的位置，在那里切开</td></tr>
-      </tbody>
-    </table>
-    <figcaption>这四种办法的名称来自 <a href="https://community.databricks.com/t5/technical-blog/the-ultimate-guide-to-chunking-strategies-for-rag-applications/ba-p/113089">Databricks 社区的一篇切块指南</a>。</figcaption>
-  </figure>
-  <p>按固定大小切时，块太小，向量里没有背景。块太大，一个向量要把很多话题平均在一起。</p>
+  {{fig 24 |}}
+  <p>切块（chunking）是把一篇很长的文档分成若干段，图上列了四种办法，名称来自 <a href="https://community.databricks.com/t5/technical-blog/the-ultimate-guide-to-chunking-strategies-for-rag-applications/ba-p/113089">Databricks 社区的一篇切块指南</a>。</p>
+  <ul>
+    <li><b>固定大小（Fixed-size chunking）。</b>按 token 数切，比如每块 100 到 500 个 token。块太小，向量里没有背景。块太大，一个向量把很多话题平均在一起。相邻的两块之间通常重叠 10% 到 20%，这样落在边界上的句子不会丢。</li>
+    <li><b>按语义的边界（Semantic chunking）。</b>按文字本身的逻辑边界切，比如一句话一块，一节一块。</li>
+    <li><b>带上附加信息（Context-enriched chunking）。</b>每一块另外带上元数据（比如它属于哪篇文档、哪一节）或摘要。</li>
+    <li><b>让语言模型来切（AI-driven dynamic chunking）。</b>用语言模型找出自然的断点，在那里切开。</li>
+  </ul>
 </section>
 
 <section class="sec" id="splits">
   <h2>同一段文字，三种切法</h2>
-  <p>用一个例子看切法的差别。原文是一门课的评分规定，一共三句话。第一句说项目的中期报告在第 6 周周四晚上 11:59 截止，第二句说中期报告不能使用延期天数，也就是这门课给学生的可以晚交作业的天数额度，第三句说最终报告在第 10 周截止。</p>
-  {{fig 25 | 最上面是原文，下面三列是三种切法得到的块。图上的切法是示意，实际的块要长得多。}}
-  <p>问「中期报告什么时候截止」。前两种切法都属于上一节的「固定大小」。不加重叠时，第一块结束在「第 6 周周四」，第二块从「晚上 11:59」开始，截止时间被切成了两半，哪一块都答不全。加了重叠之后，完整的截止时间在两块里都有，代价是同样的文字存了两遍。第三种按标题切，属于上一节的「按语义的边界」，一节一块：整个「评分」小节是一块，一块就能回答，连「能不能延期」也一起带上了。</p>
+  {{fig 25 |}}
+  <p>最上面是原文，一门课的评分规定，共三句：项目的中期报告在第 6 周周四晚上 11:59 截止，中期报告不能使用延期天数，最终报告在第 10 周截止。下面三列是三种切法得到的块。</p>
+  <p>左列按固定大小切（50 个 token）：第一块停在「第 6 周周四」，第二块从「晚上 11:59」开始，截止时间被切成了两半。中列加了重叠：完整的截止时间在两块里都有。右列按标题切：整个「评分」小节是一块，截止时间、能不能延期、最终报告都在这一块里。</p>
 </section>
 
 <section class="sec" id="lost-context">
   <h2>切出来的块缺了背景</h2>
-  <p>不管怎么切，都有一个共同的问题：一块文字离开了原文，很可能读不出它在说谁、说哪一年。</p>
-  {{fig 26 | 上面是用户的查询。左边是从文档里切出来的原样的块。右边是补上背景之后的块，黄色部分是补上去的。}}
-  <p>查询是「ACME 公司 2023 年第二季度的收入增长是多少」。文档里能回答它的那一块写的是「公司的收入比上一季度增长了 3%」，里面没有公司的名字，没有季度，也没有年份。向量检索和按词匹配的检索都很难把它和查询匹配起来。</p>
-  <p>假设这一块前面多一句话：「这一段出自 ACME 公司 2023 年第二季度提交给美国证券交易委员会的文件，上一季度的收入是 3.14 亿美元」。这样公司和时间就都在文字里了，两种检索都能把这一块和查询匹配起来。</p>
+  {{fig 26 |}}
+  <p>查询是「ACME 公司 2023 年第二季度的收入增长是多少」。左边是文档里能回答它的那一块：「公司的收入比上一季度增长了 3%」。这一块没有写是哪家公司、哪个季度、哪一年，查询问的这些信息它都没有。</p>
+  <p>右边在这一块前面补了一句背景（黄色部分）：「出自 ACME 公司 2023 年第二季度提交给美国证券交易委员会（SEC）的文件，2023 年第一季度的收入是 3.14 亿美元」。公司和时间都在文字里了，向量索引和按词匹配的索引都能把这一块和查询匹配起来。</p>
 </section>
 
 <section class="sec" id="contextual">
   <h2>Contextual Retrieval：让语言模型给每一块写背景</h2>
-  <p>Contextual Retrieval 是 Anthropic 在 2024 年 9 月提出的做法。它在建索引时多做一步：让语言模型给每一块写一小段背景文字，加在块的前面。</p>
-  {{fig 27 | 建索引的流程，分三步，向量索引在图上标作 Vector database。图片来源：<a href="https://www.anthropic.com/engineering/contextual-retrieval">Anthropic，2024</a>。}}
-  <ol>
-    <li><b>写背景。</b>对每一块，用同一条 prompt 调用一次语言模型，模型通常返回 50 到 100 个 token 的背景文字。</li>
-    <li><b>拼接。</b>把背景文字加在原块的前面。</li>
-    <li><b>建两个索引。</b>拼好的块一方面交给向量模型，得到向量，存进向量索引；另一方面交给 BM25，建一个按词匹配的索引。</li>
-  </ol>
-  <p>查询时两个索引都查，再把两份结果合并，这种做法叫混合检索。两种检索各自擅长什么、怎么合并，见<a href="retrievers.html#hybrid">第四部分</a>。</p>
-  <p>写背景这一步用的是下面这一条 prompt，两处花括号分别换成整篇文档和当前这一块。</p>
-  <pre class="code"><code>&lt;document&gt;
-&#123;&#123;WHOLE_DOCUMENT&#125;&#125;
-&lt;/document&gt;
-Here is the chunk we want to situate within the whole document
-&lt;chunk&gt;
-&#123;&#123;CHUNK_CONTENT&#125;&#125;
-&lt;/chunk&gt;
-Please give a short succinct context to situate this chunk within
-the overall document for the purposes of improving search retrieval
-of the chunk. Answer only with the succinct context and nothing else.</code></pre>
+  {{fig 27 |}}
+  <p>Contextual Retrieval 是 <a href="https://www.anthropic.com/engineering/contextual-retrieval">Anthropic</a>（一家开发语言模型的公司）提出的做法，图上是它建索引的流程。文档库（Corpus）里的文档切成块，对每一块，连同整篇文档运行一次 prompt，语言模型返回 50 到 100 个 token 的背景，加在这一块的前面。</p>
+  <p>拼好的块要建两个索引：一路经过向量模型（Embedding model，把文字变成向量的模型）存进向量索引（Vector database），一路建 TF-IDF 或 BM25 这种按词匹配的索引。右上角的标注说明为什么两个都要：向量抓的是意思，TF-IDF 和 BM25 抓的是一字不差的词，查询时把两边的结果合并，这叫混合检索（hybrid retrieval），合并的办法见<a href="retrievers.html#hybrid">第四部分</a>。这个办法的代价在建索引的时候：每一块都要调用一次语言模型。</p>
+  {{fig 28 |}}
+  <p>这是同一张流程图，右上角换成了写背景用的那条 prompt。两处花括号分别换成整篇文档和当前这一块。prompt 要求语言模型写一小段简洁的背景，说明这一块在整篇文档里的位置，用来改进对这一块的检索，别的什么都不写。写背景用的语言模型要有一定的能力，但不需要是最强的，通常选一个小而够用的模型。</p>
 </section>
 
 <section class="sec" id="contextual-results">
-  <h2>效果和花费</h2>
-  <p>补背景有多大用，Anthropic 用检索失败率来衡量：全部相关内容里没有出现在前 20 个结果中的比例，越低越好。</p>
-  {{fig 29 | 纵轴是检索失败率。左边两根柱子是普通的检索，右边两根是加了背景之后的检索。图片来源：<a href="https://www.anthropic.com/engineering/contextual-retrieval">Anthropic，2024</a>。}}
-  <p>只用向量检索时，失败率是 5.7%，补背景之后降到 3.7%。向量检索加 BM25 时是 5.0%，两者都补背景之后降到 2.9%。补背景带来的改进比加 BM25 大，两者可以叠加。</p>
-  <p>这个办法的代价在建索引的时候：每一块都要调用一次语言模型，而且每次都要把整篇文档读一遍。写背景用的语言模型不需要是最强的，通常会选一个小而够用的模型。</p>
+  <h2>效果</h2>
+  {{fig 29 |}}
+  <p>纵轴是前 20 个结果的检索失败率（Failed Retrievals @20），越低越好。虚线左边两根柱子是普通的检索，右边两根是补了背景之后的检索。只用向量检索时失败率是 5.7%，补背景之后降到 3.7%。向量检索加 BM25 是 5.0%，两者都补背景之后降到 2.9%。补背景有用，向量加 BM25 的组合也比只用向量好。</p>
+  <aside class="supp">
+    <p>按 Anthropic 的算法，这里的检索失败率是全部相关内容里没有出现在前 20 个结果中的比例。</p>
+  </aside>
 </section>
 
 <section class="sec" id="late">
   <h2>Late chunking：先编码整篇，再切块</h2>
-  <p>Late chunking 是 Günther 等人在 2024 年提出的办法，要解决的问题和 Contextual Retrieval 一样：单独变成向量的块丢了背景。向量模型内部先给输入里的每个 token 算一个向量，算的时候参考了输入里其他的 token，再把这些 token 向量合成一个向量，很多向量模型用的办法是取平均。Late chunking 调换了「切块」和「给每个 token 算向量」这两个步骤的顺序。</p>
-  {{fig 30 | 左边是通常的做法：先把长文档切成块，每一块单独经过向量模型，得到的向量互相独立。右边是 late chunking：整篇文档先经过向量模型，得到每个 token 的向量，再按块的范围取平均，每个块的向量都受到了全文的影响。图片来源：<a href="https://arxiv.org/abs/2409.04701">Günther 等，2024</a>。}}
-  <p>论文里的例子是一篇讲柏林的维基百科文章。第一句有「柏林」这个词，后面的句子只说「这座城市」。改用 late chunking，模型算「这座城市」的向量时参考了前面的「柏林」，这些句子的向量就带上了柏林的信息。</p>
-  <p>名字里的 late 指切块这一步被推迟了。和 Contextual Retrieval 相比，它不调用语言模型，块的文字不变，背景留在向量里。它要求向量模型能一次读很长的文字，并且用取平均的方式得到向量。</p>
-  <p>论文用 nDCG@10 比较 late chunking 和通常的做法。nDCG@10 是衡量前 10 个结果排得好不好的指标，越高越好，算法见<a href="retrievers.html#metrics">第四部分</a>。</p>
-  {{fig 31 | 上面的表：四个检索数据集、三个向量模型上，通常的切块（Naive）和 late chunking（Late）的 nDCG@10。下面的图：三个长文档数据集上，块的大小从 8 个 token 到 512 个 token 时两种做法的 nDCG@10，蓝色是通常的切块，绿色是 late chunking。图片来源：<a href="https://arxiv.org/abs/2409.04701">Günther 等，2024</a>。}}
-  <p>配图上面的表里，每块固定 256 个 token 时，12 组结果的平均 nDCG@10 从 52.2 提高到 54.0，提高不到 2 个百分点。</p>
-  <p>配图下面的柱状图里有一个趋势：<mark>块越小，late chunking 的好处越大</mark>，在三个数据集里的两个上最明显。按 late chunking 的原理可以这样解释：块本身已经很大时，它自己就带着不少背景，全文能补充的不多。块很小时，它几乎全靠全文来说明自己在讲什么。</p>
+  {{fig 30 |}}
+  <p>Late chunking（<a href="https://arxiv.org/abs/2409.04701">Günther 等，2024</a>）要解决的也是块丢了背景的问题。图左边是通常的切块（Naive chunking）：长文档先切成块，每一块单独经过向量模型，得到的向量互相独立。右边是 late chunking：整篇文档先经过一个能读长文字的向量模型，得到每个 token 的向量，再把每一块范围内的 token 向量取平均（mean pooling），作为这一块的向量，所以每个块的向量都带着全文的信息。</p>
+  <p>名字里的 late 指切块这一步推迟到了后面。和 Contextual Retrieval 相比，它不调用语言模型，也不给块增加 token，背景留在向量里。</p>
+  <aside class="supp">
+    <p>论文里的例子是一篇讲柏林的维基百科文章。第一句有「柏林」这个词，后面的句子只说「这座城市」。用 late chunking，模型算「这座城市」的向量时参考了前面的「柏林」，这些句子的向量就带上了柏林的信息。</p>
+  </aside>
+  {{fig 31 |}}
+  <p>图上半部分的表是四个检索数据集、三个向量模型上的 nDCG@10（衡量前 10 个结果排得好不好的指标，越高越好，算法见<a href="retrievers.html#metrics">第四部分</a>）。Naive 是通常的切块，Late 是 late chunking，最右边的 AVG 是平均。每块固定 256 个 token 时，平均从 52.2 提高到 54.0。按句子切、每块 5 句时，平均从 52.4 提高到 54.3。</p>
+  <p>图下半部分的三张柱状图是另外三个数据集。横轴是块的大小，从 8 个 token 到 512 个 token，纵轴是 nDCG@10，蓝色是通常的切块，绿色是 late chunking。<mark>块越小，late chunking 的好处越大</mark>，在 SummScreenFD 和 QMSum 两个数据集上最明显。块本身已经很大时，全文能补充的信息不多。块很小时，来自全文的信息帮助很大。</p>
 </section>

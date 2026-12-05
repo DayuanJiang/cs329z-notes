@@ -60,9 +60,15 @@ def expand_slides(content, img_dir):
         cls = "slides slides-2" if len(nums) > 1 else "slides"
         pages = "、".join(str(n) for n in nums)
         prefix = "" if plain else f"讲义第 {pages} 页。"
-        return (f'<figure class="plate"><div class="{cls}">{imgs}</div>'
-                f'<figcaption>{prefix}{m[3].strip()}</figcaption></figure>')
+        caption = f"{prefix}{m[3].strip()}"
+        figcaption = f"<figcaption>{caption}</figcaption>" if caption else ""
+        return f'<figure class="plate"><div class="{cls}">{imgs}</div>{figcaption}</figure>'
     return SLIDE_RE.sub(repl, content)
+
+
+def tag_supplements(content):
+    """Put the visible label at the top of every <aside class="supp"> (content added beyond the course)."""
+    return content.replace('<aside class="supp">', '<aside class="supp"><span class="supp-tag">补充</span>')
 
 
 TABLE_RE = re.compile(r'<table class="tbl">.*?</table>', re.S)
@@ -161,7 +167,7 @@ def build_lecture(src):
         shutil.copytree(src / "img", out / "img")
     for slug, page in meta["pages"].items():
         raw = (src / "content" / f"{slug}.html").read_text()
-        content = label_cells(expand_slides(add_section_heads(raw), src / "img"))
+        content = tag_supplements(label_cells(expand_slides(add_section_heads(raw), src / "img")))
         if meta.get("credit"):
             content += f'\n<p class="muted small credit">{meta["credit"]}</p>'
         toc = "".join(f'<li><a href="#{m[1]}"><span>{strip_tags(m[3])}</span></a></li>' for m in SEC_RE.finditer(raw))

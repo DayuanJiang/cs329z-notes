@@ -1,110 +1,72 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>保持简单。有些任务用不着 agent，步骤固定的任务用 workflow 更可靠，也更好调试。</li>
-    <li>让失败看得见、能恢复。记录每次模型调用、工具调用、状态变化和错误；设好超时、重试次数和预算；工具出错时把错误信息交还给 agent，让它换个办法再试。</li>
-    <li>做评估，并且在你自己的任务上做。设计上的选择要靠评估的结果来定。</li>
-    <li>框架把底层的细节包起来，省了事，也让你离系统实际在做的事更远。要知道它在底下做了什么，至少要看过它发给模型的 prompt。</li>
+    <li>保持简单：不一定非要搭 agent，有时 workflow 正合适，它更可靠，也更好调试。</li>
+    <li>让失败看得见、能恢复：追踪模型调用、工具调用、状态变化和错误，设好超时、重试上限和执行预算，还可以把错误交还给 agent 让它再试。</li>
+    <li>做评估，并且在你自己的领域做，设计上的选择要靠评估的结果来定。</li>
+    <li>抽象让你离底层的细节更远，要弄懂框架在底下做了什么。</li>
+    <li>把 agent 当工程来做是一个循环：搭建，运行，评估，改进。</li>
   </ul>
 </section>
 
 <section class="sec" id="simple">
   <h2>保持简单</h2>
-  <p><a href="engineer.html#spectrum">第一部分</a>按控制流把系统排成了一条线：模型、workflow、agent。在这条线上选位置的原则是：<mark>从能解决问题的最简单的那个位置开始，每增加一分复杂度都要有理由</mark>。下表是沿着这条线的三条建议。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">建议</th><th scope="col">什么时候适用</th><th scope="col">例子</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">有些任务用 workflow 正合适，用不着 agent</th><td>任务很具体，步骤可以事先写定。workflow 更可靠，出了问题也更容易查</td><td>「每封邮件里的日程都加到日历上」</td></tr>
-        <tr><th scope="row">真要做 agent，仔细想清楚给它哪些工具</th><td>任务是开放的，步骤没法事先列全</td><td>「帮我打理日历」。要做什么取决于用户每次说了什么</td></tr>
-        <tr><th scope="row">数据很多时，可以考虑微调一个模型，让它一步完成整个任务</th><td>任务是一个输入对应一个输出，而且有足够多带标准答案的数据。这时可以回到线的最左端，用一个专门微调过的模型代替多步的 workflow</td><td>从文档里提取信息。可以微调一个专做提取的模型，代替串起好几次模型调用的 workflow</td></tr>
-      </tbody>
-    </table>
-    <figcaption>微调（fine-tune）指用自己的数据接着训练一个现成的模型。</figcaption>
-  </figure>
+  {{fig 124 |}}
+  <p>第一条做法是保持简单。沿着模型、workflow、agent 这条线，有三点建议。</p>
+  <ul>
+    <li>不一定非要搭 agent，有时 workflow 正适合这个任务。workflow 更可靠，也更容易调试。任务很具体时适合用 workflow，比如「把每封邮件里的日程都加到日历上」。任务比较开放、不好事先说清时，就可能需要 agent，比如「要一个助手帮忙打理日历」。</li>
+    <li>真要搭 agent，仔细想清楚给它哪些工具。</li>
+    <li>数据很多时，甚至可以回到这条线的最左端，端到端地优化一个模型：一个输入对应一个输出，由一个专门为这个任务训练过的模型完成。比如从文档里提取信息，可以微调（用自己的数据接着训练一个现成的模型）一个专做提取的模型，代替串起好几步的 workflow。合不合适也要看任务有多少步。</li>
+  </ul>
 </section>
 
 <section class="sec" id="failures">
   <h2>让失败看得见、能恢复</h2>
-  <p>长时间运行的系统一定会遇到失败。要做的是两件事：失败发生时能被看到，以及系统能自己从失败里恢复。具体的措施有四项，下表右边一列的例子都在这一讲前面出现过。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">措施</th><th scope="col">这一讲里出现过的例子</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">追踪模型调用、工具调用、状态变化和错误</th><td>DSPy 的 <code>inspect_history</code>；Temporal 的执行历史；MLflow、LangSmith、Langfuse 的 trace</td></tr>
-        <tr><th scope="row">设置超时、重试上限和执行预算</th><td>Temporal 里每个步骤 1 分钟的超时、最多执行 5 次；GEPA 大约 100 次度量调用的预算</td></tr>
-        <tr><th scope="row">把输出记下来，诊断失败的原因</th><td>OpenHands 把每一步存成事件；mini-SWE-agent 的消息列表本身就是完整的运行轨迹</td></tr>
-        <tr><th scope="row">监控系统的状态</th><td>Langfuse 面板上的延迟、花费和评分的走势；OpenHands 的卡住检测</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <h3>把错误交还给 agent</h3>
-  <p>Temporal 的重试，是由程序来恢复：一步失败了，就把这一步再执行一次。agent 还有一种恢复办法，是让模型自己来恢复。一次工具调用失败了，或者被运行框架拦下了，运行框架把错误信息当作这次工具调用的结果返回给模型，让它自己决定怎么办。</p>
-  {{fig 125 | 上半部分用英文列出上表的四项措施。下方的截图来自 Claude Code。模型发出了一条命令：先 sleep 30 秒，再用 grep 查一个日志文件。运行框架拦下了这条命令，返回了一段错误信息，说明被拦下的是哪种写法、等待应该怎么做。}}
-  <p>这里的要点是错误信息要写给模型看。错误信息写明哪里不对、该怎么改，模型才有恢复的依据。</p>
+  {{fig 125 |}}
+  <p>第二条做法是让失败看得见、能恢复，可观测性的工具就用在这里。图上列了四项：追踪模型调用、工具调用、状态变化和错误；设置超时、重试上限和执行预算；把输出记下来，诊断失败的原因；监控系统的状态。右边是前面讲过的 Temporal、MLflow 和 Langfuse。</p>
+  <p>下方的截图来自 Claude Code，说明另一种恢复的办法：把错误交还给 agent，让它再试。模型发出了一条命令：先 sleep 30 秒，再用 grep 查一个日志文件。运行框架拦下了这条命令，返回一段错误信息，说明被拦下的是哪种写法、等待应该怎么做。模型读到这段信息，可以换一种做法再试。</p>
 </section>
 
 <section class="sec" id="shepherd">
   <h2>一个研究的例子：让另一个 agent 来监督</h2>
-  <p>观察运行记录、发现问题、回退重试，这些事也可以交给一个 agent 来做。Yu 等人 2026 年的论文 Shepherd 把这样的 agent 叫作 meta-agent：创建、操作和管理其他 agent 的更高一层的 agent。</p>
-  {{fig 126 | Shepherd 论文的图。上半部分：一个 meta-agent 创建了一个 agent 并观察它的运行。agent 的某一步改坏了代码，meta-agent 介入，把状态回退到那一步之前，另开一个分支重做，这一次通过了。下半部分是三组实验的结果。图片来源：<a href="https://arxiv.org/abs/2605.10913">Yu 等，2026</a>。}}
-  <p>Shepherd 的做法是把一个 agent 的整个执行过程记下来：模型的每个动作、每次工具调用、环境的每次变化，都记成一条结构化的事件，连成一条可以回退的记录。meta-agent 可以订阅这条记录来观察，可以往里面插入事件来干预，可以回到过去的任何一个状态，也可以从某个状态分出一份副本另做尝试。</p>
-  <p>三组实验里的第一组看运行时的干预，用的是 CooperBench 这个基准测试：两个 agent 并行地各做一个功能，量的是两个功能都通过测试的比例。执行任务的两个 agent 用的模型都是 Claude Haiku 4.5，meta-agent 在它们运行的时候观察和干预。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">设置</th><th scope="col" class="r">两个功能都通过测试的比例</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">两个 agent 并行工作，可以互相发消息，没有 meta-agent</th><td class="r">28.8%</td></tr>
-        <tr><th scope="row">由 Sonnet 4.6 担任 meta-agent</th><td class="r">45.3%</td></tr>
-        <tr><th scope="row">由 Opus 4.7 担任 meta-agent</th><td class="r">54.7%</td></tr>
-        <tr><th scope="row">对照：一个 Haiku 4.5 独自按顺序把两个功能做完</th><td class="r">57.2%</td></tr>
-      </tbody>
-    </table>
-    <figcaption>Sonnet 4.6 和 Opus 4.7 是另外两个 Claude 模型。</figcaption>
-  </figure>
-  <p>有 meta-agent 观察和干预时，两个并行的 agent 的这个比例比没有时高，但仍低于一个 agent 独自做的 57.2%。</p>
+  {{fig 126 |}}
+  <p><a href="https://arxiv.org/abs/2605.10913">Shepherd</a> 是一个研究的例子：观测这一层交给一个 agent 来做，论文把它叫作 meta-agent。图的上半部分是它的工作方式。meta-agent 创建一个 agent 并观察它的运行。agent 的一次工具调用把代码改出了错，meta-agent 拦下来，回退到这一步之前，分出另一个分支重做，这一次通过了。右上的代码里，执行任务的 agent 用 haiku，meta-agent 用 opus，带着 observe、revert、fork 三个工具，给它的指令是测试不通过就回退 agent 再试。</p>
+  <p>下半部分是三组实验，纵轴都是通过率。左图在 CooperBench 这个基准测试上看运行时的干预：没有 meta-agent 时是 28.8%，由 Sonnet 4.6 担任 meta-agent 是 45.3%，由 Opus 4.7 担任是 54.7%。中图和右图是另外两组实验，带 meta-agent 标志的 CRO 和 Tree-GRPO 同样高于各自的对照。结论是有 meta-agent 观察时成绩更高，所以值得有一层这样的观测。</p>
+  <aside class="supp">
+    <p>左图量的是两个 agent 并行地各做一个功能、两个功能都通过测试的比例，执行任务的两个 agent 用的都是 Claude Haiku 4.5，28.8% 那一组的两个 agent 可以互相发消息。论文里还有一个对照：一个 Haiku 4.5 独自按顺序把两个功能做完，比例是 57.2%。有 meta-agent 观察和干预时，两个并行的 agent 比没有时高，但仍低于一个 agent 独自做。</p>
+  </aside>
 </section>
 
 <section class="sec" id="evals">
   <h2>做评估，在自己的任务上做</h2>
-  <p>为 agent 做设计上的选择，最好的依据是评估的结果。没有评估，每一个「这样改应该会更好」都只是猜测。</p>
+  {{fig 127 |}}
+  <p>第三条做法是做评估。</p>
   <ul>
-    <li><b>有了评估，才能做优化。</b><a href="optimizer.html">第三部分</a>里优化器能把小模型的 prompt 改好，前提是先有了 50 封带标准答案的邮件和一个精确匹配的度量。</li>
-    <li><b>评估要早搭。</b>把评估搭好是做 AI 系统最重要的几步之一，也常常被低估。它应该是一个项目里最先做的事情之一。</li>
-    <li><b>量什么要选对。</b>准确率是最容易想到的。花费和延迟也可能很重要，面向用户的产品尤其看重延迟。</li>
-    <li><b>测试的任务要有代表性，也要包括边界情况和会失败的场景。</b>只在顺利的情形下测试，会让你以为系统总是那样工作，据此做出错误的设计决定。</li>
+    <li>为 agent 做设计上的选择，最好的依据是评估的结果。没有评估，改动有没有用只能靠猜。</li>
+    <li>有了评估才能做优化。<a href="optimizer.html">第三部分</a>里优化器能把小模型改好，前提是先有了带标准答案的邮件和精确匹配的度量。</li>
+    <li>把评估搭好是做 AI 系统最重要的几步之一，也常常被低估。它大概是一个项目里最先该做的事情之一。</li>
+    <li>量什么要选对。准确率最容易想到，花费和延迟也可能很重要，面向用户的产品尤其看重延迟。</li>
+    <li>测试的任务要有代表性，也要包括边界情况和会失败的场景。只在顺利的情形下测试，可能会以为系统总是那样工作，据此做出错误的设计决定。</li>
   </ul>
-  <p>评估还要在自己的任务上做。各家公司发布模型和 agent 时，都会报告在几个知名基准测试上的成绩，很容易把这些成绩当作自己系统的目标。它们通常不适合当这个目标。</p>
-  {{fig 128 | 左边打了叉的是 Terminal-Bench、SWE-bench 和 DeepSWE 这三个公开的编程基准测试的标志。右边打了勾的是「你自己领域的评估」。}}
-  <p>两种情况各该拿什么来评估，列在下表里。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">你在做的东西</th><th scope="col">应该拿什么来评估</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">一个通用的编程 agent 的运行框架，或者一项对各种 agent 都适用的改进</th><td>公开的编程基准测试，比如 <a href="https://www.tbench.ai/">Terminal-Bench</a>、<a href="https://www.swebench.com/">SWE-bench</a>、<a href="https://deepswe.datacurve.ai/">DeepSWE</a>。它们就是为这个目的设计的</td></tr>
-        <tr><th scope="row">一个针对具体领域的 agent，比如帮人安排日历</th><td>自己搭一个这个领域的评估。agent 在 SWE-bench 上的成绩，和它排日历排得好不好没有关系</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 128 |}}
+  <p>评估还要在自己的领域做。图上左边打了叉的是 <a href="https://www.tbench.ai/">Terminal-Bench</a>、<a href="https://www.swebench.com/">SWE-bench</a> 和 <a href="https://deepswe.datacurve.ai/">DeepSWE</a> 三个公开的编程基准测试，右边打了勾的是「你自己领域的评估」。各家公司都拿 agent 去跑这些知名的基准测试，很容易把它们当成自己要优化的目标。做的是一个帮人排日历的 agent，就该搭一个日历的评估，它在 SWE-bench 上的成绩说明不了什么。只有在做通用的编程 agent 的运行框架，或者检验一项对各种 agent 都适用的改进时，这些基准测试才是该用的。</p>
 </section>
 
 <section class="sec" id="limits">
   <h2>框架的局限</h2>
-  <p>用框架有三点要留意，列在下表里。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">局限</th><th scope="col">说明</th><th scope="col">怎么应对</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">抽象让你离底层更远</th><td>学了 PyTorch 的人不懂反向传播也能写出神经网络。同样，不懂 agent 的原理也能用这一讲的框架写出一个 agent。但懂得底层的人能做出更好的系统，出了问题也知道往哪里查</td><td>弄懂框架在底下做了什么。最直接的一步是看它实际发给模型的 prompt，这是 Hamel Husain 2024 年 2 月的文章 <a href="https://hamel.dev/blog/posts/prompt/">Show Me The Prompt</a> 的主张</td></tr>
-        <tr><th scope="row">系统复杂之后，很难知道失败出在哪</th><td>演示里的系统只有两三次模型调用。把十几次、上百次模型调用串在一起时，最后的结果错了，原因可能在其中任何一步</td><td>去看 trace。可以借助可观测性的工具，也可以让 agent 帮着读</td></tr>
-        <tr><th scope="row">多了依赖</th><td>在框架上搭系统，就得指望这个库一直有人维护。如果系统要用 5 年、10 年，这个库到时候还在不在、行为变没变，都是要考虑的事</td><td>选维护活跃的库；升级之前重新跑一遍评估</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 129 |}}
+  <p>用框架有三点局限。</p>
+  <ul>
+    <li>抽象让你离底层的细节更远。学了 PyTorch 的人不懂反向传播也能写出神经网络，同样，没学过 agent 的原理也能用这一讲的框架写出一个 agent。真正弄懂底下发生了什么，能做出更好的系统。</li>
+    <li>系统复杂之后，很难知道失败出在哪。这一讲的系统都很简单，把十几次、上百次模型调用串在一起时，一定要去看 trace。可以借助可观测性的工具，也可以让 agent 帮着看。</li>
+    <li>在框架上搭系统，就多了依赖，要指望外部的库一直有人维护。这一讲的三个库维护都很活跃。但如果系统要用 5 年、10 年甚至更久，这个库到时候还在不在、还有没有人维护，是要考虑的事。</li>
+  </ul>
+  <p>右边的漫画来自一篇题为 <a href="https://hamel.dev/blog/posts/prompt/">Show Me The Prompt</a> 的文章。一个人说「我们的库能让你的模型给出最好的输出」，另一个人打断他：「把 prompt 给我看」。意思是要知道框架实际在做什么。</p>
 </section>
 
 <section class="sec" id="cycle">
   <h2>工程是一个循环</h2>
-  <p class="lead-in">把 agent 当工程来做，是不断重复四步：<mark>搭建，运行，评估，改进</mark>。第一次搭出来的系统，通常不会是最后上线的那一个。</p>
-  <p><a href="optimizer.html">第三部分</a>的演示就把这四步做了一遍：搭一个提取日程的程序，交给小模型运行，在测试邮件上评估，再用优化器改写指令，然后重新评估。</p>
+  {{fig 130 |}}
+  <p class="lead-in">把 agent 当工程来做，是不断重复四步：<mark>搭建，运行，评估，改进</mark>。第一次搭出来的系统，不要当成就是该上线的那一个。</p>
+  <p>其余四点是：从简单的开始，每增加一分复杂度都要有理由；为失败和恢复做设计，比如用 Temporal 这样的工具；用证据和评估来判断质量、花费和延迟；完全弄懂自己的系统是怎样工作的。</p>
 </section>

@@ -1,98 +1,93 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>agent 这个概念比 LLM 早得多。AI 的论文在 1973 年已经用到这个词，1990 年代有了两个流传至今的定义。</li>
-    <li>强化学习是让 agent 通过试错、按得到的奖励来学习的训练方法。强化学习时代的 agent 已经能在围棋和电子游戏里赢过顶尖的人，但每一个都是为一项特定的任务训练出来的。</li>
-    <li>LLM 让换任务变得容易：换一段 prompt 就能换任务，不用重新训练。它又带来一步一步推理和使用工具这两样能力，这是 LLM agent 能出现的前提。</li>
-    <li>2022 年 10 月到 2023 年 3 月的半年里，ReAct 论文（提出让模型交替地推理和行动）、ChatGPT、GPT-4 先后出现，接着出现了两个让模型自己给自己布置任务、一直做下去的系统。agent 这个词大致从这时起进入日常用语，之后底层的模型和 agent 的成绩都在快速提高。</li>
+    <li>agent 这个概念比 LLM 早得多：AI 的论文在 1973 年已经用到这个词，很多人最熟悉的定义出自 1990 年代。</li>
+    <li>强化学习（让 agent 通过试错、按得到的奖励来学习的训练方法）时代的 agent 在围棋和电子游戏里达到了超过人的水平，但每一个都是为一项特定的任务训练出来的。</li>
+    <li>LLM 带来了一步一步推理和使用工具这两样能力，这是 agent 出现的两个前提。</li>
+    <li>2022 年 10 月到 2023 年 3 月，ReAct、ChatGPT、GPT-4、BabyAGI、AutoGPT 先后出现，agent 这个词大致从这时起进入日常用语。</li>
+    <li>2023 年以后，底层的模型和 agent 的成绩都在快速提高。</li>
   </ul>
+</section>
+
+<section class="sec" id="learn">
+  <h2>开场的提醒：用 AI 来学习</h2>
+  {{fig 14 |}}
+  <p>这张图来自一项对中学生的研究，比较他们用 AI 之前和之后的分数分布，灰线是从没用过 AI 的学生。上半是作业分数，下半是同一批学生的考试分数，横轴是分数，以不用 AI 时的平均分为 100。用了 AI 之后，作业分数整体移向高分一侧，考试分数却有更多人落到低分一侧。</p>
+  {{fig 15 |}}
+  <p>这是 Anthropic 的一项随机对照实验：52 名工程师学一个新的 Python 库，一组用 AI 辅助，一组不用。左边的小图是完成任务的时间，用 AI 的一组短一些，但差别不显著（p = 0.391）。右边的小图是事后测验的分数，用 AI 的一组明显更低，低了 17%。图上引的结论是：使用 AI 辅助使掌握程度出现了统计上显著的下降。</p>
+  <p>AI 可以很快给出上千行代码，人却未必真的理解了这些输出。所以建议是：用 AI 来学会怎样学习。</p>
 </section>
 
 <section class="sec" id="word">
   <h2>1990 年以前：这个词和早期的几个想法</h2>
-  <p>agent 这个词背后的想法已经发展了五六十年。下表按时间列出这个词的来历和早期的三个想法。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">时间</th><th scope="col">说了什么</th><th scope="col">和现在的联系</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">15 世纪末</th><td>英语里的 agent 一词来自拉丁语 agens，意思是「行动的人」</td><td>现在用它指能自己行动的系统</td></tr>
-        <tr><th scope="row">1973</th><td>Hewitt、Bishop、Steiger 提出 actor 模型：一切计算都看成向 actor 发送消息。论文里写道，直观地说，一个 actor 是一个主动的 agent</td><td>能自己行动的软件实体，这个想法在 1970 年代就有了</td></tr>
-        <tr><th scope="row">1980</th><td>Reid G. Smith 的合同网协议（Contract Net Protocol）：有任务的节点发布任务公告，别的节点投标</td><td>agent 之间协商和分工</td></tr>
-        <tr><th scope="row">1986</th><td>Marvin Minsky 的《The Society of Mind》：心智由许多更小的过程组成，他把这些过程叫 agent</td><td>多 agent 编排（安排多个 agent 怎样分工和配合）的早期想法</td></tr>
-      </tbody>
-    </table>
-    <figcaption>出处：<a href="https://www.etymonline.com/word/agent">Etymonline 的 agent 词条</a>；<a href="https://www.ijcai.org/Proceedings/73/Papers/027B.pdf">Hewitt 等，1973</a>；<a href="https://www.reidgsmith.com/The_Contract_Net_Protocol_Dec-1980.pdf">Smith，1980</a>；<a href="http://aurellem.org/minsky/som-prologue.html">Minsky，1986</a> 的序言。</figcaption>
-  </figure></section>
+  {{fig 18 |}}
+  <p>agent 是现在非常流行的一个词，图上是几个现在的产品的标志和界面。</p>
+  {{fig 19 |}}
+  <p>英语里的 agent 一词来自拉丁语 agens，意思是「行动的人」，图上写的时间是 15 世纪末。图上说，AI 文献里有记录的第一次使用出自 <a href="https://www.ijcai.org/Proceedings/73/Papers/027B.pdf">Hewitt、Bishop、Steiger 1973 年的论文</a>，下面是这篇论文的摘要。论文提出一种叫 ACTOR 的架构，每个 actor 是一个主动的 agent，等着收到消息，再照消息的要求去做。能自己行动的软件实体，这个想法比多数人以为的要早。</p>
+  {{fig 20 |}}
+  <p>这张图在上一张的后面加了两条。1980 年的合同网协议（Contract Net Protocol）讲 agent 之间怎样协商和分配任务，图上是 Reid G. Smith 这篇论文的标题。1986 年 Marvin Minsky 的《The Society of Mind》讲一群子 agent 怎样合作完成一件事，这是多 agent 编排（安排多个 agent 怎样分工和配合）的早期想法。</p>
+  <aside class="supp">
+    <p><a href="https://www.reidgsmith.com/The_Contract_Net_Protocol_Dec-1980.pdf">合同网协议</a>里，有任务的节点发布任务公告，别的节点投标。<a href="http://aurellem.org/minsky/som-prologue.html">《The Society of Mind》</a>认为心智由许多更小的过程组成，Minsky 把这些过程叫 agent。</p>
+  </aside>
+</section>
 
 <section class="sec" id="nineties">
   <h2>1990 年代：给 agent 下定义</h2>
-  <p>到了 1990 年代，越来越多的软件系统被叫作 agent，研究者开始认真回答「什么算 agent」。下图是这一时期的三份文献，中间的综述和右边的教科书各给出了一个定义。</p>
-  {{fig 21 | 左：Pattie Maes 编的论文集《Designing Autonomous Agents》。中：Wooldridge 和 Jennings 的综述《Intelligent agents: theory and practice》。右：Russell 和 Norvig 的教科书《Artificial Intelligence: A Modern Approach》，封面下面的一行字是这本书对 agent 的定义。}}
-  <p><a href="https://www.cs.ox.ac.uk/people/michael.wooldridge/pubs/ker95.pdf">Wooldridge 和 Jennings 1995 年的综述</a>说，agent 这个词最一般的用法，是指一个具有四条性质的计算机系统。自主性（autonomy）：运行时不需要人或别的东西直接干预。社交能力（social ability）：能和别的 agent 交互，也可能和人交互。反应性（reactivity）：感知所处的环境，并对环境里发生的变化及时做出回应。主动性（pro-activeness）：能主动采取行动，表现出有目标的行为。</p>
-  <p class="lead-in">很多人最熟悉的定义来自 Russell 和 Norvig 1995 年出版的教科书：<mark>agent 是任何可以看作通过传感器感知环境、并通过执行器作用于环境的东西</mark>。</p>
-  <p>这个定义很宽，只要求两件事：能感知，能行动。</p>
+  {{fig 21 |}}
+  <p>到了 1990 年代，越来越多的软件系统被叫作 agent，研究者试着用不同的方式给它下定义。图上是这一时期的三份文献。左边是 Pattie Maes 1994 年编的《Designing Autonomous Agents》。中间是 Wooldridge 和 Jennings 1995 年的综述，它用自主性（autonomy）、社交能力（social ability）、反应性（reactivity）、主动性（proactivity）四条性质来定义 agent。右边是 Russell 和 Norvig 1995 年的教科书，它的定义很多人最熟悉：<mark>agent 是任何通过传感器感知、通过执行器行动的东西</mark>。</p>
+  <aside class="supp">
+    <p><a href="https://www.cs.ox.ac.uk/people/michael.wooldridge/pubs/ker95.pdf">Wooldridge 和 Jennings 的综述</a>对四条性质的说明：自主性指运行时不需要人或别的东西直接干预；社交能力指能和别的 agent 交互，也可能和人交互；反应性指感知所处的环境，并对环境里发生的变化及时做出回应；主动性指能主动采取行动，表现出有目标的行为。</p>
+  </aside>
 </section>
 
 <section class="sec" id="rl">
   <h2>强化学习时代：很强，但只会一件事</h2>
-  <p>下一个阶段，agent 这个词主要出现在强化学习（reinforcement learning，简称 RL）里。强化学习里的奖励，是训练时告诉 agent 做得好不好的分数。</p>
-  {{fig 22 | 左上：强化学习里 agent 和环境的循环，出自 Sutton 和 Barto 1998 年的教科书。agent 根据当前的状态和奖励选一个动作，环境收到动作后给出下一个状态和奖励，状态指环境此刻的情况。右：DQN 的网络结构。左下：AlphaGo 和 OpenAI Five 的图标。}}
-  <p>这个时期有三个有代表性的系统。</p>
-  <ul>
-    <li><b>DQN</b>（Deep Q-Network，<a href="https://www.nature.com/articles/nature14236">DeepMind，2015 年</a>）只看游戏画面的像素和得分，在 49 个 Atari 游戏上做了训练和测试，Atari 是一种早期的家用游戏机。论文说它总体上达到了和一位专业游戏测试员相当的水平。</li>
-    <li><b>AlphaGo</b>（<a href="https://deepmind.google/research/alphago/">DeepMind</a>）2016 年 3 月在首尔以 4 比 1 战胜围棋世界冠军李世石。</li>
-    <li><b>OpenAI Five</b>（<a href="https://openai.com/index/openai-five-defeats-dota-2-world-champions/">OpenAI</a>）2019 年 4 月 13 日连赢两局，战胜电子游戏 Dota 2 的世界冠军队 OG。</li>
-  </ul>
-  <p>它们都算 agent，但每一个都是为一项特定的任务训练出来的。下围棋的 AlphaGo 不会打 Dota，换一个任务就要从头训练。改变这一点的是大语言模型。</p>
+  {{fig 22 |}}
+  <p>下一个阶段是强化学习（reinforcement learning，简称 RL）的时代。左上是 Sutton 和 Barto 1998 年的教科书里 agent 和环境的循环：agent 根据当前的状态和奖励在环境里做一个动作，环境再给出新的状态和奖励。右边是 DeepMind 的 DQN（Deep Q-Network）的网络结构，这个系统是为玩 Atari（一种早期的家用游戏机）的游戏做的。左下是 AlphaGo 的标志，和 OpenAI Five 对阵 OG 战队的现场活动海报。这类做法在围棋和电子游戏 Dota 2 里达到了超过人的水平。</p>
+  <p>这些系统都是 agent，但每一个都是为一项特定的任务训练出来的。</p>
+  <aside class="supp">
+    <ul>
+      <li>DQN（<a href="https://www.nature.com/articles/nature14236">DeepMind，2015 年</a>）只看游戏画面的像素和得分，在 49 个 Atari 游戏上做了训练和测试。论文说它总体上达到了和一位专业游戏测试员相当的水平。</li>
+      <li>AlphaGo（<a href="https://deepmind.google/research/alphago/">DeepMind</a>）2016 年 3 月在首尔以 4 比 1 战胜围棋世界冠军李世石。</li>
+      <li>OpenAI Five（<a href="https://openai.com/index/openai-five-defeats-dota-2-world-champions/">OpenAI</a>）2019 年 4 月 13 日连赢两局，战胜 Dota 2 的世界冠军队 OG。</li>
+    </ul>
+  </aside>
 </section>
 
 <section class="sec" id="llm">
   <h2>LLM 带来了什么：推理和使用工具</h2>
-  <h3>第一步：不用训练就能学新任务</h3>
-  <p>LLM 第一个让人印象深刻的能力是 in-context learning（上下文学习）：在 prompt 里说明任务，再给几个例子，模型就能照着做。给几个例子的做法叫 few-shot。2020 年的 GPT-3 论文展示了这一点。</p>
-  {{fig 23 | 左：Transformer 的结构图，GPT 系列模型建立在这种结构上。右：GPT-3 论文里 few-shot 的例子。第一行是任务说明「把英语翻译成法语」，中间三行是例子，最后一行等模型续写。图片来源：<a href="https://arxiv.org/abs/2005.14165">Brown 等，2020</a>。}}
-  <p>和强化学习的系统相比，关键的不同是整个过程没有任何梯度更新，也就是模型的权重完全没有改变。权重指模型内部由训练定下来的那些数值，也叫参数。换一个任务，只要换一段 prompt。</p>
-  <h3>第二步：一步一步推理，以及用工具</h3>
-  <p>后来发现，模型还可以一步一步地推理，也可以借助工具去做它自己做不了的事。下图是这方面的三项工作。</p>
-  {{fig 24 | 左：chain-of-thought 的例子。prompt 里的示范在答案之前写出了推导过程，模型在回答新问题时也先写推导（绿色部分）。中间叠着的是 WebGPT 文章的标题。右：MRKL 系统的结构，输入先交给语言模型，再分发给下面的各个专家模块，比如天气接口、计算器。}}
-  <ul>
-    <li><b>chain-of-thought</b>（简称 CoT，<a href="https://arxiv.org/abs/2201.11903">Wei 等，2022 年 1 月</a>）：在 prompt 的示范里写出中间的推导步骤，模型就会跟着一步一步推导。论文在三类任务上拿它和示范里只给答案的写法比，带推导的写法成绩更高。</li>
-    <li><b>WebGPT</b>（<a href="https://openai.com/index/webgpt/">OpenAI，2021 年 12 月</a>）：让 GPT-3 用一个文字版的网页浏览器来回答开放式的问题。模型可以上网查，不必只靠权重里记住的东西。后来的浏览器 agent 由此发展出来。</li>
-    <li><b>MRKL</b>（<a href="https://arxiv.org/abs/2205.00445">AI21 Labs 公司，2022 年 5 月</a>）：较早明确提出「由模型决定把请求交给哪个外部工具」的系统之一。问天气就去调天气接口，要算数就交给计算器。</li>
-  </ul>
-  <p class="lead-in">到这里，LLM agent 出现的两个前提都有了：<mark>模型能一步一步推理，模型能使用工具</mark>。</p>
+  {{fig 23 |}}
+  <p>改变这一点的是大语言模型。它第一个让人印象深刻的能力是 in-context learning（上下文学习）：在 prompt 里说明任务，再给几个例子，模型就能照着做。左边是 Transformer 的结构图，<a href="https://arxiv.org/abs/2005.14165">GPT-3</a> 建立在这种结构上。右边是 few-shot（给几个例子）的做法：第一行是任务说明「把英语翻译成法语」，中间三行是例子，最后一行等模型续写。</p>
+  <p>图上写明这个过程不做梯度更新，也就是模型的权重（模型内部由训练定下来的数值）没有改变。这是它和前面那些系统的不同。</p>
+  {{fig 24 |}}
+  <p>后来发现，模型还能一步一步地推理，也能借助工具去做它自己做不了的事。左边是 chain-of-thought（简称 CoT）的例子：让模型把一道题一步一步推出来，答案通常更准，绿色部分是模型写出的推导。中间盖在上面的是 OpenAI 2021 年 12 月发表的 WebGPT 的标题，它让早期的语言模型能用网页浏览器上网查，不必只靠权重里记住的东西，后来的浏览器 agent 由此发展出来。</p>
+  <p>右边是 <a href="https://arxiv.org/abs/2205.00445">MRKL</a>（Modular Reasoning, Knowledge and Language）的结构，它是最早考虑使用工具的系统之一。它决定把请求交给哪个外部的专家模块：问天气就去调天气接口，编程的任务就交给 Python 工具。</p>
+  <p class="lead-in">到这里，agent 出现的两个前提都有了：<mark>模型能一步一步推理，模型能使用工具</mark>。</p>
+  <aside class="supp">
+    <p>chain-of-thought 出自 <a href="https://arxiv.org/abs/2201.11903">Wei 等，2022 年 1 月</a>的论文，做法是在 prompt 的示范里写出中间的推导步骤。<a href="https://openai.com/index/webgpt/">WebGPT</a> 让 GPT-3 用一个文字版的网页浏览器回答开放式的问题。MRKL 由 AI21 Labs 公司在 2022 年 5 月提出。</p>
+  </aside>
 </section>
 
 <section class="sec" id="emergence">
   <h2>2022 年 10 月到 2023 年 3 月：LLM agent 出现</h2>
-  <p>两样能力有了之后，半年之内接连出现了五件事。</p>
-  {{fig 25 | 半年里的五件事。下面一行从左到右：ReAct 论文里的一个例子，ChatGPT 和 GPT-4 的图标，BabyAGI 存档仓库里的流程图，AutoGPT 的图标。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">时间</th><th scope="col">事件</th><th scope="col">是什么，带来了什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">2022 年 10 月 6 日</th><td>ReAct 论文</td><td>名字是 Reason 加 Act。它让模型在一个循环里工作：想下一步做什么，做一个动作，看发生了什么，再用看到的结果接着想</td></tr>
-        <tr><th scope="row">2022 年 11 月 30 日</th><td>ChatGPT 发布</td><td>大量的普通用户开始每天和 LLM 对话</td></tr>
-        <tr><th scope="row">2023 年 3 月 14 日</th><td>GPT-4 发布</td><td>一个比之前的模型强得多的模型，能遵循很长的指令，做计划也更可靠。agent 很依赖底层模型的能力</td></tr>
-        <tr><th scope="row">2023 年 3 月 28 日</th><td>BabyAGI</td><td>在一条推文和一篇文章里公布的系统：给模型一个目标，让它自己写任务清单，逐个执行，并根据结果增加新任务</td></tr>
-        <tr><th scope="row">2023 年 3 月 30 日</th><td>AutoGPT 公开发布</td><td>把 GPT-4 接上网页搜索、文件系统等工具，让它自己不断地给自己下一步的指令，不需要人每次输入下一个 prompt</td></tr>
-      </tbody>
-    </table>
-    <figcaption>日期出处：<a href="https://arxiv.org/abs/2210.03629">ReAct 的 arXiv 页面</a>；OpenAI 官方博客的发布日期；<a href="https://github.com/yoheinakajima/babyagi_archive">BabyAGI 存档仓库的说明</a>；<a href="https://en.wikipedia.org/wiki/AutoGPT">维基百科的 AutoGPT 条目</a>。</figcaption>
-  </figure>
-  <p>回头看，最后两个项目的想法很超前，做出来的东西在当时都不太好用。它们的作用是吸引了大量的注意，让人看到了可能性。agent 这个词大致也是从这时候起进入日常用语的。</p>
+  {{fig 25 |}}
+  <p>图上的时间线是半年里的五件事，下面一行是各自的配图。2022 年 10 月的 <a href="https://arxiv.org/abs/2210.03629">ReAct</a>，名字是 Reason 加 Act：模型在一个循环里工作，想下一步做什么，做一个动作，看发生了什么，再用看到的结果接着想。2022 年 11 月 30 日 ChatGPT 发布，数以百万计的人开始每天和 LLM 对话。2023 年 3 月 14 日 GPT-4 发布，它能遵循很长的指令，做计划也更可靠，而 agent 很依赖底层模型的能力。</p>
+  <p>之后两周内出现了两个开源项目。3 月 28 日的 <a href="https://github.com/yoheinakajima/babyagi_archive">BabyAGI</a> 给模型一个目标，让它自己写任务清单，逐个执行，并不断加入新任务。3 月 30 日的 AutoGPT 把 GPT-4 接上网页搜索、文件系统等工具，让它自己一直做下去，不需要人每次输入下一个 prompt。</p>
+  <p>回头看，这两个项目的想法很超前，做出来的东西当时都不太好用。它们吸引了大量的注意，让人看到了可能性，agent 这个词大致也是从这时起进入日常用语的。</p>
 </section>
 
 <section class="sec" id="better">
   <h2>2023 年以后：模型和 agent 都在变强</h2>
-  <h3>底层的模型</h3>
-  <p>基准测试（benchmark）是一组题目加一个打分的办法。下图来自 Epoch AI（一家跟踪和评测 AI 能力进展的非营利研究机构），比较三代 GPT 模型在几个基准测试上的准确率。</p>
-  {{fig 26 | 左半边是 GPT-3 到 GPT-4，右半边是 GPT-4 到 GPT-5。每条线旁边带加号的数是提高的幅度，单位是百分点。图片来源：<a href="https://epoch.ai/data-insights/gpt-capabilities-progress">Epoch AI，2025</a>。}}
-  <p>从 GPT-3 到 GPT-4，在 MMLU 这套 57 个学科的知识选择题上，准确率从 43.9% 升到 86.4%。GPT-3 到 GPT-4 用的那几个基准测试，后来有的已经被做到很高的分数，不再能可靠地区分模型，所以 GPT-4 到 GPT-5 那一半换成了更难的题。</p>
-  <p>每一代底层的模型都比上一代有很大的进步。</p>
-  <h3>agent 的成绩</h3>
-  <p>下图左边的基准测试是 SWE-bench Verified，一套让 agent 修真实代码问题的题目。</p>
-  {{fig 27 | 左：各个模型在 SWE-bench Verified 上的准确率，横轴是模型的发布时间。右：两张花费和准确率的关系图，上面是 OSWorld 2.0（操作电脑桌面的任务），下面是 Terminal-Bench 4.0（在命令行里完成的任务）。}}
-  <p>按 <a href="https://epoch.ai/benchmarks/swe-bench-verified">Epoch AI</a> 统一测出的准确率（解决的题目占的比例），2024 年 11 月发布的那一版 GPT-4o 是 31.0%，2026 年 4 月发布的 Claude Opus 4.7 是 83.5%。两个模型的发布时间相隔不到一年半。</p>
-  <p>右边两张图的横轴是花费。同一个模型，花费更高的设置，准确率通常也更高：让模型想得更久，通常成绩更好，花费也更高。现在报告 agent 的成绩，越来越多地把花费和准确率画在一起，因为人们开始关心效率，也就是花同样的钱能拿到多高的准确率。</p>
+  {{fig 26 |}}
+  <p>这张图来自 <a href="https://epoch.ai/data-insights/gpt-capabilities-progress">Epoch AI</a>，纵轴是准确率，比较三代 GPT 模型在几个基准测试（benchmark，一组题目加一个打分的办法）上的成绩。左半边是 GPT-3 到 GPT-4，右半边是 GPT-4 到 GPT-5，线旁带加号的数是提高的幅度，比如左半边的 MMLU 标着 +43%。右半边换了一批基准测试：原来那几个，有的已经被解决或者分数已经饱和，不再能可靠地区分模型，换上的是 GPQA Diamond 这样很难的问答题和更难的数学题。</p>
+  <p>每一代底层的模型都比上一代有很大的进步。模型更强，agent 的推理就更好，犯的错更少，幻觉（hallucination，模型编造内容）更少，能应付的任务也更长。</p>
+  <aside class="supp">
+    <p>图上带加号的数写成了百分比，单位其实是百分点。MMLU 是一套 57 个学科的知识选择题，从 GPT-3 到 GPT-4，准确率从 43.9% 升到 86.4%。</p>
+  </aside>
+  {{fig 27 |}}
+  <p>agent 的成绩也在提高。左边是各个模型在 SWE-bench Verified 上的准确率，横轴是模型的发布时间，图的标题说这套题是解决 12 个开源 Python 仓库里的问题。2025 年 1 月前后的成绩只有 30% 左右，之后一年半里，最高的已经超过 80%。</p>
+  <p>右边两张图的横轴是 API 花费，纵轴是准确率，上面是 OSWorld 2.0（操作电脑的任务），下面是 Terminal-Bench 4.0（在命令行里完成的任务）。花费和过程中处理的 token（模型处理文字的基本单位）数量密切相关：模型想得越久，成绩通常越好，花费也越高。现在的成绩图常把花费和准确率画在一起，因为人们开始关心效率。</p>
+  <aside class="supp">
+    <p>按 <a href="https://epoch.ai/benchmarks/swe-bench-verified">Epoch AI</a> 统一测出的准确率，2024 年 11 月发布的那一版 GPT-4o 是 31.0%，2026 年 4 月发布的 Claude Opus 4.7 是 83.5%，两个模型的发布时间相隔不到一年半。</p>
+  </aside>
 </section>

@@ -1,152 +1,100 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>优化器要用到三样东西：一个程序（系统），一批带标准答案的数据，一个度量。这正是<a href="engineer.html#pillars">第一部分</a>说的三根支柱。</li>
-    <li>演示里把第二部分的提取程序交给小模型 Gemma 3 12B，20 封测试邮件只有 11 封全对。用 GEPA 这个优化器在 30 封训练邮件上优化之后，20 封全对。整个过程只改了 prompt 里的那段指令。</li>
-    <li>用优化器有五件事要留意：优化要花钱，结果要在没参与优化的数据上检验，不带缓存重跑通常会得到不同的 prompt，优化器有时会写出奇怪的 prompt，度量要量的是你真正关心的东西。</li>
-    <li>DSPy 里搭一个 agent 也只要一行：把 signature 和一组工具交给 <code>dspy.ReAct</code>。很长的输入可以交给 <code>dspy.RLM</code>，由模型写代码去查看。</li>
+    <li>优化器要用到<a href="engineer.html#pillars">三根支柱</a>的全部三样：一个程序（系统），一批带标准答案的数据，一个度量。</li>
+    <li>演示里小模型 Gemma 3 12B 在 20 封测试邮件上只有 11 封全对，用 GEPA 这个优化器在 30 封训练邮件上优化之后 20 封全对，整个过程只改了 prompt 里的那段指令。</li>
+    <li>用优化器有五件事要留意：优化要花钱，结果要在没参与优化的数据上检验，没有缓存时重跑会得到不同的 prompt，优化器有时会写出奇怪的 prompt，度量要量的是你真正关心的东西。</li>
+    <li>DSPy 里搭一个 agent 只要一行：把 signature 和一组工具交给 <code>dspy.ReAct</code>。</li>
+    <li>很长的输入可以交给 <code>dspy.RLM</code>，由模型写代码去查看。</li>
   </ul>
 </section>
 
 <section class="sec" id="question">
   <h2>要回答的问题：小模型能不能做同样的事</h2>
-  <p><a href="dspy.html#class">第二部分</a>的提取程序用的模型是 gpt-5.4-nano。现在换一个问题：一个权重公开、小到可以在普通硬件上运行的模型，能不能把同一件事做好？演示里选的是 Google 的 Gemma 3 12B，因为它不做任何调整就能把这个任务做出一部分，但做得不够好，正好留出改进的空间。下面说的小模型都指它。</p>
-  <p>要让它做好，可以手工反复改 prompt，也可以让优化器来改。程序已经有了，下面依次准备优化器还要用的数据和度量。</p>
+  <p><a href="dspy.html#class">第二部分</a>的提取程序用的模型是 gpt-5.4-nano。现在换一个问题：一个权重公开、小到可以在普通硬件上运行的模型，能不能把同一件事做好？演示里选的是 Gemma 3 12B，它是 OpenRouter 上比较小的模型之一，不做任何调整就能把这个任务做出一部分，但做得还不够好。下面说的小模型都指它。</p>
+  {{fig 36 |}}
+  <p>优化器要用到三根支柱的全部三样。系统是已经写好的提取程序，下面依次准备数据和度量。</p>
 </section>
 
 <section class="sec" id="data">
   <h2>数据：50 封带标准答案的邮件</h2>
-  <p>配套仓库里的 <code>data/emails.json</code> 有 50 封邮件，内容模仿真实的邮件，比如预约提醒、会议通知、面试安排。每封邮件配有四项标准答案：日程名称、日期、开始时间、时长。第一封邮件和它的标准答案是这样的：</p>
-  <pre class="code"><code>Dear Prof. Lindqvist,
-
-My thesis committee meeting is scheduled for Wednesday, October 28, 2026 at 2:45pm in Huang 018.
-It will run for one hour. I'll circulate slides two days before.
-
-Best,
-Tomas
-GOLD: {'event_name': 'thesis committee meeting', 'date': '2026-10-28', 'start': '14:45', 'duration_minutes': 60}</code></pre>
-  <p>接着把每条数据包成 <code>dspy.Example</code>，声明 <code>email</code> 是输入，其余字段是标准答案，再随机打乱，切成两份：</p>
-  <pre class="code"><code>examples = [dspy.Example(**row).with_inputs("email") for row in rows]
-random.Random(0).shuffle(examples)
-trainset, testset = examples[:30], examples[30:]</code></pre>
-  <p>30 封是训练集，优化器只能看这一份。20 封是测试集，留到最后检验用。</p>
+  {{fig 37 |}}
+  <p>数据是 50 封模仿真实邮件写成的邮件，每封配有标准答案，放在 <code>data/emails.json</code> 里。图上打印出第一封和它的标准答案。邮件是一条理发预约的提醒，时间是 2026 年 10 月 28 日星期三下午 2:45，时长一小时。标准答案是名称 haircut、日期 2026-10-28、开始时间 14:45、时长 60 分钟。</p>
+  {{fig 38 |}}
+  <p>接着把每条数据包成 <code>dspy.Example</code>，声明 email 是输入，其余字段是标准答案，打乱之后切成两份：30 封是训练集，20 封是测试集。</p>
 </section>
 
 <section class="sec" id="metric">
   <h2>度量：三项全对才算对</h2>
-  <p>度量是一个函数，输入是标准答案 <code>gold</code> 和程序的输出 <code>pred</code>，返回一个分数。这里用的是精确匹配：</p>
-  <pre class="code"><code>def event_metric(gold, pred, trace=None, pred_name=None, pred_trace=None):
-    checks = {
-        "date": str(pred.date) == gold.date,
-        "start": str(pred.start)[:5] == gold.start,
-        "duration_minutes": pred.duration_minutes == gold.duration_minutes,
-    }
-    score = float(all(checks.values()))
-    wrong = [f"{k}: expected {getattr(gold, k)!r}, got {getattr(pred, k)!r}" for k, ok in checks.items() if not ok]
-    feedback = "All fields correct." if not wrong else "Wrong -&gt; " + "; ".join(wrong)
-    return dspy.Prediction(score=score, feedback=feedback)
-
-evaluate = dspy.Evaluate(devset=testset, metric=event_metric, num_threads=8, display_progress=True)</code></pre>
-  <ul>
-    <li><b>只查三项。</b>日期、开始时间、时长必须和标准答案完全一致。日程名称是自由的文字，所以不计分。后三个参数 <code>trace</code>、<code>pred_name</code>、<code>pred_trace</code> 在函数里没有用到。</li>
-    <li><b>分数只有 0 和 1。</b>三项里错一项就是 0 分。</li>
-    <li><b>除了分数，还返回一段文字反馈。</b>它列出错了哪一项、标准答案是什么、程序给的是什么。反馈是可选的，但 GEPA 会把它拿给负责改 prompt 的模型看，有了它，新的指令能改得更准。</li>
-  </ul>
-  <p>最后一行用测试集和这个度量建了一个评估器 <code>evaluate</code>。之后要给任何一个程序打分，调用 <code>evaluate(程序)</code> 就行。</p>
+  {{fig 39 |}}
+  <p>度量是一个函数，输入是标准答案 gold 和程序的输出 pred，后面三个参数可以不用。它检查日期、开始时间、时长三项，三项都和标准答案完全一致得 1 分，否则得 0 分，这是精确匹配。日程名称是自由的文字，不计分。除了分数，它还返回一段文字反馈，列出错了哪一项、标准答案是什么、程序给的是什么。反馈是可选的，但 GEPA 会把它拿给负责反思的模型看，对优化很有帮助。最后一行用测试集和这个度量建了一个评估器 <code>evaluate</code>。</p>
 </section>
 
 <section class="sec" id="baseline">
   <h2>优化之前：gpt-5.4-nano 全对，小模型对了 11 封</h2>
-  <p>先确认任务本身和度量没有问题：让默认的 gpt-5.4-nano 跑一遍测试集，20 封全对。然后建一个用小模型的提取程序，signature 还是 <code>ExtractEvent</code>，只是单独给它指定了模型：</p>
-  <pre class="code"><code>small_lm = dspy.LM("openrouter/google/gemma-3-12b-it", api_key=OPENROUTER_API_KEY, max_tokens=1024, temperature=0.0)
-
-extract_small = dspy.Predict(ExtractEvent)   # same signature...
-extract_small.set_lm(small_lm)               # ...but this predictor uses the small model
-
-before = evaluate(extract_small)</code></pre>
-  <p>小模型的成绩是 20 封里 11 封全对，也就是 55%。这时小模型拿到的指令只有文档字符串里的那一句：<code>Extract event details from an email.</code></p>
+  {{fig 40 |}}
+  <p>先让默认的 gpt-5.4-nano 跑一遍测试集，20 封全对，准确率 100%。</p>
+  {{fig 41 |}}
+  <p>然后建一个用小模型的提取程序：signature 还是 <code>ExtractEvent</code>，只是用 <code>set_lm</code> 单独给它指定了 Gemma 3 12B。优化之前，它在 20 封里对了 11 封，也就是 55%。这时它拿到的指令只有文档字符串里的那一句 Extract event details from an email。</p>
 </section>
 
 <section class="sec" id="gepa">
   <h2>优化：让 GEPA 改写指令</h2>
-  <p>优化只需要两行。第一行建一个 GEPA 优化器，告诉它用哪个度量、度量调用的预算是多少、由哪个模型来反思。第二行把小模型的提取程序和训练集交给它。</p>
-  <pre class="code"><code>gepa = dspy.GEPA(metric=event_metric, max_metric_calls=100, reflection_lm=dspy_llm, num_threads=8)
-extract_optimized = gepa.compile(extract_small, trainset=trainset)</code></pre>
-  <p>这里有两个模型，分工不同。被优化的是小模型 Gemma 3 12B 的 prompt。负责读错误、写新指令的是 <code>reflection_lm</code>，也就是 gpt-5.4-nano，下面叫它反思模型。预算是大约 100 次度量调用，也就是整个优化过程中大约给程序的输出打 100 次分。</p>
-  <p>GEPA 出自 Agrawal 等人 2025 年的<a href="https://arxiv.org/abs/2507.19457">论文</a>，它的算法第 9 讲会讲到。每一轮做的事是：挑一版指令，在一小批训练邮件上运行，把出错的地方交给反思模型写新指令。新指令在这一小批上更好，才在全部 30 封训练邮件上运行一遍。</p>
-  <p>演示的运行日志里，原始的一句话指令在 30 封训练邮件上有 23 封全对。第 3 轮写出的新指令 29 封全对，第 7 轮写出的一版 30 封全对，成为最好的一版。</p>
-  <h3 id="result">结果</h3>
-  <p>最后用测试集的 20 封邮件给优化后的提取程序打分，和优化之前的两个成绩放在一起：</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">模型</th><th scope="col">指令</th><th scope="col" class="r">测试集 20 封里全对的封数</th><th scope="col" class="r">比例</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">gpt-5.4-nano</th><td>原始的一句话</td><td class="r">20</td><td class="r">100%</td></tr>
-        <tr><th scope="row">Gemma 3 12B</th><td>原始的一句话</td><td class="r">11</td><td class="r">55%</td></tr>
-        <tr><th scope="row">Gemma 3 12B</th><td>GEPA 优化后的一长段</td><td class="r">20</td><td class="r">100%</td></tr>
-      </tbody>
-    </table>
-    <figcaption>测试集的 20 封邮件没有参与优化。</figcaption>
-  </figure>
-  <p>优化前后，模型和 signature 的字段都相同，只有那段指令换了。原来是一句话，现在是几十行，节选如下：</p>
-  <pre class="code"><code>You are given a single email (plain text). Your job is to extract calendar event details from it and return them in a structured JSON-like set of fields.
-...
-2. date:
-   - Identify the explicit calendar date mentioned for the event.
-   - Convert it to YYYY-MM-DD regardless of how it appears in the email (e.g., “12/7/2026” -&gt; 2026-12-07, “20 November 2026” -&gt; 2026-11-20).
-...
-4. duration_minutes (critical):
-   - If the email includes a duration like “two-hour”, “15-minute”, “It's a two-hour session”, etc., convert to minutes accurately:
-     - “two-hour session” -&gt; 120
-     - “15-minute check-in” -&gt; 15</code></pre>
-  <p>这些内容本来可以由人一条一条写进文档字符串。优化器做的，是让反思模型读小模型在训练邮件上的错误和反馈，把纠正的规则写进指令。</p>
+  {{fig 42 |}}
+  <p>优化只要两行。第一行建一个 GEPA 优化器，给它度量、预算和负责反思的模型。第二行把小模型的提取程序和训练集交给它。预算是 100 次度量调用，大约要跑 3 分钟。这里有两个模型：反思小模型错在哪里的是默认的大模型 <code>dspy_llm</code>，被优化的是小模型的 prompt。优化器会把程序运行很多遍，反思出错的地方，再试着改写 prompt，它的算法第 9 讲会讲到。</p>
+  <aside class="supp">
+    <p>GEPA 出自 Agrawal 等人 2025 年的<a href="https://arxiv.org/abs/2507.19457">论文</a>。每一轮做的事是：挑一版指令，在一小批训练邮件上运行，把出错的地方交给反思模型写新指令。新指令在这一小批上更好，才在全部 30 封训练邮件上运行一遍。</p>
+  </aside>
+  {{fig 43 |}}
+  <p>优化之后再用测试集打分，小模型 20 封全对，从 55% 升到 100%。</p>
+  {{fig 44 |}}
+  <p>优化前后，模型和 signature 的字段都没有变，GEPA 改的只有那段指令。原来是一句话，图上是新指令的开头：它说明输入是什么样的邮件，日期、时间、时长在邮件里可能怎么写，每个输出字段该用什么格式，后面还有一节必须遵守的提取规则。这些内容本来可以由人一条一条写进文档字符串，这里交给了优化器。</p>
 </section>
 
 <section class="sec" id="cautions">
   <h2>用优化器要注意的几件事</h2>
   <p>优化器用起来只要两行，它给出的结果却有五件事要留意。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">事项</th><th scope="col">说明</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">花费</th><td>优化器要把你的程序反复运行很多次，每次都在调用模型。预算开得越大，花的 token（模型处理文字的最小单位，按它计费）越多。好处是优化只做一次，得到的 prompt 可以一直用</td></tr>
-        <tr><th scope="row">过拟合</th><td>过拟合（overfitting）指 prompt 只在优化时见过的数据上表现好，换成新数据就变差。优化 prompt 和训练模型权重一样，要分训练集、验证集（优化过程中用来比较几版指令、挑出最好一版的数据）和测试集。这个演示里优化器只看了 30 封训练邮件，100% 是在另外 20 封上量出来的。演示没有另外提供验证集，GEPA 把训练集同时当验证集用</td></tr>
-        <tr><th scope="row">可重复</th><td>DSPy 默认把每一次模型调用缓存在内存和磁盘上：请求完全相同的调用，直接返回上次的结果。所以带着缓存重跑 notebook，会得到一模一样的 prompt。没有缓存的话，重跑一次通常会得到不同的 prompt</td></tr>
-        <tr><th scope="row">奇怪的 prompt</th><td>优化器只以度量的分数为目标，有时会写出人不会写的东西，表后有一个例子</td></tr>
-        <tr><th scope="row">度量有漏洞</th><td>如果度量有漏洞，优化器就可能找到一个分数很高、但没有在做你想要的事的 prompt。评估可靠时，一条看起来奇怪但分数更高的 prompt 可能确实更好。评估不可靠时，分数说明不了什么</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>奇怪的 prompt 的例子出自 Battle 和 Gollapudi 2024 年的论文 <a href="https://arxiv.org/abs/2402.10949">The Unreasonable Effectiveness of Eccentric Automatic Prompts</a>。他们用 DSPy 的优化器，让 Llama2-70B 这个模型为小学数学应用题的数据集 GSM8K 优化自己的 prompt。在用 50 道题优化的那一次里，论文举出了优化器给出的 prompt 里得分最高的一条，它是《星际迷航》风格的：让模型在湍流中规划航线、找出异常的来源，回答则以「舰长日志，星历某年某月」开头。</p>
-  <div class="note note-warn"><span class="note-icon" aria-hidden="true">!</span><div><b>这条《星际迷航》风格的 prompt 常被说成「让模型的数学变好了」。</b>它只在用来优化的那 50 道题上领先：它答对 66%，最好的手写 prompt 答对 44%。在另外留出的 50 道评估题上它答对 52%，低于最好的手写 prompt 的 68%。这正是过拟合的情形：在优化用的数据上变好，不等于在新数据上变好。</div></div>
+  <ul>
+    <li><b>花费。</b>优化器通常要把程序运行几百次，花掉的 token（模型处理文字的最小单位，按它计费）可能在一百万上下，具体取决于预算设多大。好处是优化只做一次，得到的 prompt 可以一直用。</li>
+    <li><b>过拟合。</b>过拟合指 prompt 只在优化时见过的数据上表现好，换成新数据就变差。优化 prompt 和训练模型权重一样，要分训练集、验证集（用来比较几版 prompt、挑出最好一版的数据）和测试集。演示里优化器只看了训练集，100% 是在测试集上量出来的。</li>
+    <li><b>可重复。</b>DSPy 把每一次模型调用缓存在磁盘上，输入和参数完全相同的调用，直接返回上次的结果。没有缓存的话，优化的过程不是确定性的，重跑会得到不同的 prompt。</li>
+    <li><b>奇怪的 prompt。</b>有人用 DSPy 的优化器让一个模型更擅长数学，优化器写出了一条《星际迷航》风格的 prompt，让模型扮演星际舰队的舰长，模型的数学成绩变好了。这是大约两年前的事。现在的模型更好，这种情况少了，但仍然可能出现。</li>
+    <li><b>度量有漏洞。</b>要确保度量和数据量的是你真正关心的东西。评估可靠时，一条奇怪但分数更高的 prompt 可能确实是好 prompt。评估有漏洞时，可能得到一条分数高、但没有在做你想要的事的 prompt。</li>
+  </ul>
+  <aside class="supp">
+    <p>《星际迷航》的例子出自 Battle 和 Gollapudi 2024 年的论文 <a href="https://arxiv.org/abs/2402.10949">The Unreasonable Effectiveness of Eccentric Automatic Prompts</a>，模型是 Llama2-70B，题目来自小学数学应用题的数据集 GSM8K。正文说这条 prompt 让模型的数学成绩变好了。在论文里，它只在用来优化的那 50 道题上领先：答对 66%，最好的手写 prompt 答对 44%。在另外留出的 50 道评估题上它答对 52%，低于最好的手写 prompt 的 68%。在优化用的数据上变好，不等于在新数据上变好。</p>
+    <p>演示没有另外提供验证集，GEPA 把训练集同时当验证集用。</p>
+  </aside>
 </section>
 
 <section class="sec" id="react">
   <h2>在 DSPy 里搭一个 agent</h2>
-  <p>前面的程序，步骤都由代码规定，模型只在规定的位置被调用。如果想让模型自己决定调用哪些工具、调用几次，DSPy 有一个现成的 module，叫 <code>dspy.ReAct</code>。</p>
-  <pre class="code"><code>agent = dspy.ReAct("request -&gt; summary", tools=tinycal.TOOLS)
-
-result = agent(request="Schedule a 30-minute coffee with John on Oct 7, 2026 in the afternoon after my lectures, "
-                       "and put a book emoji on every one of my lectures for that same week.")
-print(result.summary)</code></pre>
-  <p>第一行就是整个 agent。signature 是 <code>request -&gt; summary</code>：给一个请求，把请求里的事都办了，最后交一段总结。工具是 tinycal 的七个 Python 函数，每个函数自己的参数和说明就是工具的定义。</p>
-  <p>演示开始时日历里有两节课，分别在 2026 年 10 月 5 日和 10 月 7 日的 13:30 到 14:50。请求里有两件事：10 月 7 日下午课后安排和 John 喝一次 30 分钟的咖啡，以及给那一周的每一节课加上一个书本的表情符号。要办成，得先查日历上有哪些课、几点下课，这些步骤都没有写在代码里。运行之后的日历见下图。</p>
-  {{fig 47 | 运行之后的 tinycal 界面。10 月 5 日和 7 日的两节课前面多了书本的表情符号，10 月 7 日 15:00 到 15:30 多了 Coffee with John。}}
-  <p>ReAct 是一种 agent 的结构，名字来自 Reasoning 和 Acting。模型在一个循环里交替做三件事：写一段想法（Thought），发出一个动作（Action，比如调用一个工具），读到结果（Observation），然后再想下一步，直到它认为可以结束。ReAct 的细节第 6 讲会讲到。</p>
-  {{fig 49 | ReAct 论文里的一个例子：模型交替地写想法、发出搜索、读搜索的结果，最后给出答案。图片来源：<a href="https://arxiv.org/abs/2210.03629">Yao 等，2022</a>。}}
+  <p>前面的程序是 workflow，编排的逻辑都在 Python 代码里。想让模型自己决定怎样调用工具，DSPy 有现成的 module。</p>
+  {{fig 46 |}}
+  <p>图上注释下面的那一行代码就是整个 agent：<code>dspy.ReAct</code> 加一个 signature 和一组工具。signature 是 <code>request -&gt; summary</code>，意思是给一个请求，把请求里的事都办了，最后交一段总结。工具是 tinycal 自带的一组函数，每个函数有自己的输入和输出。请求里有两件事：2026 年 10 月 7 日下午课后安排和 John 喝一次 30 分钟的咖啡，给那一周的每一节课加上书本的表情符号。下面的总结说，两节课都加上了表情符号，咖啡排在 10 月 7 日 15:00 到 15:30。</p>
+  {{fig 47 |}}
+  <p>运行之后的日历上，10 月 5 日和 7 日的两节课前面多了书本的表情符号，10 月 7 日 15:00 到 15:30 多了 Coffee with John。</p>
 </section>
 
 <section class="sec" id="rlm">
   <h2>处理很长的输入：dspy.RLM</h2>
-  <p>有的输入长到放不进模型的上下文窗口（模型一次能读入的文字上限）。DSPy 内置了另一个由模型自己决定步骤的 module，叫 <code>dspy.RLM</code>，用来处理这种很长的输入。RLM 是 Recursive Language Model（递归语言模型）的缩写。下面的例子只是演示用法：把 50 封邮件拼成一个字符串，当作收件箱，然后问哪些日程在 Gates 楼举行，各在哪一天。</p>
-  <pre class="code"><code>rows = json.load(open("data/emails.json"))
-inbox = "\n\n=====\n\n".join(row["email"] for row in rows)
+  {{fig 48 |}}
+  <p><code>dspy.RLM</code> 用来处理很长的输入，RLM 是 Recursive Language Model（递归语言模型）的缩写。图上把全部 50 封邮件拼成一个很长的字符串，当作收件箱。signature 的输入是收件箱和一个问题，输出是日程名称和日期两个列表。问的是哪些日程在 Gates 楼举行、各在哪一天，输出是 Wei Zhang 的论文答辩，2026 年 12 月 7 日星期一。50 封邮件还装得进小模型的上下文（每次调用模型时发给它的全部内容），这里只是演示用法，换成一百万封也是同样的写法。</p>
+  <p>模型自己并没有读全部邮件。RLM 开一个可以执行代码的环境，把收件箱作为一个变量放进去，模型写代码去查看这个变量，比如搜索 Gates 这个词。在其他 module 里，signature 的输入都会原样放进模型看到的上下文。</p>
+</section>
 
-rlm = dspy.RLM("inbox, question -&gt; event_names: list[str], dates: list[str]", max_iters=8)
-result = rlm(inbox=inbox, question="Which events are held in the Gates building, and on what dates?")
-print(result.event_names)
-print(result.dates)</code></pre>
-  <p>输出是 <code>['The thesis defense for Wei Zhang']</code> 和 <code>['Monday, December 7, 2026']</code>。</p>
-  <p>在别的 module 里，signature 的输入会原样放进 prompt。<code>dspy.RLM</code> 则开一个隔离的、可以执行 Python 代码的环境，把 <code>inbox</code> 作为一个变量放进去。模型看到的只是这个变量的名字、类型、长度和开头的一小段，然后它写代码去查看这个变量，比如搜索 Gates 这个词，再根据看到的内容决定下一步。需要时，模型还可以在代码里把其中一段文字交给另一次模型调用去处理，「递归」指的就是这个。</p>
-  {{fig 50 | RLM 的示意图。左边是最外层的一次调用：很长的 prompt 被装进环境里的一个变量，模型写代码查看它、把它切成几段，再对每一段发起新的模型调用。右边两个小框是这些下一层的调用，它们各自处理一段，把结果返回给外层。图片来源：<a href="https://arxiv.org/abs/2512.24601">Zhang、Kraska 和 Khattab，2025</a>。}}
+<section class="sec" id="under">
+  <h2>ReAct 和 RLM 在底下做了什么</h2>
+  {{fig 49 |}}
+  <p>ReAct 是一种 agent 的结构：模型在一个循环里交替写一段想法（Thought）、发出一个动作（Act）、读到结果（Obs），然后再想下一步。图上是 <a href="https://arxiv.org/abs/2210.03629">ReAct 论文</a>里的一个例子：模型为了回答一个问题连着搜索了三次，每次根据搜到的内容决定下一次搜什么，第四步给出答案。<code>dspy.ReAct</code> 运行时走的就是这种循环。ReAct 的细节第 6 讲会讲到。</p>
+  {{fig 50 |}}
+  <p>这张图是 RLM 的做法。很长的 prompt 被装进环境里的一个变量，模型不直接读它，图上这条路打了红叉。模型改为写代码去查看这个变量：先打印开头的 100 个字符，再把全文切成两段，对每一段各发起一次新的模型调用，也就是右边两个标着 depth=1 的小框。它们把各自的结果返回给外层，外层最后给出答案。</p>
+  <aside class="supp">
+    <p>这张图出自 <a href="https://arxiv.org/abs/2512.24601">Zhang、Kraska 和 Khattab 2025 年的论文</a>。图上标注的来源是 ReAct 论文的网址。</p>
+  </aside>
+  {{fig 51 |}}
+  <p>DSPy 归纳成四点。signature 规定输入和输出的约定。module 决定怎样满足这个约定，例子有 <code>dspy.Predict</code>、<code>dspy.ChainOfThought</code>、<code>dspy.BestOfN</code>。优化器根据数据和度量改进程序的 prompt 或权重，演示的是改 prompt 的优化器，能拿到模型权重时也有改权重的优化器。<code>dspy.ReAct</code> 和 <code>dspy.RLM</code> 是内置的 module，让 agent 来满足 signature。</p>
+  <aside class="supp">
+    <p><code>dspy.BestOfN</code> 把一个 module 最多运行 N 次，用一个打分函数给每次的结果打分。某一次的分数达到设定的门槛就返回这一次，N 次都没有达到就返回分数最高的一次。</p>
+  </aside>
 </section>

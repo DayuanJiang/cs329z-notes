@@ -1,164 +1,92 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>agent 能完成的任务越来越难，一次运行通常要走的步数越来越多，任何一步都可能失败。承载它的基础设施必须可靠，出了问题还要查得出原因。</li>
-    <li>这里有两类工具。管可靠性的工具做的是编排，并在出错时自动处理，也就是重试，或者在进程中断之后接着跑。管可观测性的工具显示运行记录，供人去查。</li>
-    <li>Temporal 是第一类的代表。它把程序拆成两种东西：Activity 是可能失败的一步，Workflow 把这些步骤按顺序连起来。每一步的结果都记在服务端，所以失败的步骤可以自动重试，进程换了一个也能从记录里接着往下跑，这叫持久化执行。</li>
-    <li>MLflow、LangSmith、Langfuse 是第二类的代表。它们记录每次模型调用和工具调用的输入、输出、延迟和花费。</li>
-    <li>「搭一个 agent」和「把 agent 当工程来做」的分界，看的是有没有搭好评估、监控（持续查看整个系统的表现）、持久化执行这些东西。</li>
+    <li>agent 要解的任务越来越长，一次运行的时间也长，所以支撑它的基础设施必须可靠，出了问题还要查得出原因。</li>
+    <li>编排让 agent 保持可靠，可观测性用来调试和监控（持续查看整个系统的表现）。</li>
+    <li>Temporal 把程序拆成可能失败的 Activity 和把它们连起来的 Workflow，由 Worker 执行，服务端保存执行历史和状态，所以失败的步骤能自动重试，Worker 换了一个也能接着跑。</li>
+    <li>MLflow、LangSmith、Langfuse 这类工具显示每次调用的输入和输出，以及 token 数、延迟、花费和评分。</li>
+    <li>有没有搭好评估、监控、持久化执行（durable execution）这些东西，是「搭一个 agent」和「把 agent 当工程来做」的分界。</li>
   </ul>
 </section>
 
 <section class="sec" id="why">
   <h2>为什么需要编排和可观测性</h2>
-  <p>编排要保证中途出错时整件事还能继续。下面的图画的是模型能做成的任务越来越难。</p>
-  {{fig 92 | METR 的时间跨度图，METR 是一个评估 AI 能力的研究机构。横轴是模型发布的日期，纵轴是任务的难度，用人完成这个任务要花的时间来量。每个点是一个模型，点的高度对应一个用时：人要花这么长时间的任务，这个模型有 50% 的机会做成。图片来源：<a href="https://metr.org/time-horizons/">METR</a>。}}
-  <div class="note note-warn"><span class="note-icon" aria-hidden="true">!</span><div><b>纵轴量的是人的用时。</b>这张图常被读成「现在的 agent 可以自己连续工作十几个小时」。METR 在页面的问答里明确否定了这种读法：时间跨度量的是任务的难度，用人完成它要花多久来表示，和 AI 自己运行多长时间无关。METR 还提到，在 agent 能做成的任务上，它通常比人快好几倍。</div></div>
-  <p>任务越难，一次运行里要走的步数通常越多，其中某一步失败的机会也越多。由此有两点考虑：</p>
-  <ul>
-    <li>支撑 agent 运行的基础设施必须可靠。一次运行的步数多、时间可能很长，中途一步失败就让整个任务从头再来，代价很大。</li>
-    <li>要有日志和可观测性的工具，才能调试这些步数多、可能跑很久的过程。</li>
-  </ul>
+  {{fig 91 |}}
+  <p>现在讲到图上用红框圈出的最上面一行：管可靠性和可观测性的工具。</p>
+  {{fig 92 |}}
+  <p>这张图出自 <a href="https://metr.org/time-horizons/">METR</a>。横轴是模型发布的日期，纵轴是任务的时长，用的是对数刻度，从 4 秒到 16 小时。每个点是一个模型，点的高度是它有 50% 的机会做成的任务有多长。点一路向右上方走，说明模型在解越来越长的任务。图顶部的阴影区注明，16 小时以上的测量在现有的任务集上不可靠。要注意纵轴量的是人完成这个任务要花的时间，模型自己运行多久，图上没有画。可以想见，这些任务模型做起来也要更久。</p>
+  <aside class="supp">
+    <p>METR 是一个评估 AI 能力的研究机构。它在页面的问答里说明：时间跨度量的是任务的难度，用人完成它要花多久来表示，和 AI 自己运行多长时间无关。METR 还提到，在 agent 能做成的任务上，它通常比人快好几倍。</p>
+  </aside>
+  {{fig 93 |}}
+  <p>由此有三点。agent 一次运行的时间很长，支撑它的基础设施必须可靠，运行它的机器中途出了问题，任务就做不成。调试这些长时间运行的过程，要有日志和可观测性的工具。这些都是软件工程里从教训中得来的做法，照样适用于 agent。</p>
 </section>
 
 <section class="sec" id="model">
   <h2>Temporal 的执行模型</h2>
-  <p>Temporal 是一个开源的平台，它对自己的定位是 durable execution，可以译作「持久化执行」：服务端保存程序的执行进度，进程崩溃、机器重启之后可以从中断的地方接着跑，临时的失败按设定的策略自动重试。自动重试有上限，重试次数用完时，这次运行仍然会以失败结束。Temporal 是通用的后端基础设施，不专为 AI 设计，现在也被用来跑 agent。</p>
-  {{fig 98 | Temporal 的执行模型。竖线左边是你的代码：红色的圆是 Activity，绿色的连线是 Workflow，下面是执行它们的 Worker。竖线右边是 Temporal 的服务端：一个任务队列，里面分成 Activity 的队列和 Workflow 的队列；下面是执行历史和状态，存在数据库里。}}
-  <p>图里的五个概念列在下表里。表里的 Workflow 是 Temporal 的专用名词，首字母大写，只指安排步骤的那段代码，和这一讲前面小写的 workflow 是两个词。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">概念</th><th scope="col">是什么</th><th scope="col">在日历程序里</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Activity</th><td>一个普通的函数，做一件界限清楚的事，可能会失败。调用外部服务、读写文件、调用语言模型，都放在 Activity 里</td><td>提取日程、挑表情符号、写日历，一共三个</td></tr>
-        <tr><th scope="row">Workflow</th><td>把 Activity 按顺序连起来的那段代码。它必须是确定性的：同样的输入和同样的 Activity 结果，每次都走同一条路</td><td>先提取；没有日程就结束；有就挑表情符号，再写日历</td></tr>
-        <tr><th scope="row">Worker</th><td>真正执行 Workflow 和 Activity 代码的进程。它由你自己运行，不在 Temporal 的服务端上</td><td>notebook 进程里的一个后台任务</td></tr>
-        <tr><th scope="row">任务队列<br><span class="muted small">Task Queue</span></th><td>服务端的队列。Worker 不断从里面领任务，做完把结果交回去</td><td>名字叫 calendar 的队列</td></tr>
-        <tr><th scope="row">执行历史<br><span class="muted small">Event History</span></th><td>服务端为每一次 Workflow 运行保存的一份只增不改的记录：哪一步开始了，哪一步完成了，结果是什么</td><td>在 Temporal 的网页界面里可以逐条查看</td></tr>
-      </tbody>
-    </table>
-    <figcaption>定义按 <a href="https://docs.temporal.io/workflows">Temporal 的文档</a>整理。</figcaption>
-  </figure>
-  <p class="lead-in">整套设计的核心是一句话：<mark>你的代码在 Worker 上跑，跑到哪一步、每一步的结果是什么，记在服务端</mark>。Worker 崩溃或者被关掉，记录都还在。</p>
-  <p>恢复的办法叫重放（replay）。一个 Worker 接手一次没跑完的 Workflow 时，它把 Workflow 的代码从头再执行一遍。每遇到一个 Activity 调用，它先查执行历史，这一步已经完成过的话，直接取出当时记下的结果，不再真的执行。这样代码很快就回到了上次中断的位置，然后继续往下。Workflow 必须是确定性的，原因就在这里：重放时它得走和上次完全相同的路，才能和记录对得上。</p>
+  {{fig 98 |}}
+  <p>这张图是 Temporal 的执行模型，竖线左边是你的代码，右边是服务端。左上的红色圆是 Activity：可能失败的功能单元。绿色的连线是 Workflow（Temporal 的专用名词，首字母大写，和前面小写的 workflow 是两个词）：把 Activity 连起来。下面是 Worker，真正执行代码的是它们，每个 Activity 和每个 Workflow 都可以有自己的 Worker。右边的服务端有一个任务队列，分成 Activity 的队列和 Workflow 的队列，它按你连好的顺序把任务派给 Worker。服务端还保存全部的执行历史和状态。</p>
+  <aside class="supp">
+    <p>Temporal 是一个开源的平台，它对自己的定位是 durable execution，可以译作持久化执行：服务端保存程序的执行进度，进程崩溃、机器重启之后可以从中断的地方接着跑，临时的失败按设定的策略自动重试。</p>
+    <p>恢复的办法叫重放（replay）。一个 Worker 接手一次没跑完的 Workflow 时，把 Workflow 的代码从头再执行一遍。每遇到一个 Activity 调用，它先查执行历史，这一步已经完成过的话，直接取出当时记下的结果，不再真的执行。</p>
+  </aside>
 </section>
 
 <section class="sec" id="demo">
   <h2>把同一个程序写成 Workflow</h2>
-  <p>下面用 Temporal 把日历程序再写一遍。逻辑和<a href="dspy.html#compose">第二部分</a>的 <code>UpdateCalendarFromEmail</code> 完全一样，模型调用直接复用 DSPy 的 module。要改的只有两处：把可能失败的每一步包成 Activity，把流程写成 Workflow。</p>
-  <h3>Activity：可能失败的三步</h3>
-  <pre class="code"><code>@activity.defn
-def extract_event(email: str) -&gt; dict | None:
-    d = extract_cot(email=email)
-    if d.event_name is None or d.date is None or d.start is None:
-        return None
-    return {"title": d.event_name, "date": str(d.date), "start": str(d.start)[:5], "duration_minutes": d.duration_minutes}
-
-@activity.defn
-def select_emoji(title: str) -&gt; str:
-    return emoji_cot(event_name=title).emoji
-
-@activity.defn
-def add_to_calendar(details: dict, emoji: str) -&gt; str:
-    tinycal.add_event(**details, emoji=emoji)
-    return "added to calendar"</code></pre>
-  <p>三个函数都是普通的 Python 函数，加了一个 <code>@activity.defn</code> 的标记。前两个各调用一次模型，用的 <code>extract_cot</code> 和 <code>emoji_cot</code> 都是 DSPy 的 <code>ChainOfThought</code> module。第三个调用日历的接口。它们的返回值都是字典、字符串这类简单的数据，因为结果要存进执行历史。</p>
-  <h3>Workflow：把三步连起来</h3>
-  <pre class="code"><code>RETRY = RetryPolicy(initial_interval=timedelta(seconds=1), maximum_attempts=5)
-
-@workflow.defn(sandboxed=False)
-class CalendarWorkflow:
-    @workflow.run
-    async def run(self, email: str) -&gt; str:
-        details = await workflow.execute_activity(extract_event, email,
-                                                start_to_close_timeout=timedelta(minutes=1), retry_policy=RETRY)
-        if details is None:
-            return "no event found in email"
-        emoji = await workflow.execute_activity(select_emoji, details["title"],
-                                                start_to_close_timeout=timedelta(minutes=1), retry_policy=RETRY)
-        return await workflow.execute_activity(add_to_calendar, args=[details, emoji],
-                                               start_to_close_timeout=timedelta(minutes=1), retry_policy=RETRY)</code></pre>
-  <p>这段代码读起来和 DSPy 版本的 <code>forward</code> 几乎一样。区别是每个步骤都通过 <code>workflow.execute_activity</code> 来调用，并带上两个参数：</p>
-  <ul>
-    <li><b><code>start_to_close_timeout</code>。</b>一次尝试从开始到结束最多允许 1 分钟，超过就算这次尝试失败。</li>
-    <li><b><code>retry_policy</code>。</b>第一次失败之后等 1 秒再重试，总共最多执行 5 次，也就是第一次加上 4 次重试。</li>
-  </ul>
-  <p>为了保持确定性，Workflow 自己不直接调用模型，也不做任何读写。</p>
-  <h3>Worker 和运行</h3>
-  <p>最后启动一个 Worker，告诉它监听 <code>calendar</code> 这个任务队列、能执行哪些 Workflow 和 Activity，再向服务端提交一次 Workflow 运行。邮件的内容是 Office hours 在 10 月 8 日星期四下午 3 点，输出是 <code>added to calendar</code>，日历上多了这个 Office hours。再提交一封没有日程的邮件，输出是 <code>no event found in email</code>。演示用的是一个本地的开发用服务端，在它的网页界面里可以看到每次运行的每一步。</p>
+  <p>下面用 Temporal 把日历程序再写一遍，做的事和前两个版本一样。Temporal 在 agent 工程师中间用得很多。</p>
+  {{fig 101 |}}
+  <p>先写 Activity。图上有三个：提取日程、挑表情符号、写日历，每个都是加了 <code>@activity.defn</code> 标记的普通函数。前两个直接复用 DSPy 的提取和挑表情符号的 module。</p>
+  {{fig 102 |}}
+  <p>再写 Workflow。它就是 DSPy 版本里 <code>UpdateCalendarFromEmail</code> 的 <code>forward</code>，只是每个可能失败的调用都包在 <code>execute_activity</code> 里，并带上两个设置：一次尝试最多 1 分钟；重试的策略是第一次失败后等 1 秒，总共最多执行 5 次。Workflow 必须是确定性的，自己不调用模型，也不做读写，因为 Temporal 会按记录把它重新执行一遍。</p>
+  {{fig 103 |}}
+  <p>Worker 是真正运行 Workflow 和 Activity 的进程。这里启动一个 Worker，让它监听名叫 calendar 的任务队列，并告诉它能执行哪些 Workflow 和 Activity。</p>
+  {{fig 104 |}}
+  <p>然后提交两次运行。第一封邮件说 Office hours 在 10 月 8 日星期四下午 3 点，输出是 added to calendar。第二封只是道谢，输出是 no event found in email。每一步都有记录，打开本地服务端的网页界面就能看到。</p>
+  {{fig 105 |}}
+  <p>日历上 10 月 8 日星期四多了 15:00 到 16:00 的 Office hours。</p>
+  {{fig 106 |}}
+  <p>这是网页界面里一次运行的时间线。横向是时间，最上面一行是整个 Workflow，下面三个 Activity 依次排开：extract_event、select_emoji、add_to_calendar。每一步什么时候开始、用了多久，都能从这里看到。</p>
 </section>
 
 <section class="sec" id="retry">
   <h2>自动重试：失败两次，第三次成功</h2>
-  <p>调用模型的接口常常会临时出错：被限流（服务方限制一段时间内的调用次数），超时，网络短暂中断。为了演示重试，下面造一个故意出错的 Activity。它前两次被调用时抛出「503 服务不可用」，第三次才正常返回。</p>
-  <pre class="code"><code>@activity.defn(name="select_emoji") # activities are matched by name
-def flaky_select_emoji(title: str) -&gt; str:
-    print("select_emoji attempt", activity.info().attempt)
-    if activity.info().attempt &lt; 3:
-        raise RuntimeError("503 Service Unavailable")
-    return emoji_cot(event_name=title).emoji</code></pre>
-  <p>这个函数登记的名字仍然是 <code>select_emoji</code>。再启动一个 Worker，让它监听另一个名叫 <code>retries</code> 的任务队列，在交给它的 Activity 列表里用这个函数代替原来的 <code>select_emoji</code> 函数。Workflow 的代码一行不用改。然后向 <code>retries</code> 队列提交一封邮件，这次运行的编号是 <code>retry-1</code>。输出里先后打印了 <code>select_emoji attempt 1</code>、<code>attempt 2</code>、<code>attempt 3</code>，最后返回 <code>added to calendar</code>。</p>
-  {{fig 111 | retry-1 这次运行的时间线。中间那条 select_emoji 前面有一个重试的标记和数字 3，表示它一共执行了 3 次。extract_event 和 add_to_calendar 各只执行了一次。}}
-  <p>重试是服务端做的。Workflow 的代码里没有循环，也没有 <code>try</code>。Activity 失败之后，服务端按照 <code>RetryPolicy</code> 重新安排这个任务，前面已经成功的 <code>extract_event</code> 不会重做。这一步重试了几次，事后在界面上可以查到。</p>
+  {{fig 108 |}}
+  <p>为了演示重试，这里造一个故意出错的 Activity，模拟一个不稳定的服务：前两次被调用时抛出 503 Service Unavailable，第三次才正常返回。它登记的名字仍然是 select_emoji，因为 Activity 是按名字匹配的。</p>
+  {{fig 109 |}}
+  <p>Activity 会失败：被限流（服务方限制一段时间内的调用次数），超时，网络不稳。服务端会按 <code>RetryPolicy</code> 替你重试。图上启动一个监听 retries 队列的 Worker，交给它的是故意出错的那个函数，Workflow 的代码没有改。提交一封去散步的邮件，输出里先后打印了 select_emoji 的第 1、2、3 次尝试，最后返回 added to calendar。</p>
+  {{fig 110 |}}
+  <p>日历上 10 月 6 日星期二多了 9:00 到 9:30 的 Go for a walk。</p>
+  {{fig 111 |}}
+  <p>这次运行的时间线上，select_emoji 前面有一个重试的标记和数字 3，表示它一共执行了 3 次。extract_event 和 add_to_calendar 各只执行了一次。事后查问题就看这样的界面：每一步的时间、重试了几次，都在执行历史里。</p>
 </section>
 
 <section class="sec" id="timer">
   <h2>进程被关掉也能接着跑</h2>
-  <p>最后一个演示把两件事放在一起：由服务端计时的等待，和 Worker 中途被关掉。先写一个新的 Workflow：把日程加到日历，然后等一段时间，再返回一句提醒。</p>
-  <pre class="code"><code>@workflow.defn(sandboxed=False)
-class ReminderWorkflow:
-    @workflow.run
-    async def run(self, email: str, seconds: int) -&gt; str:
-        status = await workflow.execute_child_workflow(CalendarWorkflow.run,
-                                email, id="reminder-1-calendar")
-        await workflow.sleep(seconds)
-        return f"Reminder! ({email})"</code></pre>
-  <p>它先把前面的 <code>CalendarWorkflow</code> 当作一个子 Workflow 来运行，也就是在一个 Workflow 里面启动另一个 Workflow。然后它调用 <code>workflow.sleep</code>。这个等待和普通的 <code>sleep</code> 不同：计时器记在服务端，Worker 在等待期间不占用资源。等几秒和等几个月，写法是同一行。</p>
-  <p>接下来为它单独启动一个 Worker，监听名叫 <code>reminders</code> 的任务队列。然后提交一次运行，让它等 20 秒，并在提交 10 秒之后把这个 Worker 关掉：</p>
-  <pre class="code"><code>handle = await client.start_workflow(ReminderWorkflow.run,
-                    args=["Lab meeting on Thursday, October 8th, 2026 at 11am for 60 minutes.", 20],
-                    id="reminder-1",
-                    task_queue="reminders")
-await asyncio.sleep(10)
-reminder_worker_task.cancel()
-print("workflow status:", (await handle.describe()).status.name)      # still RUNNING, with no worker alive</code></pre>
-  <p>下表按时间顺序列出 Worker 这一边发生的事，和服务端同一时刻的记录。时间从提交这次运行算起。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">时间</th><th scope="col">发生了什么</th><th scope="col">服务端的记录</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">开始</th><td>Worker 执行子 Workflow 的三个 Activity，Lab meeting 被加到日历上。然后开始等待</td><td>三个 Activity 都已完成，各自的结果已记下。计时器已启动，时长 20 秒</td></tr>
-        <tr><th scope="row">第 10 秒</th><td>这个 Worker 被关掉。此时没有任何进程在执行这个 Workflow</td><td>查询状态，仍然是 RUNNING</td></tr>
-        <tr><th scope="row">之后</th><td>启动一个新的 Worker，监听同一个 <code>reminders</code> 队列。它重放 Workflow 的代码，子 Workflow 的结果直接从记录里取，不再执行。计时器到点之后，它返回提醒</td><td>Workflow 完成，结果是 Reminder! 加上邮件原文</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>最后查 10 月 8 日的日程，Lab meeting 只有一个。Worker 换过一次，提取日程和挑表情符号的两次模型调用没有重做，日历也没有被写第二遍。</p>
-  {{fig 117 | reminder-1 这次运行的时间线。最上面是整个 Workflow，前后大约 20 秒。黄色的长条是那个 20 秒的计时器，它下面是子 Workflow CalendarWorkflow，在一开始就完成了。}}
-  <div class="note"><span class="note-icon" aria-hidden="true">i</span><div><b>Lab meeting 只有一个，是因为 Worker 是在两步之间被关掉的。</b>Temporal 对 Activity 的保证是「至少执行一次」。如果 Worker 恰好在日历已经写进去、但还没来得及报告的那一刻崩溃，服务端不知道这一步做完了，会让它重做，日历上就会出现两个 Lab meeting。所以 Temporal 的<a href="https://docs.temporal.io/activity-definition">文档</a>要求 Activity 做成幂等的（idempotent，同一个操作执行一次和执行多次，效果一样），比如写日历之前先查一下同样的日程是否已经存在。</div></div>
-  <p>把 Temporal 的版本和 DSPy 的版本放在一起看，两者的流程和三个步骤做的事完全相同。Temporal 的版本多出三样：每一步的结果记在服务端，失败的步骤按规定自动重试，执行代码的进程换了也能接着跑。代价是多了一个要部署的服务端，以及「Workflow 必须是确定性的」这条写代码时要守的规矩。</p>
+  {{fig 113 |}}
+  <p>最后一个演示是由服务端计时的等待。新的 <code>ReminderWorkflow</code> 先把前面的 <code>CalendarWorkflow</code> 当作子 Workflow 运行，把日程加到日历，然后调用 <code>workflow.sleep</code> 等一段时间，再返回一句提醒。Workflow 可以等上几个月甚至几年，写法都是这一行。下半段代码为它启动一个监听 reminders 队列的 Worker。</p>
+  {{fig 114 |}}
+  <p>提交一次运行，邮件是 10 月 8 日星期四上午 11 点、时长 60 分钟的 Lab meeting，等待设成 20 秒。日历的几步做完之后，在等待的中途，也就是提交 10 秒之后，把这个 Worker 关掉。这时查询状态，Workflow 仍然是 RUNNING，尽管已经没有任何 Worker 在运行。</p>
+  {{fig 115 |}}
+  <p>再启动一个新的 Worker。计时器到点，Workflow 跑完，返回提醒。调用模型的几步没有重做，因为它们的结果早已记下。最后查 10 月 8 日的日程，Lab meeting 只有一个，没有变成两个。</p>
+  <aside class="supp">
+    <p>Lab meeting 只有一个，是因为 Worker 是在两步之间被关掉的。Temporal 对 Activity 的保证是「至少执行一次」。如果 Worker 恰好在日历已经写进去、但还没来得及报告的那一刻崩溃，服务端会让这一步重做，日历上就会出现两个 Lab meeting。所以 Temporal 的<a href="https://docs.temporal.io/activity-definition">文档</a>要求 Activity 做成幂等的（同一个操作执行一次和执行多次，效果一样），比如写日历之前先查一下同样的日程是否已经存在。</p>
+  </aside>
+  {{fig 116 |}}
+  <p>日历上 10 月 8 日除了之前的 Office hours，多了 11:00 到 12:00 的 Lab meeting。</p>
+  {{fig 117 |}}
+  <p>这次运行的时间线上，最上面是整个 Workflow，黄色的长条是那个 20 秒的计时器，下面的 CalendarWorkflow 是子 Workflow，在一开始就完成了。</p>
 </section>
 
 <section class="sec" id="observe">
   <h2>可观测性的工具</h2>
-  <p>Temporal 的网页界面已经提供了一部分可观测性：能看到每一步什么时候开始、重试了几次、返回了什么。另有一类工具专门做这件事，并且针对语言模型的应用，记录的重点是 prompt、模型的回答、token 数和花费。常见的有三个。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">工具</th><th scope="col">开源还是商业产品</th><th scope="col">主要功能</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><a href="https://mlflow.org/docs/latest/genai/tracing/">MLflow</a></th><td>开源</td><td>记录一次请求里每一步的输入、输出和附带的信息</td></tr>
-        <tr><th scope="row"><a href="https://docs.langchain.com/langsmith/observability">LangSmith</a></th><td>商业产品</td><td>调试、测试、评估和监控语言模型应用</td></tr>
-        <tr><th scope="row"><a href="https://langfuse.com/">Langfuse</a></th><td>开源</td><td>记录请求的每一步、管理 prompt、评估、统计面板</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>LangSmith 出自 LangChain 公司，和 LangChain、LangGraph 这两个库配合最紧，也可以用在别的框架写的程序上。这三个工具都围绕同一个概念：trace（追踪记录），也就是一次请求从头到尾的完整记录。一条 trace 由很多步组成，每一步是一次模型调用、一次工具调用或者一次检索。下面是三个工具的界面截图。</p>
-  {{fig 119 | MLflow 的界面。左边一栏是一次运行里的各个步骤，这里只有一步，右边是这一步的输入和输出：输入的 prompt 是「请告诉我 MLflow 是做什么的」，输出是模型的回答。}}
-  {{figs 120 121 | 左图是 LangSmith 的一个项目页，run 是 LangSmith 对 trace 里一步的叫法。上面一行是汇总：共 578 个 run，23,010 个 token，延迟，以及 helpfulness（有没有帮助）、coherence（是否连贯）等几项评分。下面的表每行是一个 run，有输入、延迟和评分。右图是 Langfuse 的首页面板。上排是各模型的延迟、各模型的花费、各类记录的数量随时间的变化。下排是总花费、trace 的条数和评分的统计。}}
-  <p>从这些截图可以看出这类工具回答的两类问题。</p>
-  <ul>
-    <li><b>单次运行出了什么事。</b>点开一条 trace，逐步看每次调用的输入和输出。agent 在第几步走错了，工具返回了什么，prompt 里到底写了什么，都在这里。</li>
-    <li><b>整个系统长期表现怎样。</b>面板显示一段时间里调用量、延迟、花费和评分的分布和走势。系统有多可靠，钱花在了哪个模型上，从面板上可以读出来。</li>
-  </ul>
-  <p>到这里，总览说的「把 agent 当工程来做」要的几样都讲到了：数据和评估在<a href="optimizer.html">第三部分</a>用过，可靠的运行靠 Temporal 的持久化执行，看得见的运行记录靠这类工具，监控也靠它们来做。</p>
+  <p>Temporal 的网页界面已经提供了一部分可观测性。另有一些工具专门做这件事。</p>
+  {{fig 119 |}}
+  <p>这是 MLflow 的界面。左边一栏是这次运行里的步骤，这里只有一次模型调用。右边是它的输入和输出：输入的 prompt 是「请告诉我 MLflow 是做什么的」，输出是模型的回答。这类工具做的事相近：显示输入和输出，让人点进去看实际执行了什么。</p>
+  {{fig 120 |}}
+  <p>LangSmith 属于 LangGraph 的生态，尤其用来观测 LangGraph 写的程序。图上是一个项目页：上面一行是汇总，共 578 次运行，23,010 个 token，还有延迟和 helpfulness（有没有帮助）、coherence（是否连贯）等几项评分。下面的表每行是一次运行，列出输入、延迟和评分。</p>
+  {{fig 121 |}}
+  <p>Langfuse 的首页面板看的是一段时间里的情况。上排是各模型的延迟、各模型的花费、各类记录的数量随时间的变化，下排是总花费、trace 的条数和评分的统计。系统有多可靠、钱花在了哪里，可以从这里读出来。</p>
+  {{fig 122 |}}
+  <p>这一部分归纳成四点：编排让 agent 保持可靠；可观测性用来调试和监控；软件工程里的做法和工具照样适用于 agent 的工程；有没有搭好评估、监控、持久化执行这些东西，是「搭一个 agent」和「把 agent 当工程来做」的分界。</p>
 </section>

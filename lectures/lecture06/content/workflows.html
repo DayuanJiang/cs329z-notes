@@ -1,85 +1,74 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>workflow 常见的模式有五种：prompt chaining、routing、parallelization、orchestrator-workers、evaluator-optimizer，这套分类和下面的定义、适用条件来自 Anthropic 2024 年的文章<a href="https://www.anthropic.com/engineering/building-effective-agents">《Building Effective Agents》</a>。</li>
-    <li>五种模式里有三种通常把一部分决定交给模型：routing 让负责分类的那次调用选走哪一路，orchestrator-workers 让 orchestrator 决定任务怎么拆，evaluator-optimizer 让评审的一方判断结果是否过关；流程的顺序仍然是程序定的，所以它们还是 workflow。</li>
-    <li>每一种都要多调用模型，多数时候是用更多的调用去换更好的结果，routing 用来省钱和省时间时是例外。</li>
+    <li>workflow 常见的模式有五种：prompt chaining、routing、parallelization、orchestrator-workers、evaluator-optimizer，这套分类来自 Anthropic 的文章<a href="https://www.anthropic.com/engineering/building-effective-agents">《Building Effective Agents》</a>。</li>
+    <li>prompt chaining 把任务拆成几次调用，用更长的等待时间换准确率。</li>
+    <li>routing 由一次 LLM 调用选出一路，parallelization 由程序规定每次都分成几路。</li>
+    <li>orchestrator-workers 和 parallelization 很像，差别是子任务由 LLM 临时拆出来。</li>
+    <li>evaluator-optimizer 有两个必要条件：反馈能清楚地说出来，LLM 有能力给出这种反馈。</li>
   </ul>
 </section>
 
 <section class="sec" id="five">
   <h2>五种模式一览</h2>
-  <p>下面的表先把五种模式放在一起。prompt 指人写给模型的指令，LLM 是大语言模型的英文缩写。后面各节的图里，每一个绿色方框是一次 LLM 调用。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">模式</th><th scope="col">一句话</th><th scope="col">什么时候用</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><a href="#chaining">prompt chaining</a></th><td>把任务拆成一串步骤，后一次调用处理前一次的输出</td><td>任务能清楚地拆成固定的几步</td></tr>
-        <tr><th scope="row"><a href="#routing">routing</a></th><td>先给输入分类，再交给对应的下一步</td><td>输入明显分成几类，各类最好分开处理</td></tr>
-        <tr><th scope="row"><a href="#parallel">parallelization</a></th><td>几次调用同时进行，结果再汇总</td><td>子任务互不依赖，或者想对同一个问题多试几次</td></tr>
-        <tr><th scope="row"><a href="#orchestrator">orchestrator-workers</a></th><td>一个 LLM 把任务拆成子任务，分派给别的 LLM，再把结果合起来</td><td>事先预料不到需要哪些子任务</td></tr>
-        <tr><th scope="row"><a href="#evaluator">evaluator-optimizer</a></th><td>一个 LLM 生成，另一个 LLM 评审并给反馈，循环到通过为止</td><td>评判的标准清楚，而且改几轮确实能变好</td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 14 |}}
+  <p>下面这套 workflow 模式的分类来自 Anthropic 的文章<a href="https://www.anthropic.com/engineering/building-effective-agents">《Building Effective Agents》</a>。</p>
+  {{fig 15 |}}
+  <p>五种模式各用一句话说。</p>
+  <ul>
+    <li><b>prompt chaining：</b>把问题拆成更小的步骤。</li>
+    <li><b>routing：</b>把任务交给合适的 LLM。</li>
+    <li><b>parallelization：</b>把工作分给多个线程同时做。</li>
+    <li><b>orchestrator-workers：</b>找出子任务，分派给 worker 去完成。</li>
+    <li><b>evaluator-optimizer：</b>生成一个输出，对它提出批评或回应，再在这个输出上反复改进。</li>
+  </ul>
 </section>
 
 <section class="sec" id="chaining">
   <h2>prompt chaining：把任务拆成一串步骤</h2>
-  <p>prompt chaining 把一个大任务拆成一连串小步骤，每一次 LLM 调用处理上一次的输出。</p>
-  {{fig 16 | 输入先经过第一次 LLM 调用，得到输出 1。中间的 Gate 是程序做的检查，相当于一个 if、else 分支：通过就继续第二次、第三次调用，不通过就直接退出。}}
-  <p><a href="control.html#example">第一部分</a>处理邮件的 workflow 就是这样：先提取邮件里提到的日程，再给每个日程挑一个表情符号，最后加进日历。这件事完全可以只写一个 prompt，让模型一次做完。拆成几次调用，是因为每一次只做一件事，模型更容易做对。</p>
-  <ul>
-    <li><b>换来的是准确率，付出的是等待时间。</b>两次调用通常比一次慢。</li>
-    <li><b>什么时候值得。</b>任务复杂，而且拆开之后每一步明显更容易。</li>
-  </ul>
+  {{fig 16 |}}
+  <p>图上每个绿色方框是一次 LLM 调用。第一次调用的输出先经过 Gate，它相当于一个 if、else 分支：通过（Pass）就继续第二次、第三次调用，不通过（Fail）就退出。</p>
+  <p><a href="control.html#example">处理邮件的例子</a>完全可以只写一个 prompt（写给模型的指令），让模型一次做完提取日程、挑表情符号、加进日历这三件事。拆成几次调用，是因为每次只做一件事更容易做对。这是用等待时间换准确率：两次调用通常比一次慢。任务复杂、拆开之后有好处时，这样做特别有用。</p>
 </section>
 
 <section class="sec" id="routing">
   <h2>routing：先分类，再分流</h2>
-  <p>routing 让一次 LLM 调用先看输入属于哪一类，再把它交给对应的下一步。可以把这次调用想成程序里的一个 switch 语句。</p>
-  {{fig 17 | 输入先到 LLM Call Router。它从三条路里选一条（实线是被选中的，虚线是没被选中的），由那一条路上的 LLM 调用给出输出。}}
-  <p>各条路的差别可以是模型不同（大小不同，或者专门针对某类任务），也可以是模型相同、prompt 不同。有两种常见的用法。</p>
+  {{fig 17 |}}
+  <p>输入先交给一次负责分流的 LLM 调用（LLM Call Router），它给输入分类，从三条路里选一条，图上实线是被选中的，虚线是没被选中的。可以把这次调用想成程序里的一个 switch 语句。各条路的差别可以是模型不同（大小不同，或者专门针对某类任务），也可以是模型相同、prompt 不同。它有两种用法。</p>
   <ul>
-    <li><b>按类别分开处理。</b>比如先判断一封邮件是在说日程，还是有一件要处理的事项，再交给各自的后续流程。</li>
-    <li><b>省钱和省时间。</b>设想一个解数学题的 workflow，第一步先判断题目的难度。简单的题交给一个很小的模型，最难的题才交给最强的模型。</li>
+    <li><b>按类别分开处理。</b>一个复杂的任务有好几类输入、各类最好分开处理时用它。比如先判断一封邮件是在说日程，还是有一件要处理的事项，再交给各自的后续流程。</li>
+    <li><b>省钱和省时间。</b>设想一个解数学题的 workflow，第一步先判断题目的难度：简单的题交给一个很小的模型，最难的题才交给最强的模型。</li>
   </ul>
 </section>
 
 <section class="sec" id="parallel">
   <h2>parallelization：同时做，再汇总</h2>
-  <p>parallelization 让几次 LLM 调用同时进行，再由一个汇总步骤把结果合起来。它和 routing 的差别在于分出的几路是不是都执行：routing 由那次分类调用选出一路，只执行这一路。parallelization 由程序规定每次都分成这几路，全部执行。</p>
-  {{fig 18 | 输入同时交给三次 LLM 调用，三个结果都进入 Aggregator（汇总），再输出。}}
-  <p>parallelization 有两种用法，名字是 sectioning 和 voting。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">两种用法</th><th scope="col">怎么做</th><th scope="col">例子</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">sectioning</th><td>把互不依赖的工作拆开，同时做</td><td>聊天机器人收到一条消息，一边让一个分类模型判断这条消息能不能安全地回答，一边已经开始生成回复。如果分类模型判定不安全，就不把回复显示出来</td></tr>
-        <tr><th scope="row">voting</th><td>同一个输入处理好几遍，由汇总步骤下结论。这是一种在回答时多算几遍、用更多的计算换质量的办法</td><td>同一道数学题解五遍，其中三遍得到同一个答案，就采用这个答案</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>sectioning 让每次调用只处理一个方面。几次调用同时发出，总的等待时间也比一个接一个地做要短。</p>
+  {{fig 18 |}}
+  <p>输入同时交给三次 LLM 调用，三个结果都进入汇总步骤（Aggregator），再输出。它和 routing 的差别在于谁决定分路：routing 由那次 LLM 调用选出一路，parallelization 由程序规定每次都分成这几路。它有两种用法。</p>
+  <ul>
+    <li><b>sectioning。</b>把互不依赖的工作拆开，同时做。例如聊天机器人收到一条消息，一边让一个分类模型判断这条消息能不能安全地回答，一边已经开始生成回复；判定不安全，就不显示这条回复。这样每次调用只处理一个方面。再如让 LLM 按一份有 10 项的评分表打分，10 项可以同时处理，每次调用更专注，等待时间也不增加。</li>
+    <li><b>voting。</b>同一个输入处理好几遍，由汇总步骤下结论，这是一种在回答时用更多的计算换质量的办法。例如同一道数学题解五遍，其中三遍得到同一个答案，就采用这个答案。</li>
+  </ul>
 </section>
 
 <section class="sec" id="orchestrator">
   <h2>orchestrator-workers：由模型临时拆任务</h2>
-  <p>orchestrator-workers 里，一个 LLM（orchestrator，编排者）看了输入之后，把任务拆成若干子任务，分派给别的 LLM（worker，执行者），最后把它们的结果合成一个输出。</p>
-  {{fig 19 | Orchestrator 把任务分给三次 LLM 调用，也就是三个 worker，虚线表示分给几个、分给谁是临时定的。结果交给 Synthesizer（合成）再输出。}}
-  <p>它和 parallelization 的图几乎一样，关键的差别是：<mark>子任务有几个、各是什么，是 orchestrator 看了具体的输入之后才定的</mark>，程序里没有事先写好。所以它适合那些很难预料需要哪些子任务、需要多少个的问题。模型决定了任务怎么拆，但整个流程先拆分、再执行、最后合成，这个顺序仍然是程序定的，所以它仍然是 workflow。</p>
-  <p>举一个例子：给一个很难的编程任务，比如「从零做一个 Photoshop」。这需要很多相互独立的部分：界面、取色器等等。orchestrator 可以把它们列出来，每一项交给一个 worker 去做。</p>
+  {{fig 19 |}}
+  <p>一个 LLM（orchestrator，编排者）把任务临时拆成若干子任务，分派给别的 LLM（worker，执行者），再由 Synthesizer 把结果合成一个输出。它和 parallelization 很像，差别是<mark>分给几个 worker、各做什么，由 orchestrator 临时决定</mark>，图上用虚线表示这一点。所以它适合很难预料需要哪些子任务、需要多少个的问题。</p>
+  <p>举一个例子：给一个很难的编程任务，比如「从零做一个 Photoshop」。这需要界面、取色器等很多相互独立的部分，可以把每一部分交给一个 worker 去做。</p>
+  <aside class="supp">
+    <p>模型决定了任务怎么拆，但先拆分、再执行、最后合成，这个顺序仍然是程序定的，所以它仍然是 workflow。routing 和 evaluator-optimizer 也一样：分类的那次调用选走哪一路，评审的一方判断结果是否过关，流程的顺序仍然由程序定。</p>
+  </aside>
 </section>
 
 <section class="sec" id="evaluator">
   <h2>evaluator-optimizer：一个生成，一个评审</h2>
-  <p>evaluator-optimizer 是一个循环：一个 LLM 先生成一个答案，另一个 LLM 评审它。评审通过就输出；不通过，就把反馈交回给生成的那个 LLM 重做，直到通过。</p>
-  {{fig 20 | 左边的 Generator 是生成的一方，它生成答案交给右边的 Evaluator，也就是评审的一方。被接受（Accepted）就输出，被拒绝（Rejected）就带着反馈回到 Generator。}}
-  <p>用这个模式要满足三个条件。</p>
+  {{fig 20 |}}
+  <p>生成的一方（Generator）给出答案，评审的一方（Evaluator）评审它：接受（Accepted）就输出，拒绝（Rejected）就带着反馈回到生成的一方重做，这样循环。用这个模式有两个必要条件，另外还有一点也很重要。</p>
   <ul>
-    <li><b>反馈能清楚地说出来。</b>如果说不清一个答案好在哪里、差在哪里，靠文字反馈来迭代就没有意义。</li>
-    <li><b>LLM 有能力给出这种反馈。</b>有些标准 LLM 判断不好，比如某一群用户的个人偏好。这时应该考虑让人参与到循环里。</li>
+    <li><b>反馈能清楚地说出来。</b>如果说不清一个答案好在哪里、差在哪里，靠 LLM 的反馈来迭代就没有意义。</li>
+    <li><b>LLM 有能力给出这种反馈。</b>有些标准 LLM 判断不好，比如人的偏好，这时应该考虑让用户参与到循环里。</li>
     <li><b>生成的一方能根据反馈改好。</b></li>
   </ul>
-  <p>评审的一方不一定是 LLM，也可以是一个外部的检验手段，比如运行测试。两个角色都用 LLM 时，可以让一个大一些的模型当评审，判断小模型做得够不够好，不够就把反馈给它，让它再做一遍。</p>
+  <p>评审的一方不一定是 LLM，也可以是一个外部的检验手段。两个角色都用 LLM 时，可以让一个大一些的模型当评审，判断小模型做得够不够好，不够就把反馈给它，让它再做一遍。</p>
 </section>

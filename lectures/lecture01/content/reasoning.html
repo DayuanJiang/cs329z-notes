@@ -1,146 +1,89 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>对 agent 来说，推理是一种对内的动作：它更新的是 agent 自己的状态，也就是它接下来能看到的文字，环境不受影响。</li>
-    <li>先推理再行动有两个好处：同样的推理思路可以用到相似的新情况里，人也能看出 agent 为什么做了这个动作。</li>
-    <li>ReAct 把推理和行动交替进行，每一轮都能看到上一个动作的结果，所以能拿到新信息，也能改正自己的错误。</li>
-    <li>还有几种让推理更好的办法：多想几遍取多数（self-consistency），失败后写一段反思留给下一次（Reflexion），让几个 agent 辩论，或者由一个 orchestrator（负责拆任务、派任务的 agent）来分工。</li>
-    <li>这些办法改变的都是怎样组织对模型的调用，模型的权重保持不变。</li>
+    <li>对 agent 来说，推理是一种对内的动作，它更新的是 agent 自己的状态。</li>
+    <li>先推理再行动有两个好处：同样的推理可以用到相似的新情况里，人也能看出 agent 为什么做了这个动作。</li>
+    <li>ReAct 把推理和行动放在一个循环里，每一轮都能看到上一个动作的结果，所以能拿到新信息，也能改正自己的错误。</li>
+    <li>让推理更好的办法还有 self-consistency、Reflexion、多 agent 辩论，以及由一个 orchestrator（负责拆任务、派任务的 agent）来分工。</li>
+    <li>Reflexion 这类办法不更新模型的权重，大多靠 prompt 实现。</li>
   </ul>
 </section>
 
 <section class="sec" id="what">
   <h2>「推理」在三个场合指什么</h2>
-  <p>推理这个词用在人、LLM 和 agent 身上，意思不完全一样。</p>
-  {{fig 33 | 上面是 agent 和环境之间的动作和观察。下面两个例子是 LLM 的推理：模型在给出答案之前，先写出中间的步骤（橙色标出的部分）。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">对谁来说</th><th scope="col">推理指什么</th><th scope="col">例子</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">人</th><td>演绎、类比、规划这类心理过程</td><td>做一道应用题时在心里一步步算</td></tr>
-        <tr><th scope="row">LLM</th><td>模型在给出最终答案之前生成的中间文字。它模仿了人的一部分心理过程，没有覆盖全部</td><td>chain-of-thought。图里的例子：梨的密度比水小，所以会浮起来</td></tr>
-        <tr><th scope="row">agent</th><td>一种对内的动作：它更新的是 agent 自己的状态，环境不受影响</td><td><a href="anatomy.html#example">第二部分</a>的轨迹里那一行「想：胡椒瓶找到了，接下来要把它放进 1 号抽屉」</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>规划是推理的一种，所以这一页把两者放在一起讲。</p>
-  <p>模型写出来的推导过程，不一定是它实际得出答案的过程。它仍然是一份有用的记录：写下的理由会留在上下文里，影响后面的步骤，所以值得检查。</p>
+  {{fig 32 |}}
+  <p>部件图上用红框标出了规划和推理，这一部分讲它。</p>
+  {{fig 33 |}}
+  <p>推理这个词用在三个场合，意思不完全一样。对人来说，它指演绎、类比、规划这类心理过程。对 LLM 来说，它指模型在给出答案之前生成的中间文字，这些文字模仿了人的一部分心理过程，没有覆盖全部。图下方的两个例子里，橙色标出的就是这种中间步骤，这种做法通常叫 chain-of-thought。对 agent 来说，推理是一种对内的动作（internal action），它更新的是 agent 自己的状态。</p>
+  <p>模型写出来的推导，不一定忠实地反映它内部实际发生的事。</p>
 </section>
 
 <section class="sec" id="why">
   <h2>为什么先推理再行动</h2>
-  <p>只看 agent 的观察和动作，常常看不出它为什么做这个动作。</p>
-  {{fig 34 | 一个做饭的 agent。橙色是它的观察，紫色是它的动作，绿色是加进去的推理。}}
-  <p>图里的 agent 在某一步观察到的是「你正在做一道菜，发现盐用完了」，下一个动作是「向右转」。只看这两行，很难明白它为什么要向右转。从观察直接对应到动作很难：可能遇到的观察和可以做的动作都非常多，出了问题人也很难检查。</p>
-  <p>在中间加一段推理就清楚了：「这道菜应该是咸的。盐用完了，可以用酱油代替。酱油在右手边的橱柜里。」接下来的「向右转」和再下一步的「打开橱柜」都有了来由。这样做有两个好处。</p>
-  <ul>
-    <li><b>泛化（Generalization）。</b>同样的推理思路可以用到相似的新情况里。「缺了一样调料，找一样能代替的」这个思路，换成糖用完了、换一间厨房也适用。</li>
-    <li><b>对齐（Alignment）。</b>人能从推理里看出 agent 每一步为什么这样做，也就能检查它的做法是否符合人的意图。让 AI 的行为符合人的意图，就叫对齐。</li>
-  </ul>
+  {{fig 34 |}}
+  <p>图上是一个做饭的 agent，橙色是观察，紫色是动作，绿色是推理。它在第 t 步观察到「你正在做一道菜，发现盐用完了」，下一个动作是「向右转」。只看这两行，很难明白它为什么向右转：从观察直接对应到动作很难，人要检查它、改进它也难。</p>
+  <p>中间加上一段推理就清楚了：「这道菜应该是咸的，盐用完了，应该改找酱油，它在右手边的橱柜里。」接下来的「向右转」和下一步的「打开橱柜」都有了来由。图的右下列出推理的两个好处。泛化（Generalization）：同样的推理可以用到相似的新情况里。对齐（Alignment，让 AI 的行为符合人的意图）：人能看出 agent 为什么这样做。</p>
 </section>
 
 <section class="sec" id="react-example">
   <h2>只推理不行动，和边推理边行动</h2>
-  <p>下面用 ReAct 论文里的一个例子，比较三种做法：直接回答，只推理不行动的 CoT，和 ReAct。问题来自 HotpotQA，一个要把几条资料连起来才能回答的问答数据集：</p>
-  <p class="lead-in">Apple Remote 最初是为了操作某个程序而设计的。除了 Apple Remote，还有什么设备可以控制这个程序？</p>
-  {{figs 35 36 | 左：直接回答（Standard）和只推理不行动的 CoT（图上标 Reason Only）都答错了，红色标出的是模型编造的内容。右：ReAct 交替地推理（Thought）、行动（Act）、读观察结果（Obs），前三轮各搜索一次，第四轮给出了正确的答案。图片来源：<a href="https://arxiv.org/abs/2210.03629">Yao 等，2022</a>。}}
-  <p>直接回答给出的是 iPod，错了。CoT 写道，Apple Remote 最初是为 Apple TV 设计的，Apple TV 可以用 iPhone、iPad 和 iPod Touch 控制。这个答案也错了：第一句就不对，后面的推导都建立在它上面。这种做法比直接回答更危险，它的推导读起来很有说服力，模型却没有任何办法核对第一句话。</p>
-  <p>ReAct 在维基百科里搜索了三次，第四轮给出答案。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">轮</th><th scope="col">想</th><th scope="col">做了什么，看到什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">1</th><td>要先搜 Apple Remote，找到它最初是为哪个程序设计的</td><td>搜索「Apple Remote」，结果里说它最初用来控制 Front Row 这个程序</td></tr>
-        <tr><th scope="row">2</th><td>是 Front Row。接下来搜 Front Row，看还有什么设备能控制它</td><td>搜索「Front Row」，没有找到，返回了几个相近的条目名，其中有「Front Row (software)」</td></tr>
-        <tr><th scope="row">3</th><td>没搜到。应该搜「Front Row (software)」</td><td>搜索「Front Row (software)」，结果开头说 Front Row 是一个已经停止开发的媒体中心软件，后面的长文字配图上省略了</td></tr>
-        <tr><th scope="row">4</th><td>它可以用 Apple Remote 或者键盘的功能键控制。答案是键盘的功能键</td><td>结束，给出答案，答对了</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>这四轮里，推理决定了怎样行动，行动的结果又成为推理的材料。CoT 是一个 prompt、一次生成，中途看不到任何新东西。ReAct 是一个循环，每一轮都能看到上一个动作的结果，所以能拿到新信息，也能改正自己的错误。</p>
+  {{figs 35 36 |}}
+  <p>这个例子来自 HotpotQA（一个要把几条资料连起来才能回答的问答数据集），问题是：Apple Remote 最初是为了操作某个程序而设计的，除了 Apple Remote，还有什么设备可以控制这个程序？</p>
+  <p>左图是两种不行动的做法。直接回答（Standard）给出 iPod，错了。只推理不行动的 CoT（图上标 Reason Only）说 Apple Remote 最初是为 Apple TV 设计的，于是答 iPhone、iPad 和 iPod Touch，也错了，红色标出的是它编造的内容。这种错更危险，因为它带着一段读起来很有说服力的推导。</p>
+  <p>右图是 ReAct，它交替地推理（Thought）、行动（Act）、读观察结果（Obs）。第一轮它想到要先搜 Apple Remote，从搜索结果里读到它最初用来控制 Front Row 这个程序。第二轮搜 Front Row 没有找到，只返回了几个相近的条目名。第三轮它据此改搜「Front Row (software)」。第四轮它从这次的搜索结果里得出：这个软件可以用 Apple Remote 或键盘的功能键控制，于是结束并给出正确的答案：键盘的功能键。</p>
+  <p>推理决定了怎样行动，行动拿回的新信息又成为推理的材料。CoT 是一个 prompt、一次生成。ReAct 是一个循环，模型每一轮都能看到观察结果，所以能拿到新信息，也能改正自己的错误。</p>
 </section>
 
 <section class="sec" id="react-results">
   <h2>ReAct 的成绩：哪里好，哪里不好</h2>
-  <p>ReAct 论文在两个问答数据集上比较了几种 prompt 方法。一个是 HotpotQA，另一个是 Fever，它要求判断一句话是否有资料支持。实验用的模型是 PaLM-540B。</p>
-  {{fig 37 | 上：几种 prompt 方法在两个问答数据集上的成绩。下：ReAct 和 CoT 的成功和失败各是什么类型。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">方法</th><th scope="col">是什么</th><th scope="col" class="r">HotpotQA</th><th scope="col" class="r">Fever</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Standard</th><td>直接回答</td><td class="r">28.7</td><td class="r">57.1</td></tr>
-        <tr><th scope="row">CoT</th><td>只推理，不行动</td><td class="r">29.4</td><td class="r">56.3</td></tr>
-        <tr><th scope="row">CoT-SC</th><td>CoT 做 21 遍，取出现最多的答案</td><td class="r">33.4</td><td class="r">60.4</td></tr>
-        <tr><th scope="row">Act</th><td>只行动，不写推理</td><td class="r">25.7</td><td class="r">58.9</td></tr>
-        <tr><th scope="row">ReAct</th><td>推理和行动交替</td><td class="r">27.4</td><td class="r">60.9</td></tr>
-      </tbody>
-    </table>
-    <figcaption>数字是百分数，HotpotQA 一列是答案和标准答案完全一致的比例，Fever 一列是准确率。来自 <a href="https://arxiv.org/abs/2210.03629">Yao 等，2022</a> 的表 1。</figcaption>
-  </figure>
+  {{fig 37 |}}
+  <p>上面的表是几种 prompt 方法在 HotpotQA 和 Fever（要求判断一句话是否有资料支持的数据集）上的成绩，下面的表把 ReAct 和 CoT 的成功和失败按类型分开。图上给出两个结论。</p>
   <ul>
-    <li><b>加上推理比只行动好。</b>ReAct 在两个数据集上都高于 Act。两者同样能搜索，差别只在 ReAct 多写了推理。</li>
-    <li><b>单独的 ReAct 在 HotpotQA 上不如 CoT。</b>它是 27.4，低于 CoT 的 29.4。在 Fever 上它是单个方法里最高的。</li>
-    <li><b>最好的成绩来自结合。</b>把 ReAct 和 CoT-SC 结合起来，一种没把握或没给出答案时改用另一种，HotpotQA 上最高是 35.1，Fever 上最高是 64.6，是几种 prompt 方法里最好的成绩。</li>
+    <li><b>ReAct 始终好于只行动的 Act。</b>HotpotQA 上 ReAct 是 27.4，Act 是 25.7。Fever 上 ReAct 是 60.9，Act 是 58.9。</li>
+    <li><b>幻觉是 CoT 的严重问题，ReAct 能减轻它。</b>下表的失败类型里，归为幻觉的在 CoT 是 56%，在 ReAct 是 0%。ReAct 的失败里最多的是推理错误，占 47%，CoT 这一类是 16%。搜索结果的问题在 ReAct 占 23%，CoT 不能搜索，没有这一类。</li>
   </ul>
-  <p>论文作者还从 ReAct 和 CoT 在 HotpotQA 上答错的题里各抽了 50 道，人工逐条归类。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">失败的类型</th><th scope="col">定义</th><th scope="col" class="r">ReAct</th><th scope="col" class="r">CoT</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">推理错误</th><td>推理过程出错，包括陷在重复的步骤里出不来</td><td class="r">47%</td><td class="r">16%</td></tr>
-        <tr><th scope="row">搜索结果的问题</th><td>搜索返回空的，或者没有有用的信息</td><td class="r">23%</td><td class="r">不适用</td></tr>
-        <tr><th scope="row">幻觉</th><td>编造了推理过程或事实</td><td class="r">0%</td><td class="r">56%</td></tr>
-        <tr><th scope="row">标准答案的歧义</th><td>答对了，但和标准答案的写法不完全一致</td><td class="r">29%</td><td class="r">28%</td></tr>
-      </tbody>
-    </table>
-    <figcaption>来自 <a href="https://arxiv.org/abs/2210.03629">Yao 等，2022</a> 的表 2。</figcaption>
-  </figure>
-  <p>CoT 的主要问题是幻觉。ReAct 抽查的错题里没有一道归入这一类，很可能是因为它的事实来自搜索结果。ReAct 的主要问题是推理错误，比如对已有信息的理解不对、下一步选得不对。</p>
-  <p>在要动手的任务上，ReAct 明显好于只行动的 Act。在 ALFWorld 上，两种做法各换了 6 套示范来做，每套是 prompt 里的一组例子。各取成绩最好的一套，Act 的成功率是 45%，ReAct 是 71%。</p>
+  <p>推理错误和幻觉是两种失败。推理错误指对已有的内容理解错了，没有编造内容也会发生。</p>
+  <aside class="supp">
+    <p>数字出自 <a href="https://arxiv.org/abs/2210.03629">Yao 等，2022</a>，实验用的模型是 PaLM-540B。上表里 HotpotQA 一列是答案和标准答案完全一致的比例，Fever 一列是准确率，CoT-SC 是 CoT 做 21 遍、取出现最多的答案。单独的 ReAct 在 HotpotQA 上是 27.4，低于 CoT 的 29.4。最好的成绩来自把 ReAct 和 CoT-SC 结合起来，一种没把握或没给出答案时改用另一种。</p>
+    <p>下表的失败类型，是作者从 ReAct 和 CoT 在 HotpotQA 上答错的题里各抽 50 道，人工逐条归类得到的。在要动手的 ALFWorld 任务上，两种做法各取成绩最好的一套示范，Act 的成功率是 45%，ReAct 是 71%。</p>
+  </aside>
 </section>
 
 <section class="sec" id="sc">
   <h2>多想几遍取多数：self-consistency</h2>
-  <p>CoT 只生成一次，这一次算错了，答案就错。self-consistency（简称 SC）是针对这一点的办法，上一节成绩表里的 CoT-SC 就是 CoT 配上它。做法分三步。</p>
-  <ol>
-    <li>用 CoT 的 prompt 向模型提问。</li>
-    <li>让模型生成多条不同的推理路径。</li>
-    <li>看这些路径各自得出的最终答案，选出现次数最多的那个。</li>
-  </ol>
-  {{fig 38 | 上：普通的 CoT 只生成一次，这一次算错了，答案是 14 美元。下：self-consistency 生成三条推理路径，答案分别是 18、26、18 美元，取多数，得到 18 美元。图片来源：<a href="https://arxiv.org/abs/2203.11171">Wang 等，2023</a>。}}
-  <p>它的道理是：不同的正确推导会得到同一个答案，出错的推导错法各不相同，答案也分散，所以出现最多的答案更可能是对的。它不需要额外的训练，代价是要多调用很多次。</p>
+  {{fig 38 |}}
+  <p>上一张图里的 SC 指 self-consistency（<a href="https://arxiv.org/abs/2203.11171">Wang 等，2023</a>），它是配合 CoT 用的一个办法，分三步：用 CoT 的 prompt 向模型提问；让模型生成多条不同的推理路径；在这些路径的最终答案里选最一致的那个，相当于多数投票。</p>
+  <p>图的上半是普通的 CoT，只生成一次，这一次算错了，答案是 14 美元。下半是 self-consistency，三条推理路径的答案分别是 18、26、18 美元，取多数得到 18 美元。</p>
+  <aside class="supp">
+    <p>它的道理是：不同的正确推导会得到同一个答案，出错的推导错法各不相同，答案也分散，所以出现最多的答案更可能是对的。它不需要额外的训练，代价是要多调用很多次。</p>
+  </aside>
 </section>
 
 <section class="sec" id="reflexion">
   <h2>失败后写一段反思：Reflexion</h2>
-  <p>Reflexion 是在多次尝试之间学习：这次失败了，写一段话总结为什么失败，下次尝试时带上这段话。它由三个角色组成。</p>
-  {{fig 39 | 左：Reflexion 的结构。右：两个例子，一个是家居任务，一个是写程序。每个例子从上到下是任务、这次的运行轨迹、评估结果、反思、下一次的运行轨迹。图片来源：<a href="https://arxiv.org/abs/2303.11366">Shinn 等，2023</a>。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">角色</th><th scope="col">做什么</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">行动者<br><span class="muted small">Actor</span></th><td>在环境里做任务，产生一条运行轨迹</td></tr>
-        <tr><th scope="row">评估者<br><span class="muted small">Evaluator</span></th><td>判断这次做得对不对。可以是环境给的成败信号，也可以是一条简单的规则或者一个模型</td></tr>
-        <tr><th scope="row">反思者<br><span class="muted small">Self-reflection</span></th><td>读这条轨迹和评估结果，用自然语言写一段反思，存下来</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>家居任务的例子里，任务是把锅洗干净放到台面上。行动者去 1 号灶台拿锅，「什么也没发生」。反思者写下：「我试着在 1 号灶台拿锅，但锅不在 1 号灶台」。下一次尝试时，行动者的 prompt 里带上之前的反思，它这次改去 2 号灶台，拿到了锅。反思是写成文字放进 prompt 的，模型的权重完全没有更新。下图是实验的结果。</p>
-  {{fig 40 | Reflexion 在 ALFWorld 的 134 个任务上的结果。左：横轴是第几次尝试，纵轴是累计解决的任务占的比例。右：没解决的任务按失败原因分成两类。图片来源：<a href="https://arxiv.org/abs/2303.11366">Shinn 等，2023</a>。}}
-  <p>左图比较两组，两组都把没做成的任务一次次重做。只用 ReAct 的一组，线在第 6、7 次尝试之后就不再上升，从图上看停在全部任务的 75% 左右。加上 Reflexion 的一组，12 次尝试里解决了 134 个任务中的 130 个，约 97%。</p>
-  <p>右图把没解决的任务分成两类。一类是低效的规划：动作数超过 30 个。另一类叫作幻觉，按一条规则认定：同一个动作连续三轮以上得到同样的回应。它和 ReAct 成绩一节表里的幻觉意思不同。只用 ReAct 时，幻觉这一类停在全部 134 个任务的 22% 左右，不再下降。加上反思之后，这类情况几乎消失了。</p>
+  {{fig 39 |}}
+  <p><a href="https://arxiv.org/abs/2303.11366">Reflexion</a> 让 agent 用自然语言对任务的反馈做反思，再把反思的文字留着，帮助后面做出更好的决定。左图是它的结构。行动者（Actor）产生一条运行轨迹，这是短期记忆。评估者（Evaluator）判断这次做得对不对。自我反思（Self-reflection）根据反馈写出一段反思，存进经验（Experience），这是长期记忆，行动者下一次带着它去做。</p>
+  <p>右图是两个例子，一个是家居任务，一个是写程序，从上到下依次是任务、这次的轨迹、评估、反思、下一次的轨迹。家居任务里，agent 去 1 号灶台拿锅，「什么也没发生」。反思写道：「我试着在 1 号灶台拿锅，但锅不在 1 号灶台」。下一次它改去 2 号灶台，拿到了锅。</p>
+  {{fig 40 |}}
+  <p>这是 ALFWorld 上的结果，两张小图的横轴都是第几次尝试。左图的纵轴是已解决的任务占的比例：只用 ReAct 的灰线到 75% 左右就不再上升，加上 Reflexion 的两条线一直在升，最后在 94% 和 97% 左右。右图的纵轴是没解决的任务占的比例，按原因分成幻觉和低效的规划两类：只用 ReAct 时，幻觉这一类停在两成左右；加上 Reflexion 之后，它从三成多降到接近零。</p>
+  <p>图上的总结是：自我反思把很长的失败轨迹提炼成有用的经验，以后当作给自己的提示（self-hints）来用，从而减少出错。Reflexion 和许多类似的自我反思办法不做 fine-tuning（在已训练好的模型上继续训练），也没有梯度更新，大多靠 prompt 实现。这里的「提炼」指把轨迹压缩成更短的文字，和拿别的模型的输出来训练的那种蒸馏是两回事。</p>
+  <aside class="supp">
+    <p>实验一共 134 个任务，没做成的任务一次次重做。加上 Reflexion 的一组在 12 次尝试里解决了 130 个，约 97%。右图的两类失败按规则认定：动作数超过 30 个算低效的规划，同一个动作连续三轮以上得到同样的回应算幻觉。这里的幻觉和 ReAct 成绩表里的幻觉意思不同。</p>
+  </aside>
 </section>
 
 <section class="sec" id="multi">
   <h2>不止一个 agent：辩论和 orchestrator</h2>
-  <p>前面几种办法里，做任务的都只有一个 agent。这一节看两种用多个 agent 的组织方式。它们和前面的办法一样，改变的都是怎样组织对模型的调用，模型本身保持不变。</p>
-  <h3>让几个 agent 辩论</h3>
-  <p>辩论的做法是让几个 agent 各自解同一道题，每一轮结束后互相读对方的推导，再各自更新答案。提出这个做法的论文里，agent 是同一个语言模型的几份副本。</p>
-  {{figs 41 42 | 2 个 agent 在一道算术应用题上辩论。左：第 1 轮，agent 1 算成 225（错），agent 2 算成 595（对）。右：第 2 轮 agent 1 读了对方的解法后改成 560（还是错），第 3 轮两个 agent 都得到 595。图片来源：<a href="https://arxiv.org/abs/2305.14325">Du 等，2023</a>。}}
-  <p>如果目的只是提高成绩，多 agent 辩论在现在的模型上带来的帮助很可能已经不大。这个办法出现在单个模型还不够强的时候，那时它实际上是一种 prompt 技巧，用几份互相不同的回答来弥补单个回答的不可靠。</p>
-  <p>用多个 agent 还有别的理由。几件事可以同时做，效率更高。也可以按数据的权限来划分，比如一个 agent 专门处理医疗信息，另一个专门处理别的敏感信息。</p>
-  <h3>由一个 orchestrator 来分工</h3>
-  <p>另一种组织方式是分工：由 orchestrator 把一个大任务拆开，交给几个各有专长的 agent 去做。</p>
-  {{fig 43 | Magentic-One 处理一个任务的过程。任务：运行附件图片里的一段 Python 脚本，得到一个网址，再编译并运行网址里的一段 C++ 代码，返回输出里第三个和第五个整数的和。图片来源：<a href="https://www.microsoft.com/en-us/research/publication/magentic-one-a-generalist-multi-agent-system-for-solving-complex-tasks/">Microsoft Research，2024</a>。}}
-  <p>图里是微软研究院 2024 年 11 月发表的 Magentic-One。它有一个 orchestrator 和四个受它指挥的专门 agent：FileSurfer 读文件，Coder 写代码和分析代码，ComputerTerminal 执行命令，WebSurfer 操作浏览器。图里的任务被拆成六步，每一步交给其中一个专门 agent，最后的结果交回 orchestrator 作为最终答案。</p>
+  {{figs 41 42 |}}
+  <p>多 agent 辩论（<a href="https://arxiv.org/abs/2305.14325">Du 等，2023</a>）让几个 agent 各自解同一道题，每一轮结束后互相读对方的推导，再更新自己的答案。图上是两个 agent 做一道算术应用题。左图是第 1 轮，agent 1 算成 225，错了，agent 2 算成 595，对了。右图的上半是第 2 轮，agent 1 读了对方的解法后改成 560，还是错的。下半是第 3 轮，两个 agent 都得到 595。</p>
+  <p>这个办法出现在单个模型还不够强的时候，当时它是一种有用的 prompt 技巧。如果目的只是提高成绩，它在现在的模型上带来的帮助很可能已经不大。用多个 agent 还可以有别的理由，比如效率，或者按数据的访问权限来划分：一个 agent 专门处理医疗信息，另一个专门处理别的敏感信息。</p>
+  <aside class="supp">
+    <p>提出这个做法的论文里，几个 agent 是同一个语言模型的几份副本。</p>
+  </aside>
+  {{fig 43 |}}
+  <p>另一种办法是设一个 orchestrator，由它把大任务拆开，分给几个 agent 去做，最后把结果合起来交给用户。图上是微软较早的系统 <a href="https://www.microsoft.com/en-us/research/publication/magentic-one-a-generalist-multi-agent-system-for-solving-complex-tasks/">Magentic-One</a> 处理一个任务的过程。任务是：运行附件图片里的一段 Python 脚本，得到一个网址，再编译并运行网址里的 C++ 代码，返回输出里第三个和第五个整数的和。</p>
+  <p>orchestrator 先定出计划，然后分六步交给不同的 agent：FileSurfer 从图片里取出代码，Coder 分析 Python 代码，ComputerTerminal 执行代码，WebSurfer 打开网址取出 C++ 代码，Coder 分析 C++ 代码，ComputerTerminal 再执行，最后返回结果。</p>
+  <aside class="supp">
+    <p>Magentic-One 是微软研究院 2024 年 11 月发表的，有一个 orchestrator 和四个受它指挥的专门 agent。</p>
+  </aside>
 </section>

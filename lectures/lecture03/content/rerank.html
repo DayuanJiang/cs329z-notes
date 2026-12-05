@@ -1,84 +1,66 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>双编码器（bi-encoder）把查询和段落分开编码，各得到一个向量再比较。它快，因为段落的向量可以提前算好。它的短处是整段文字只用一个向量表示，细节丢了。</li>
-    <li>交叉编码器（cross-encoder）把查询和段落拼在一起送进同一个模型。它通常判断得更准，但每一对都要完整跑一遍模型，什么都没法提前算，所以只用在重排上。</li>
-    <li>ColBERT 的做法介于两者之间：查询和段落仍然分开编码，但每个 token 保留一个向量，打分的时候才逐个 token 比较。在 MS MARCO 这个段落排序的数据集上，ColBERT 重排 1,000 个段落用 61 毫秒，用 BERT-base（BERT 较小的版本）做的交叉编码器用 10,700 毫秒，两者排序的质量接近。</li>
-    <li>实际的系统先用快的方法检索出一批候选，再用准的方法重排。重排只能改变候选的顺序，相关的内容没有进入候选时，重排帮不上忙。</li>
+    <li>双编码器（bi-encoder）把查询和段落分开编码，各得到一个向量再比较，段落的向量可以提前算好，所以快。</li>
+    <li>交叉编码器（cross-encoder）把查询和段落拼在一起送进同一个模型，什么都没法提前算，所以只用在重排上。</li>
+    <li>ColBERT 的做法介于两者之间：查询和段落仍然分开编码，但每个 token 保留一个向量，打分的时候才逐个 token 比较。</li>
+    <li>在 MS MARCO 这个数据集上，ColBERT 重排用 61 毫秒，用 BERT-base（BERT 较小的版本）做的交叉编码器用 10,700 毫秒，两者的 MRR@10 是 34.9 和 34.7。</li>
+    <li>选检索器时看四件事：哪些东西能离线算好，查询要多久，它擅长什么，它在什么地方出问题。</li>
   </ul>
 </section>
 
 <section class="sec" id="bi-cross">
   <h2>双编码器和交叉编码器</h2>
-  <p><a href="retrievers.html#dpr">上一部分</a>的 DPR 是双编码器的代表，和它相对的是交叉编码器。两者的差别在于查询和段落在什么时候放到一起比较。</p>
-  {{fig 50 | 左：双编码器。两个编码器分别处理两段输入，各自汇总成一个向量，最后算一次内积得到分数。右：交叉编码器。两段输入拼成一串，送进同一个模型，输出一个分数。图里的 Context 和 Candidate 在检索里对应查询和段落。图片来源：<a href="https://arxiv.org/abs/1905.01969">Humeau 等，2020</a>。}}
-  <p>双编码器查询时只编码一次查询，再做一次向量搜索，所以用来从整个文档库里找候选。交叉编码器在处理查询的每个 token 时，都会参考段落的每个 token，通常效果更好。但它要等查询到了才能开始算，有多少个候选段落，就要完整跑多少遍模型，所以只用来给别的检索器筛过的一小批候选重排。</p>
+  {{fig 50 |}}
+  <p>图左边是双编码器（<a href="https://arxiv.org/abs/1905.01969">Humeau 等，2020</a>）：查询和段落由两个编码器分开处理，各自汇总成一个向量，最后算一次内积得到分数（Score），用于检索。<a href="retrievers.html#dpr">上一部分</a>的 DPR 就是双编码器。图右边是交叉编码器：查询和段落拼成一串，送进同一个模型，模型处理时两边的每个 token 都互相参考，输出一个分数，用于重排。图里的 Context 和 Candidate 在检索里对应查询和段落。</p>
 </section>
 
 <section class="sec" id="four">
   <h2>查询和段落在哪一步比较：四种结构</h2>
-  <p>神经网络的排序模型按「查询和段落在哪一步放到一起比较」可以分成四种。</p>
-  {{fig 51 | 上面是 (d) 这种结构的定义和打分公式，它叫后期交互（late interaction）。下面四张小图是四种结构，绿色是查询这一侧，蓝色是段落这一侧。红框里的 (d) 是 ColBERT 的做法。图片来源：<a href="https://arxiv.org/abs/2004.12832">Khattab 和 Zaharia，2020</a>。}}
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">结构</th><th scope="col">怎么做</th><th scope="col">段落这一侧能不能提前算</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">(a) 各算一个向量再比</th><td>查询和段落分别编码成一个向量，最后算一次相似度。双编码器属于这一种</td><td>能</td></tr>
-        <tr><th scope="row">(b) 先建词对词的矩阵</th><td>查询的每个词和段落的每个词两两算相似度，排成一个矩阵，再用一个网络从矩阵里读出分数</td><td>不能</td></tr>
-        <tr><th scope="row">(c) 全部放在一起</th><td>查询和段落拼成一串，送进 BERT 这样的模型。交叉编码器属于这一种</td><td>不能</td></tr>
-        <tr><th scope="row">(d) 后期交互</th><td>查询和段落分别编码，但每个 token 都留一个向量。打分时才让两边的 token 向量逐个比较</td><td>能</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>(d) 的做法介于 (a) 和 (c) 之间：段落这一侧能像 (a) 那样提前算好，比较又细到每个 token。</p>
+  {{fig 51 |}}
+  <p>图的下半部分是四张小图，代表四种结构，绿色是查询一侧，蓝色是段落一侧。</p>
+  <ul>
+    <li><b>(a)</b> 查询和段落各算一个向量，最后比一次。这种最快。</li>
+    <li><b>(b)</b> 查询的词和段落的词两两比较，排成一个矩阵，再从矩阵里算出分数。</li>
+    <li><b>(c)</b> 查询和段落拼在一起，送进 BERT 这样的模型。这种最复杂，段落一侧没法提前算。</li>
+    <li><b>(d)</b> 后期交互（late interaction），红框里的这一种，是 ColBERT 的做法。查询和段落仍然分开编码，每个 token 保留一个向量，打分时才让两边比较。</li>
+  </ul>
+  <p>(d) 的速度介于 (a) 和 (c) 之间。(a) 和 (d) 的段落一侧可以离线算好，查询来了只编码查询。图上面的式子是 (d) 的打分办法，叫 MaxSim：对查询的每个 token，在段落的所有 token 里找出和它最相近的一个，记下这个最大的相似度，再把查询里所有 token 的最大相似度加起来。</p>
 </section>
 
 <section class="sec" id="colbert">
   <h2>ColBERT：每个 token 一个向量，最后才比较</h2>
-  <p>ColBERT 是 Khattab 和 Zaharia 2020 年发表的模型，用的是后期交互。</p>
-  {{fig 52 | ColBERT 的结构。左下是查询编码器，右下是段落的编码器，图上叫文档编码器（Document Encoder），灰色的底表示段落这一侧可以离线做完。中间每个 MaxSim 方框对应查询的一个 token。最上面把所有方框的结果加起来，得到分数。图片来源：<a href="https://arxiv.org/abs/2004.12832">Khattab 和 Zaharia，2020</a>。}}
-  <p>打分的办法叫 MaxSim，分两步。</p>
-  <ol>
-    <li>对查询里的每一个 token，在段落的所有 token 里找出和它最相近的那一个，记下这个最大的相似度。</li>
-    <li>把查询里所有 token 的最大相似度加起来，就是这个段落的分数。</li>
-  </ol>
-  <pre class="code"><code>S(q, d) = 对查询的每个 token i 求和： max over 段落的 token j ( qi · dj )</code></pre>
-  <p>段落里只要有一处和查询里的某个词很相近，这个词的得分就高，不会因为段落里其他不相干的内容被拉低。</p>
+  {{fig 52 |}}
+  <p>这是 ColBERT（<a href="https://arxiv.org/abs/2004.12832">Khattab 和 Zaharia，2020</a>）的结构。左下是查询编码器，右下是文档编码器，灰色的底表示段落这一侧可以离线建好索引（Offline Indexing）。中间每个 MaxSim 方框对应查询的一个 token，它在段落的所有 token 向量里找出和自己最相近的一个。最上面把所有方框的结果加起来，得到这个段落的分数。</p>
 </section>
 
 <section class="sec" id="colbert-results">
   <h2>ColBERT 的成绩</h2>
-  <p>评测用的是 MS MARCO 段落排序数据集，880 万个段落，查询来自必应搜索的真实提问。指标是 MRR@10，下面的数都乘了 100。</p>
-  {{fig 53 | 上面的表是从全部 880 万个段落里检索的结果，下面的表是给 BM25 找出的前 1,000 个段落重排的结果。图片来源：<a href="https://arxiv.org/abs/2004.12832">Khattab 和 Zaharia，2020</a>。}}
-  <p>配图下面的那张表比的是重排。BM25 不重排时 MRR@10 是 16.7。BERT-base 交叉编码器重排之后是 34.7，用 10,700 毫秒。ColBERT 重排之后是 34.9，用 61 毫秒。</p>
-  <p>配图上面的那张表比的是不靠别的检索器、直接从 880 万个段落里检索。ColBERT 直接检索的 MRR@10 是 36.0，每个查询 458 毫秒。这张表显示了重排做不到的一件事：它只能调整候选的先后，候选里没有的段落，它补不回来。ColBERT 只做重排时，Recall@1000 是 81.4%，和它重排的那份 BM25 候选名单完全一样。ColBERT 自己直接检索时，Recall@1000 升到 96.8%。</p>
-  <p>ColBERT 的代价是索引的体积：DPR 每个段落存一个向量，ColBERT 每个 token 存一个向量。</p>
+  {{fig 53 |}}
+  <p>两张表是 ColBERT 论文里的结果，主要看 MRR@10 和延迟（Latency，单位是毫秒）两列。上面的表比的是直接检索：BM25 的两行是 16.7 和 18.7，ColBERT 直接检索（end-to-end）是 36.0，每个查询 458 毫秒。下面的表比的是重排：BERT-base 交叉编码器是 34.7，用 10,700 毫秒，ColBERT 是 34.9，用 61 毫秒。ColBERT 的成绩比 BM25 和表里的很多基线高得多。</p>
+  <aside class="supp">
+    <p>评测用的是 MS MARCO 段落排序数据集，880 万个段落，查询来自必应搜索的真实提问，表里的 MRR@10 都乘了 100。下面的表重排的是 BM25 找出的前 1,000 个段落。</p>
+    <p>上面的表还显示了重排做不到的一件事：它只能调整候选的先后，候选里没有的段落补不回来。ColBERT 只做重排时，Recall@1000 是 81.4%，和它重排的那份 BM25 候选名单完全一样。ColBERT 自己直接检索时，Recall@1000 升到 96.8%。</p>
+  </aside>
 </section>
 
 <section class="sec" id="compare">
   <h2>四种方法放在一起比</h2>
-  <p>在 BM25、DPR、ColBERT 和交叉编码器之间选的时候，可以看四件事：哪些东西能离线算好，查询要多久，它擅长什么，它会在什么地方出问题。</p>
+  {{fig 54 |}}
+  <p>搭 RAG 时检索器有多种选择，应用的领域很杂时更要挑：数据可能是图、图片或各种文档，社交媒体上的帖子和满是专有名词的财务文件也很不一样。这张表从四个方面比较四种方法，下面是它的中文版。延迟的数字来自 Khattab 和 Zaharia（2020）在 MS MARCO 上的测量，DPR 的来自 Karpukhin 等（2020），两者的硬件不同。</p>
   <figure class="plate">
     <table class="tbl">
-      <thead><tr><th scope="col">方法</th><th scope="col">离线能算好的</th><th scope="col">查询的速度</th><th scope="col">擅长</th><th scope="col">短处</th></tr></thead>
+      <thead><tr><th scope="col">方法</th><th scope="col">离线能算好的</th><th scope="col">查询的延迟</th><th scope="col">擅长</th><th scope="col">短处</th></tr></thead>
       <tbody>
-        <tr><th scope="row">BM25<br><span class="muted small">稀疏检索</span></th><td>按词建的倒排索引：每个词出现在哪些文档里</td><td>快。MS MARCO 上每个查询 62 毫秒</td><td>一字不差的匹配：编号、名字、错误码</td><td>换了说法、用了同义词就匹配不上</td></tr>
-        <tr><th scope="row">DPR<br><span class="muted small">双编码器</span></th><td>每个段落一个向量</td><td>快。一台服务器每秒处理 995 个问题</td><td>在整个文档库的规模上按意思匹配</td><td>遇到罕见的字符串容易匹配不上。训练时需要标注好的「查询，段落」样本</td></tr>
-        <tr><th scope="row">ColBERT<br><span class="muted small">后期交互</span></th><td>每个 token 一个向量</td><td>中等。MS MARCO 上从全部段落里检索，每个查询 458 毫秒</td><td>在整个文档库的规模上做 token 一级的匹配</td><td>索引大，向量的个数按 token 算</td></tr>
-        <tr><th scope="row">交叉编码器<br><span class="muted small">BERT-base</span></th><td>什么都没有</td><td>慢。重排 1,000 个段落 10,700 毫秒</td><td>在一小批候选上排得准</td><td>没法给整个文档库逐个打分，只能重排</td></tr>
+        <tr><th scope="row">BM25<br><span class="muted small">稀疏检索</span></th><td>倒排索引，记着每个词出现在哪些文档里</td><td>快，62 毫秒</td><td>一字不差的词：编号、名字、错误码</td><td>换了说法、用了同义词</td></tr>
+        <tr><th scope="row">DPR<br><span class="muted small">双编码器</span></th><td>每个段落一个向量</td><td>快，几十毫秒</td><td>在整个文档库的规模上按意思匹配</td><td>罕见的字符串；需要标注好的样本对</td></tr>
+        <tr><th scope="row">ColBERT<br><span class="muted small">后期交互</span></th><td>每个 token 一个向量</td><td>中等，直接检索 458 毫秒</td><td>在大规模上做 token 一级的匹配</td><td>索引的大小按 token 算</td></tr>
+        <tr><th scope="row">交叉编码器<br><span class="muted small">BERT-base</span></th><td>什么都没有</td><td>慢，每 1,000 个段落 10,700 毫秒</td><td>在一小批候选上排得准</td><td>没法扫过整个文档库</td></tr>
       </tbody>
     </table>
-    <figcaption>BM25、ColBERT、交叉编码器的时间来自 ColBERT 论文在 MS MARCO 上的测量。DPR 的数来自 DPR 论文，数据集和硬件都不同，几个数之间只能比数量级。</figcaption>
   </figure>
-</section>
-
-<section class="sec" id="pipeline">
-  <h2>实际的做法：先检索，再重排</h2>
-  <p>既然快的不够准、准的不够快，实际的系统把它们串成几步来用，每一步处理的数量都比上一步少。</p>
-  <ol>
-    <li><b>检索。</b>用 BM25、向量检索或两者的混合，从整个文档库里取出一批候选。这一步要的是不漏掉。</li>
-    <li><b>重排。</b>用交叉编码器这类更准的模型给候选逐个打分，重新排序。这一步要的是把最相关的排到最前面。</li>
-    <li><b>截取。</b>只把排在最前面的一部分交给语言模型。</li>
-  </ol>
-  <p><a href="chunking.html#contextual-results">第二部分</a>里 Anthropic 的测试给了这种做法的一组数字。他们先检索出前 150 个块，用一个重排模型打分，再取前 20 个交给语言模型。向量检索和 BM25 都补上背景时，前 20 个结果的检索失败率是 2.9%，重排之后降到 1.9%。出处：<a href="https://www.anthropic.com/engineering/contextual-retrieval">Anthropic，2024</a>。</p>
+  <aside class="supp">
+    <p>图上 DPR 一行写的是几十毫秒。DPR 论文报告的是另一种数：一台服务器每秒处理 995 个问题。它的数据集和硬件都和另外三行不同，几个数之间只能比数量级。</p>
+    <p>实际的系统把快的和准的串起来用：先用 BM25、向量检索或两者的混合取出一批候选，再用交叉编码器这类更准的模型重排，只把排在最前面的一部分交给语言模型。<a href="https://www.anthropic.com/engineering/contextual-retrieval">Anthropic 的测试</a>在向量检索和 BM25 都补上背景的基础上，先检索出前 150 个块，重排后取前 20 个，前 20 个结果的检索失败率从 2.9% 降到 1.9%。</p>
+  </aside>
 </section>

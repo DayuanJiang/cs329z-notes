@@ -1,64 +1,58 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>设计模式是对「这类问题通常怎么解」的总结，给的只是大致的解法，用的时候要按自己的情况补完。</li>
-    <li>搭一个基于语言模型的系统，第一个要定的是下一步做什么由谁来决定：写在程序里的叫 workflow，交给模型自己决定的叫 agent。</li>
-    <li>workflow 更好预测，也更容易评估、调试和复现；agent 更灵活，能应付事先想不到的情况，代价是更难预测。</li>
-    <li>能用简单的做法解决，就不要用复杂的做法；真实的系统往往两种都用。</li>
+    <li>设计模式给的只是大致的解法，用的时候要自己把它做完，并且按自己的情况调整。</li>
+    <li>下一步做什么写在程序里的叫 workflow，交给模型自己决定的叫 agent。</li>
+    <li>workflow 更好预测；agent 更灵活，代价是更难预测，也更难评估和优化。</li>
+    <li>真实的系统常常把 workflow 和 agent 组合起来用。</li>
   </ul>
 </section>
 
 <section class="sec" id="patterns">
   <h2>设计模式是什么</h2>
-  <p>设计模式在软件工程里早就很常见，做法是给写代码时反复出现的问题和成熟的解法起一个名字，写下来，让别人可以照着用。最有名的一本书是 1994 年出版的《Design Patterns: Elements of Reusable Object-Oriented Software》，书里一共讲了 23 种模式。</p>
-  {{fig 3 | 左边是那本书的封面。右边是其中一种模式「单例」（Singleton）的示意：一个类只允许有一个实例。图片来源：<a href="https://refactoring.guru/design-patterns/singleton">refactoring.guru</a>。}}
-  <p>搭 agent 系统也可以有设计模式。用模式之前要记住一句话，它出自 Martin Fowler 2003 年的<a href="https://martinfowler.com/ieeeSoftware/patterns.pdf">一篇专栏</a>：</p>
-  <p class="lead-in"><mark>模式是半成品：你总得自己把它做完，并且按自己的环境去调整。</mark></p>
+  {{fig 3 |}}
+  <p>设计模式在软件工程里早就很常见：它们描述写好软件的成熟做法，让代码容易扩展，别人读得懂、能接着用。左边是《Design Patterns: Elements of Reusable Object-Oriented Software》的封面，书里讲了 23 种模式。右边是其中一种模式「单例」（Singleton，一个类只允许有一个实例）的示意。搭 agent 系统也可以有设计模式。</p>
+  {{fig 4 |}}
+  <p>这是 Martin Fowler 的一句话：<mark>模式是半成品，你总得自己把它做完，并且按自己的环境去调整</mark>。模式能帮人理清思路，但不要依赖它，要在它上面做出自己的东西。</p>
+  <aside class="supp">
+    <p>这句话出自 Martin Fowler 2003 年的<a href="https://martinfowler.com/ieeeSoftware/patterns.pdf">一篇专栏</a>。</p>
+  </aside>
+  {{fig 5 |}}
+  <p>搭一个 agent 系统要做很多设计决定。设计模式帮人做这些决定，实际做的时候还要按自己的情况定制解法。</p>
+  {{fig 6 |}}
+  <p>这一讲有三个目标：说清 workflow 和 agent 常见的设计模式，比较 agent 管理上下文的几种设计模式，分析一个实际在用的 agent 运行框架（以 Pi 为例）做了哪些设计决定。</p>
 </section>
 
 <section class="sec" id="spectrum">
   <h2>控制流在谁手里：模型、workflow、agent</h2>
-  <p>按「下一步执行什么」由谁决定，可以把模型、workflow 和 agent 排成一条线。</p>
-  {{fig 9 | 一条线上的三个点。左：模型，它只是一个更大的系统里的一小块，例子是 GPT-6 Sol、Claude Fable 5.1 这样的模型本身。中：workflow，也叫复合 AI 系统（compound AI system），逻辑和编排都写在程序里，例子是邮件分类程序和新闻摘要程序。右：agent，控制流由模型负责，例子是客服 agent 和编程 agent。编排（orchestration）指安排各次模型调用和工具调用谁先谁后、什么情况走哪条分支。}}
-  <p>workflow 是一段程序，里面有若干次模型调用。先做什么、后做什么、什么情况走哪条分支，都写在代码里。agent 是模型在一个循环里调用工具，看到结果后自己决定下一步，直到它认为做完了。Anthropic（开发 Claude 系列模型的公司）在<a href="https://www.anthropic.com/engineering/building-effective-agents">《Building Effective Agents》</a>这篇文章里给的定义和这条线是一致的。</p>
+  {{fig 9 |}}
+  <p>按控制流在谁手里，可以把三样东西排成一条线。左端是模型，它只是一个更大的系统里被调用的一小块，例子是 GPT-6 Sol、Claude Fable 5.1 这样的模型本身。中间是 workflow，也叫复合 AI 系统（compound AI system），逻辑和编排（安排各次调用的先后和分支）都写在程序里，例子是邮件分类程序和新闻摘要程序。右端是 agent，控制流由模型负责，例子是客服 agent 和编程 agent。</p>
 </section>
 
 <section class="sec" id="tradeoff">
   <h2>可预测和灵活很难兼得</h2>
-  <p>控制流放在哪里，决定了系统的两个性质：有多好预测，和有多灵活。</p>
-  {{fig 10 | 一张手绘的示意图。纵轴是可预测的程度，横轴是自主的程度，也就是有多少决定交给模型自己来做。workflow 在左上角，agent 在右下角，中间是一条下降的曲线。图上没有刻度，只表示方向。图片来源：<a href="https://www.langchain.com/blog/how-to-think-about-agent-frameworks">LangChain 的文章</a>。}}
-  <ul>
-    <li><b>workflow 更好预测。</b>控制流在程序逻辑里，会发生什么是事先写明的。这也让它更容易评估、更容易优化，出了问题更容易复现和调试。</li>
-    <li><b>agent 更灵活。</b>控制流在模型手里，它可以按看到的情况临时调整。同一个 agent 每次运行走过的步骤都可能不一样，所以更难预测，也更难评估和优化。</li>
-  </ul>
+  {{fig 10 |}}
+  <p>这是一张手绘的示意图，没有刻度。纵轴是可预测的程度，横轴是自主的程度，也就是控制流有多少在模型手里、系统采取行动有多灵活。workflow 在左上角：控制流在程序逻辑里，会发生什么是事先写明的，所以更好预测。agent 在右下角：控制流在模型的决定里，所以更能适应、更灵活，但也更难预测，更难评估和优化。</p>
 </section>
 
 <section class="sec" id="example">
   <h2>一个例子：处理邮件</h2>
-  <p>下面的图把两种结构放在一起看。左边是一个处理邮件的 workflow：收到一封邮件，把里面提到的日程提取出来，给每个日程挑一个表情符号，再加到日历里。右边是 agent 的一般结构。</p>
-  {{fig 11 | 左：workflow 的流程图。从开始到 extract（提取日程），再到 pick_emoji（挑表情符号），再到 add_to_calendar（加进日历），最后结束。右：agent 的流程图。model 和 tools 之间来回循环，由 model 决定什么时候走到结束。}}
-  <p>左图里有几步、按什么顺序，都是写程序的人定的，每次运行走的都是这张图。右图只有一个循环。如果把每次运行实际走过的路径画出来，每次都可能是不同的形状。</p>
+  {{fig 11 |}}
+  <p>左边是一个处理邮件的 workflow：提取邮件里的日程（extract），挑一个表情符号（pick_emoji），加进日历（add_to_calendar），然后结束；从 extract 还有一条虚线直接通到结束。右边是 agent：模型不断调用工具（tools），拿回观察结果，再调用工具，直到它自己决定结束。</p>
 </section>
 
 <section class="sec" id="compare">
   <h2>workflow 和 agent 的对照</h2>
-  <p>下面的表从四个方面对照 workflow 和 agent。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col"></th><th scope="col">workflow</th><th scope="col">agent</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">控制流在哪里</th><td>在代码里</td><td>在语言模型手里：调用哪个工具、下一步做什么，由它决定</td></tr>
-        <tr><th scope="row">怎样适应不同的输入</th><td>靠事先写好的分支、routing 和循环，和普通的软件一样</td><td>根据观察结果选择下一步</td></tr>
-        <tr><th scope="row">最适合什么任务</th><td>结构清楚、可以重复的任务</td><td>需要探索、需要临场做决定的任务</td></tr>
-        <tr><th scope="row">例子</th><td>给一张客服工单分类，检索出相关的规定，起草一封自动回复</td><td>用工具去调查工单里的问题，并把它解决掉</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>最后一行的两个例子都是处理客服工单，差别在于要做到哪一步。只需要在收到工单时自动回一封信，流程是固定的，workflow 就能做。需要真的把问题解决掉，就得先查清问题出在哪里，查的过程事先写不出来，这时才需要 agent。</p>
-</section>
-
-<section class="sec" id="choose">
-  <h2>怎么选</h2>
-  <p>选哪一种，先看任务的步骤能不能事先写出来。Anthropic 的文章建议先找能解决问题的最简单的做法，只有确实需要时才增加复杂度。任务定义明确时用 workflow。很难或无法预测要多少步、也写不出一条固定的路径时，用 agent，前提是对模型的决定有一定的信任，并且环境（模型的动作作用到的外部对象，它执行动作并返回结果）是可信的。</p>
-  <p>两种做法可以一起用。真实的系统常常把它们组合起来：一个 workflow 的某一步可以是一个 agent，一个 agent 也可以把一部分工作交给一个固定的 workflow 去做。</p>
+  {{fig 12 |}}
+  <p>这张表从四个方面对照两者。</p>
+  <ul>
+    <li><b>控制流。</b>workflow 的控制流在代码里。agent 的控制流在语言模型（LLM）手里，调用哪个工具、下一步做什么由它决定。</li>
+    <li><b>怎样适应。</b>workflow 靠事先写好的分支、routing 和循环，和普通的软件一样。agent 根据观察结果选择下一步，所以每次运行走过的路径都可能不一样。</li>
+    <li><b>最适合的任务。</b>workflow 适合结构清楚、可以重复的任务。agent 适合需要探索和灵活决定的任务。</li>
+    <li><b>例子。</b>两个例子都是处理客服工单。只需要自动回一封信时，给工单分类、检索出相关的规定、起草回复，这几步是固定的，workflow 就能做。需要真的解决工单里的问题时，要由 agent 用工具去调查和处理。</li>
+  </ul>
+  <p>表下面的一句话是：真实的系统常常把 workflow 和 agent 组合起来用。</p>
+  <aside class="supp">
+    <p>怎么选，Anthropic（开发 Claude 系列模型的公司）的文章<a href="https://www.anthropic.com/engineering/building-effective-agents">《Building Effective Agents》</a>有一条建议：先找能解决问题的最简单的做法，只有确实需要时才增加复杂度。任务定义明确时用 workflow。很难或无法预测要多少步、也写不出一条固定的路径时用 agent，前提是对模型的决定有一定的信任，并且环境（模型的动作作用到的外部对象，它执行动作并返回结果）是可信的。</p>
+  </aside>
 </section>

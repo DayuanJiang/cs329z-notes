@@ -4,68 +4,62 @@
     <li>推理分两个阶段：prefill 是读 prompt，整段输入的所有 token 一次并行算完；decode 是写回答，一次只生成一个 token。</li>
     <li>每个 token 的 key 和 value 算过一次就存下来，后面生成 token 时直接用，存下来的这部分叫 KV cache，它随上下文变长而变大。</li>
     <li>prefill 受 GPU 的算力限制，decode 受内存带宽限制，内存带宽是数据从内存送到计算单元的速度。</li>
-    <li>推测解码用一个小模型先起草几个 token，再让大模型一次检查完，每个 token 被选中的概率和只用大模型时相同。</li>
+    <li>推测解码用一个小模型先起草几个 token，再让大模型一次检查完，用来加快生成。</li>
   </ul>
 </section>
 
 <section class="sec" id="gpu">
   <h2>先看硬件：GPU 擅长什么</h2>
-  <p>语言模型的计算几乎全是矩阵相乘，跑在 GPU 上。GPU 的重点是算力：把大量同样的运算同时分给非常多的计算单元。</p>
-  {{fig 121 | CPU 和 GPU 内部的示意。左边的 CPU 有一个大的控制单元、四个算术逻辑单元（ALU）和一大块缓存。右边的 GPU 是一大片排得很密的小计算单元，控制和缓存只占左边窄窄的一条。图片来源：<a href="https://developer.nvidia.com/blog/cuda-refresher-reviewing-the-origins-of-gpu-computing/">NVIDIA 开发者博客</a>。}}
+  {{fig 121 |}}
+  <p>语言模型的计算跑在 GPU 上。左边的 CPU 有一个大的控制单元、四个算术逻辑单元（ALU）和一大块缓存，它按指令调度、分支。右边的 GPU 是一大片排得很密的小计算单元，控制和缓存只占左边窄窄的一条：它看重的是尽量大的算力，把大量并行的运算一起交给这些单元。</p>
 </section>
 
 <section class="sec" id="roofline">
   <h2>屋顶线模型：速度受算力限制，还是受内存带宽限制</h2>
-  <p>一段程序在一块芯片上最快能跑多快，受两样东西限制：芯片的算力，和内存带宽。屋顶线模型（Roofline model）把这两个限制画在一张图上。</p>
-  {{fig 122 | 屋顶线模型。横轴是算术强度，纵轴是能达到的每秒浮点运算次数。粉色的水平线是芯片算力的上限（Peak FLOP/s），蓝色的斜线由内存带宽（Bandwidth GB/s）决定。绿色虚线左边是受带宽限制的区域，右边是受算力限制的区域。图片来源：<a href="https://docs.nersc.gov/tools/performance/roofline/">NERSC 的文档</a>。}}
-  <p>算术强度是一段程序每搬运一个字节的数据，要做多少次浮点运算。算术强度低时，每读一点数据只做很少的计算，计算单元在等数据，速度由内存带宽决定，这叫受带宽限制。算术强度高时，读进来的数据要做大量计算，数据供得上，速度由芯片的算力决定，这叫受算力限制。</p>
+  {{fig 122 |}}
+  <p>屋顶线模型（Roofline model）把限制速度的两样东西画在一张图上。横轴是算术强度，也就是每搬运一个字节的数据要做多少次浮点运算；纵轴是能达到的每秒浮点运算次数，可以理解成一秒能做多少次乘法。粉色的水平线是芯片算力的上限（Peak FLOP/s）。蓝色的斜线由带宽（Bandwidth GB/s）决定，带宽是每秒能把多少数据送到 GPU 上，数据送到了才能算。绿色虚线左边，速度卡在数据的传输上，叫受带宽限制；右边，速度卡在芯片的算力上，叫受算力限制。</p>
 </section>
 
 <section class="sec" id="phases">
   <h2>两个阶段：prefill 和 decode</h2>
-  <p>一次推理里，模型要做两件性质不同的事。</p>
-  {{fig 123 | 上面一行是 prompt「The quick brown fox」，四个 token 在 prefill 阶段一起处理，prefill 结束时算出第一个输出 token「jumps」。之后进入 decode 阶段，每一步读进刚生成的那个 token，再生成下一个 token。最上面的虚线表示前面各个 token 的 key 和 value 被保存下来，供后面每一步使用。图片来源：技术咨询公司 <a href="https://huggingface.co/blog/tngtech/llm-performance-prefill-decode-concurrent-requests">TNG 在 Hugging Face 上的文章</a>。}}
-  <p>prefill 处理整段 prompt。prompt 里所有 token 一开始就全部已知，同时进入模型，过一遍全部算完，最后得到对下一个 token 的预测。decode 生成后面的每一个输出 token，第二个输出 token 要等第一个出来才能算，所以只能一个一个地生成。</p>
+  {{fig 123 |}}
+  <p>一次推理分两个阶段。prefill 处理 prompt：图上「The quick brown fox」四个 token 一起送进模型，过一遍就算出第一个输出 token「jumps」。之后是 decode：每一步读进刚生成的那个 token，再生成下一个，一次只出一个。最上面的虚线写着 cached，表示前面各个 token 的 key 和 value 被存下来，供后面每一步使用。</p>
+  {{fig 124 |}}
+  <p>prefill 就是<a href="transformer.html#attention">第二部分</a>算过的那一遍：图上「The class was about」四个 token 同时经过注意力层，Q、K、V 都有四行。整段 prompt 的 token 一开始就都有了，比如把一篇文章贴给模型请它修改，模型过一遍就能全部处理完。这里面有大量的矩阵相乘。</p>
 </section>
 
 <section class="sec" id="kvcache">
   <h2>decode 时哪些要重算：KV cache</h2>
-  <p class="lead-in">生成下一个 token 时，注意力层要用到前面所有 token 的 key 和 value。如果什么都不存，每一步都得把前面的 token 重新算一遍。实际上不用重算：<mark>每个 token 的 key 和 value 算一次就存下来</mark>，后面每一步直接拿来用。</p>
-  {{fig 131 | decode 到第四个 token「about」的那一步。Q 里只有 about 自己的一行。K 和 V 里有四个 token 的内容：前三个是之前存下来的，新加的是 about 的。注意力的分数只有最下面一行，输出也只有一行。}}
-  <p>每一步算完，除了 key 和 value，其余的中间结果都可以清掉。</p>
-  {{fig 133 | 四个 token 处理完之后留下来的只有 K 和 V 两块，这就是 KV cache。}}
-  <ul>
-    <li><b>它随上下文线性增长。</b>每多一个 token，每一层就多存一组 key 和 value。上下文越长，KV cache 占的内存越多。</li>
-    <li><b>它依赖前面所有的内容。</b>一个 token 在第一层的 key 和 value 只由它自己和它的位置算出来，从第二层起都是在它前面那些 token 的基础上算出来的。前面的内容一变，后面那些 token 存下来的这部分 KV cache 就不能再用。这一点对怎样安排上下文影响很大，见<a href="context.html#cache">第八部分</a>。</li>
-  </ul>
+  {{fig 125 |}}
+  <p>decode 的第一步只处理一个 token「The」。Q、K、V 都只有一行，注意力分数只有左上角的一个，输出也只有一行。</p>
+  {{figs 131 132 |}}
+  <p>左图是 decode 到第四个 token「about」的那一步：Q 里只有 about 自己的一行，K 和 V 里有四个 token 的内容，前三个是前面几步留下的，注意力分数只算最下面一行。每一步算完，不再需要的中间结果都清掉，就是右图。留下的只有 K 和 V，因为生成下一个 token 总要用到完整的 K 和 V。</p>
+  {{fig 133 |}}
+  <p>留下来的这两块就是 KV cache。<mark>每个 token 的 key 和 value 算一次就存着</mark>，decode 时在内存里越变越大的就是它。怎样管理 KV cache 对安排上下文很要紧，见<a href="context.html#cache">第八部分</a>。</p>
 </section>
 
 <section class="sec" id="bound">
   <h2>为什么 prefill 受算力限制，decode 受内存带宽限制</h2>
-  <p>现在把两个阶段标到屋顶线模型的图上。</p>
-  {{fig 134 | 同一张屋顶线图，加上了两个标签：Decode 在受带宽限制的一侧，Prefill 在受算力限制的一侧。}}
-  <p>prefill 的算术强度高：模型的权重读进来一次，就要和 prompt 里所有 token 的向量做矩阵相乘，所以它受算力限制。decode 的算术强度低：每生成一个 token，都要把模型的权重和已有的 KV cache 读一遍，但只为一个 token 做计算，所以它受内存带宽限制，算力用不满。</p>
+  {{fig 134 |}}
+  <p>同一张屋顶线图上加了两个标签。Prefill 在受算力限制的一侧：读进来的只有权重和这些 token 的向量，数据不多，却要做大量的矩阵相乘。Decode 在受带宽限制的一侧：一次只为一个 token 做计算，算力用不满，时间花在搬运数据上。</p>
 </section>
 
 <section class="sec" id="metrics">
   <h2>两个指标，和它们对价格的影响</h2>
-  <p>两个阶段各自对应一个衡量快慢的指标。</p>
-  {{fig 135 | 一次请求的时间线。橙色的一段是 prefill，对应的指标是首个 token 的时间（time to first token）。蓝色的一串点是 decode，每个点是一个输出 token，对应的指标是每个输出 token 的时间（time per output token）。}}
-  <p>首个 token 的时间量的是从发出请求到看到第一个输出 token 要等多久，由 prefill 决定。每个输出 token 的时间量的是之后每生成一个 token 要多久，由 decode 的单步决定。</p>
-  <p>按 token 算，prefill 处理一个输入 token，比 decode 生成一个输出 token 快得多。TNG 的文章指出，这就是商业 API 的输入 token 比输出 token 便宜很多的原因。agent 用掉的 token 大部分是读进去的输入，按便宜的那一种价格计费。</p>
+  {{fig 135 |}}
+  <p>图是一次请求的时间线。橙色的一段是 prefill，对应的指标是首个 token 的时间（time to first token）。蓝色的一串点是 decode，每个点是一个输出 token，对应的指标是每个输出 token 的时间（time per output token）。</p>
+  <aside class="supp">
+    <p>按 token 算，prefill 处理一个输入 token，比 decode 生成一个输出 token 快得多。<a href="https://huggingface.co/blog/tngtech/llm-performance-prefill-decode-concurrent-requests">TNG 的文章</a>指出，这就是商业 API 的输入 token 比输出 token 便宜很多的原因。agent 用掉的 token 大部分是读进去的输入，按便宜的那一种价格计费。</p>
+  </aside>
 </section>
 
 <section class="sec" id="speculative">
   <h2>推测解码：小模型起草，大模型一次检查</h2>
-  <p>decode 阶段 GPU 的算力有富余。推测解码（speculative decoding）用这份富余的算力，让大模型一次处理好几个 token。它用到两个模型：大模型是真正要用的那个模型，小模型很小、很快，只用来起草。</p>
-  {{fig 136 | 左边：小模型从「Once」开始，一个接一个地生成 upon、a、time、there，图上把它标作起草模型（Draft Model）。右边：大模型把「Once upon a time」一次读进去，同时给出每个位置上它自己的判断，图上把它标作目标模型（Target Model）。前三个和起草的一致，打勾；第四个 there 不一致，打叉。}}
-  <ol>
-    <li><b>起草。</b>小模型按普通的方式一个一个地生成几个 token。</li>
-    <li><b>检查。</b>把这几个 token 交给大模型。因为这些 token 已经全部已知，大模型可以像 prefill 那样一次并行算完，得到每个位置上它自己的概率分布。</li>
-    <li><b>接受或拒绝。</b>从前往后比。拿 greedy 来说：起草的 token 如果正是大模型在这个位置上概率最高的那个，就接受。遇到第一个不一致的位置，就在那里换成大模型自己的选择，后面的草稿作废，再从这里重新起草。</li>
-  </ol>
-  <p>如果草稿全被接受，大模型过一遍就得到了好几个 token。用 greedy 时，结果和只用大模型时相同。按概率随机抽时，接受的规则换成一种按概率决定收下还是丢掉的办法，每个 token 最后被选中的概率也和只用大模型时相同。所以按算法，小模型只影响速度，不影响质量。</p>
-  <p>下面的图来自 Chen 等 2023 年的论文。</p>
-  {{fig 137 | 三张小图的横轴都是每轮起草的 token 数。左：生成 128 个 token 的平均时间。中：草稿被接受的比例。右：一轮起草加检查的总时间。蓝线是 HumanEval（写代码的测试），橙线是 XSum（写摘要的测试）。图上方的红字写的是：有些领域比别的领域更好预测。图片来源：<a href="https://arxiv.org/abs/2302.01318">Chen 等，2023</a>。}}
-  <p>这篇论文报告生成速度提高到 2 到 2.5 倍。中间那张图里，HumanEval 的接受率一直高于 XSum，所以代码任务加速更多：代码里有大量小模型也能猜对的内容。</p>
+  {{fig 136 |}}
+  <p>decode 时算力有富余，推测解码（speculative decoding）让大模型一次处理好几个 token。左边：一个很小的模型从「Once」开始，按普通的 decode 一个一个生成 upon、a、time、there，图上叫起草模型（Draft Model）。右边：真正要用的大模型把这几个 token 一次读进去，同时算出每个位置上它自己的概率，图上叫目标模型（Target Model）。以 greedy 为例，逐个检查起草的 token 是不是大模型在这个位置上最可能的那个：前三个是，打勾；第四个 there 不是，打叉，草稿在这里被拒绝，回到小模型从这里接着起草。</p>
+  <aside class="supp">
+    <p>在第一个不一致的位置，换成大模型自己的选择，后面的草稿作废。用 greedy 时，结果和只用大模型时相同。按概率随机抽时，接受的规则换成一种按概率决定收下还是丢掉的办法，每个 token 最后被选中的概率也和只用大模型时相同。所以按算法，小模型只影响速度，不影响质量。</p>
+  </aside>
+  {{fig 137 |}}
+  <p>三张小图的横轴都是每轮起草的 token 数。左图是生成 128 个 token 的平均时间，开始起草之后时间明显缩短。中间是草稿被接受的比例，蓝线 HumanEval 是写代码的测试，橙线 XSum 是写摘要的测试。代码的接受率一直更高，红字说的就是这一点：有些领域比别的领域更好预测，代码可能就是更容易建模的一类。右图是一轮起草加检查的总时间，起草的 token 越多，一轮花的时间越长。</p>
 </section>

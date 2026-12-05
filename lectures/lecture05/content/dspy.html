@@ -1,80 +1,44 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>DSPy 有三个核心概念：signature 声明模型的输入和输出，module 决定用什么方式调用模型，optimizer 根据数据和度量自动改进程序。这一页讲前两个，优化器在<a href="optimizer.html">第三部分</a>。</li>
-    <li>signature 里最少只要写出字段的名字，类型、字段描述和任务说明都可以按需要加上。发给模型的 prompt 由 DSPy 按固定的规则拼出来，拼的过程不调用模型。</li>
+    <li>DSPy 有三个核心概念：signature 严格规定模型的输入和输出，module 把 signature 和程序逻辑组合成可以调用的函数，optimizer 改进程序里的 prompt 或权重，它放在<a href="optimizer.html">第三部分</a>讲。</li>
+    <li>signature 里最少只要写出字段的名字，类型、字段描述和任务说明都可以按需要加上。</li>
+    <li>把 signature 变成 prompt 的转换是确定性的，不调用模型。</li>
     <li>换一种推理方式只需要换 module，signature 不用改。</li>
-    <li>自定义的 module 里可以把几次模型调用和普通的 Python 代码写在一起。步骤的顺序和分支都由代码决定，这样的程序就是一个 workflow。</li>
+    <li>自定义的 module 里可以把几次模型调用和普通的 Python 代码写在一起，编排的逻辑都在代码里，这样的程序就是一个 workflow。</li>
   </ul>
 </section>
 
 <section class="sec" id="three">
   <h2>三个概念：signature、module、optimizer</h2>
-  <p>以前要让模型做一件事，得手写一段 prompt，说明任务和回答的格式。DSPy 是为了减少甚至省掉这种手写而做的一个 Python 框架，出自斯坦福大学 Omar Khattab 等人 2023 年的<a href="https://arxiv.org/abs/2310.03714">论文</a>，官方文档在 <a href="https://dspy.ai/">dspy.ai</a>。</p>
-  <p class="lead-in">它的主张是：<mark>用代码声明你要模型做什么，prompt 的具体措辞交给框架去生成和改进</mark>。</p>
-  <p>DSPy 有三个概念。下表的第三列是它们在日历程序这个例子里各指什么。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">概念</th><th scope="col">是什么</th><th scope="col">在日历程序里</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">signature<br><span class="muted small">签名</span></th><td>严格地规定语言模型的输入字段和输出字段，回答「要什么」</td><td>输入是一封邮件，输出是日程的名称、日期、开始时间和时长</td></tr>
-        <tr><th scope="row">module<br><span class="muted small">模块</span></th><td>把 signature 和程序逻辑组合成可以调用的函数，回答「怎么做」</td><td>先提取日程，再挑一个表情符号，最后调用日历的接口</td></tr>
-        <tr><th scope="row">optimizer<br><span class="muted small">优化器</span></th><td>改进程序里的 prompt 或模型权重（模型里经过训练得到的参数），让一个度量的分数尽量高</td><td>提高一个小模型的提取准确率</td></tr>
-      </tbody>
-    </table>
-  </figure>
-</section>
-
-<section class="sec" id="example">
-  <h2>贯穿整讲的例子：把邮件里的日程加到日历</h2>
-  <p>日历程序会用 DSPy、LangGraph、Temporal 各写一遍，程序做的事一样，方便比较三者的写法和各自提供的功能。</p>
-  <p>日历是一个叫 tinycal 的小应用，有一个网页界面。它提供七个 Python 函数，用来查看、添加、修改和删除日程，以及查当天的日期和空闲的时段。这七个函数既可以由程序直接调用，也可以原样交给 agent 当工具用。</p>
-  <p>模型通过 OpenRouter（一个用同一套接口转接多家模型的服务）调用，默认用的是 <code>openai/gpt-5.4-nano</code>，代码里这个模型对象叫 <code>dspy_llm</code>。页面上的代码和输出都取自配套仓库 <a href="https://github.com/cs329z/lecture5-frameworks">cs329z/lecture5-frameworks</a> 里的 notebook，也就是把代码和运行结果放在一起的文档。</p>
+  {{fig 20 |}}
+  <p>现在讲到这条线中间的位置：写 workflow 和复合 AI 系统的框架。先讲 DSPy，再讲 LangGraph。</p>
+  {{fig 22 |}}
+  <p>DSPy 有三个核心概念。signature 回答「要什么」：严格规定语言模型的输入和输出。module 回答「怎么做」：把 signature 和程序逻辑组合成可以调用的函数，决定模型用什么方式得到这些输出。optimizer（优化器）改进程序里的 prompt 或权重（模型里经过训练得到的参数），让度量的分数尽量高。</p>
+  <p>后面的演示都围绕一个小的日历应用 tinycal。它有一个网页界面，并提供添加、删除、移动日程这样的函数，充当程序要调用的外部工具。演示默认用的模型是 gpt-5.4-nano。同一个小程序会用 DSPy、LangGraph、Temporal 各写一遍：读一封邮件，里面提到日程的话，提取它的名称、日期、开始时间和时长，挑一个表情符号，再加到日历上。下面把它叫作日历程序。</p>
 </section>
 
 <section class="sec" id="string">
   <h2>最简单的 signature：一个字符串</h2>
-  <p>signature 最简单的写法是一个字符串，箭头左边是输入字段，右边是输出字段。下面三行就是一个能对话的程序：</p>
-  <pre class="code"><code>signature = "message -&gt; response"
-chat = dspy.Predict(signature)
-
-print(chat(message="Hello, how are you?").response)</code></pre>
-  <p><code>dspy.Predict</code> 是最简单的 module，它拿到 signature 之后生成一个可以调用的对象。调用时传入的参数名 <code>message</code>，和取结果时用的属性名 <code>response</code>，都和 signature 里写的字段名一致。</p>
-  <p>要让模型做情感分类，把输出字段改个名字就行：</p>
-  <pre class="code"><code>sentiment_signature = "message -&gt; sentiment"
-sentiment_classifier = dspy.Predict(sentiment_signature)
-
-print(sentiment_classifier(message="I am very happy today!").sentiment)
-print(sentiment_classifier(message="I am very angry today!").sentiment)
-print(sentiment_classifier(message="I am very confused today!").sentiment)</code></pre>
-  <p>三次调用的输出依次是 <code>positive</code>、<code>Negative</code>、<code>negative</code>。大小写不统一，「情感」有哪几种取值也完全由模型自己决定，因为这个 signature 只给了一个字段名，没有规定输出该是什么样子。</p>
+  {{fig 25 |}}
+  <p>signature 最简单的写法是一个字符串，箭头左边是输入字段，右边是输出字段。这里输入是 message，输出是 response，三行代码就是一个能对话的程序。<code>dspy.Predict</code> 是最简单的 module，它按 signature 给模型一个 prompt。调用时传入的参数名 <code>message</code> 和取结果用的属性名 <code>response</code>，都和 signature 里写的字段名一致。最下面一行是模型的回答。</p>
+  {{fig 26 |}}
+  <p>signature 适合做有结构的输入输出。把输出字段改名叫 sentiment，就得到一个情感分类器，不用另外写 prompt 去说明回答的格式。三句话的输出依次是 positive、Negative、negative，红字指出的问题是三个输出的格式不统一，这里是大小写不一致。「情感」有哪些取值也由模型自己决定，因为这个 signature 没有严格规定输出该是什么样子。</p>
 </section>
 
 <section class="sec" id="typed">
   <h2>给字段加上类型</h2>
-  <p>解决办法是给字段标上类型。下面把输出限定为三个取值之一，并且多要一个浮点数表示把握有多大：</p>
-  <pre class="code"><code>typed_signature = "message: str -&gt; sentiment: " \
-   "Literal['positive','negative','neutral'], confidence: float"
-typed_sentiment_classifier = dspy.Predict(typed_signature)
-
-print(typed_sentiment_classifier(message="I am very happy today!"))</code></pre>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">输入的句子</th><th scope="col">sentiment</th><th scope="col" class="r">confidence</th></tr></thead>
-      <tbody>
-        <tr><td>I am very happy today!</td><td>positive</td><td class="r">0.98</td></tr>
-        <tr><td>I am very angry today!</td><td>negative</td><td class="r">0.9</td></tr>
-        <tr><td>I am very confused today!</td><td>negative</td><td class="r">0.86</td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>加了类型之后，<code>sentiment</code> 一定是三个取值之一，<code>confidence</code> 一定是浮点数。两个值都装在 DSPy 返回的 <code>Prediction</code> 对象里，按字段名取用。</p>
-</section>
-
-<section class="sec" id="prompt">
-  <h2>signature 变成了什么 prompt</h2>
-  <p>模型只认文字，所以 signature 最后还是要变成一段 prompt。DSPy 里做这件事的部件叫 adapter（适配器）。调用 <code>dspy_llm.inspect_history(n=1)</code> 可以把最近一次发给模型的内容原样打印出来。上面那个带类型的 signature，发出去的 system message（对话开头给模型的总说明）节选如下：</p>
-  <pre class="code"><code>Your input fields are:
+  {{fig 27 |}}
+  <p>解决办法是给字段标上类型。这里 message 是字符串，sentiment 限定为 positive、negative、neutral 三个取值之一，后面多要一个浮点数 confidence 表示把握有多大。三句话的结果依次是 positive 和 0.98，negative 和 0.9，negative 和 0.86，都装在 DSPy 返回的 <code>Prediction</code> 对象里。</p>
+  <h3 id="prompt">signature 变成了什么 prompt</h3>
+  <p>把 signature 变成 prompt 的部件叫 adapter（适配器）。它生成的 prompt 先列出输入字段和输出字段，再规定每次交互的格式：每个字段有一个标记，值填在标记下面。模型按这个格式回答，DSPy 检查格式对不对，再把回答解析成 <code>Prediction</code>。</p>
+  <ul>
+    <li>这个转换是确定性的，由普通的代码完成，不经过语言模型。</li>
+    <li>模型没有按格式回答时，DSPy 有后备的办法：先用聊天格式的 adapter，失败了换成要求输出 JSON 的 adapter，也可以加自己写的 adapter，都不行才报错。</li>
+  </ul>
+  <aside class="supp">
+    <p>上面那个带类型的 signature 实际发给模型的内容，开头部分节选如下。调用 <code>dspy_llm.inspect_history(n=1)</code> 可以把它打印出来。</p>
+    <pre class="code"><code>Your input fields are:
 1. `message` (str):
 Your output fields are:
 1. `sentiment` (Literal['positive', 'negative', 'neutral']):
@@ -86,102 +50,38 @@ All interactions will be structured in the following way, with the appropriate v
 
 [[ ## sentiment ## ]]
 {sentiment}        # note: the value you produce must exactly match (no extra characters) one of: positive; negative; neutral
-...
-In adhering to this structure, your objective is:
-        Given the fields `message`, produce the fields `sentiment`, `confidence`.</code></pre>
-  <p>模型的回答也按同样的标记来写，DSPy 按这些标记把回答切开，转成对应的 Python 类型，放进 <code>Prediction</code>。关于这个转换，有两点值得知道。</p>
-  <ul>
-    <li><b>它是确定性的。</b>从 signature 到 prompt 是普通的代码按规则拼字符串，不经过语言模型。</li>
-    <li><b>格式由 DSPy 检查。</b>模型的回答如果切不开，或者类型对不上，DSPy 会发现。上面这种格式出自名叫 ChatAdapter 的 adapter。它解析失败时，会换成要求模型输出 JSON 的 JSONAdapter 把请求重发一次，还是不行才报错。</li>
-  </ul>
+...</code></pre>
+  </aside>
 </section>
 
 <section class="sec" id="class">
   <h2>用类来写 signature</h2>
-  <p>字段一多，字符串就不好读了。signature 也可以写成一个类。下面这个类就是后面一直在用的「提取日程」：</p>
-  <pre class="code"><code>import datetime as dt
-
-class ExtractEvent(dspy.Signature):
-    """Extract event details from an email."""
-    email: str = dspy.InputField()
-    event_name: str | None = dspy.OutputField()
-    date: dt.date | None = dspy.OutputField()
-    start: dt.time | None = dspy.OutputField(desc="24-hour clock")
-    duration_minutes: int | None = dspy.OutputField(desc="duration of the event in minutes, if known")
-
-extract = dspy.Predict(ExtractEvent)
-extract(email="We have a meeting scheduled for this Friday, October 9th at 10 AM PST.")</code></pre>
-  <p>运行的结果是 <code>event_name='meeting'</code>、<code>date=datetime.date(2026, 10, 9)</code>、<code>start=datetime.time(10, 0)</code>、<code>duration_minutes=None</code>。日期和时间已经是 Python 的日期和时间对象，后面的代码可以直接用。</p>
-  <p>类里的每一样东西都会进到 prompt 里。下表里的文档字符串（docstring）指紧跟在 <code>class</code> 那一行下面、用三个引号括起来的说明文字。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col">signature 里写的</th><th scope="col">作用</th><th scope="col">在 prompt 里的样子</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">文档字符串</th><td>任务说明。DSPy 把它当作这个 signature 的指令</td><td><code>your objective is: Extract event details from an email.</code></td></tr>
-        <tr><th scope="row">字段名</th><td>告诉模型这个字段该填什么</td><td><code>[[ ## date ## ]]</code></td></tr>
-        <tr><th scope="row">类型</th><td>规定这个字段的格式。<code>| None</code> 表示邮件里没有这一项时可以留空</td><td>要求取值符合一个 JSON schema（描述数据格式的规范），比如日期格式的字符串或 null</td></tr>
-        <tr><th scope="row"><code>desc</code></th><td>对这个字段的补充提示</td><td>跟在字段名后面，比如 <code>24-hour clock</code></td></tr>
-      </tbody>
-    </table>
-  </figure>
-  <p>由此可以回答四个常见的问题。</p>
+  {{fig 28 |}}
+  <p>字段一多，字符串就不好读了，signature 也可以写成一个类。图上的 <code>ExtractEvent</code> 就是日历程序里提取日程的那一步：输入是邮件，输出是日程的名称、日期、开始时间和以分钟计的时长。类型可以写得相当自由，日期和时间直接用 Python 的 <code>datetime</code> 类型，<code>| None</code> 表示邮件里没有这一项时可以留空。<code>desc</code> 是给字段的提示，比如开始时间用 24 小时制，它也会进到 prompt 里。下半部分是一封会议邮件的提取结果：名称 meeting，日期 2026 年 10 月 9 日，开始时间 10:00，时长为空。</p>
+  <p>关于这种写法，有四点要知道。</p>
   <ul>
-    <li>模型凭什么知道 <code>date</code> 这个字段填什么：关于这个字段本身，模型看到的是字段名、类型和 <code>desc</code>。</li>
-    <li>模型能不能多输出一点：不能。输出有哪些字段由 signature 规定，模型只能填这些字段。</li>
-    <li>邮件里有两个日期怎么办：把规则写进文档字符串，比如「有多个日期时取第一个」。</li>
-    <li>文档字符串要写多细：可以把任务里关键的、必须遵守的要求写上，细枝末节留给优化器去补。自己手写一份详细的任务说明也可以，之后如果再用优化器，它会从你写的这一版出发继续改。</li>
+    <li>模型凭什么知道 date 这个字段填什么：凭字段名和类型，加了 <code>desc</code> 的话还有这句描述。</li>
+    <li>模型能不能多输出一点：不能。输出有哪些字段由 signature 规定。</li>
+    <li>邮件里有两个日期怎么办：把规则写进类开头的文档字符串（docstring），比如「有多个日期时取第一个」。DSPy 把文档字符串用作 system prompt（对话开头给模型的总说明）。</li>
+    <li>文档字符串要写多细：取决于任务。可以把关键的、必须遵守的要求写上，细节留给优化器去补。自己手写完整的 prompt 也可以，之后再用优化器，它会从你写的这一版出发继续改。</li>
   </ul>
 </section>
 
 <section class="sec" id="module">
   <h2>module：换一种推理方式</h2>
-  <p>有时想让模型在给答案之前，先把推理写出来。在 DSPy 里做这件事不用改 signature，只要把 <code>dspy.Predict</code> 换成 <code>dspy.ChainOfThought</code>：</p>
-  <pre class="code"><code>extract_cot = dspy.ChainOfThought(ExtractEvent)
-extract_cot(email="We have a meeting scheduled for this Friday, October 9th at 10 AM PST.")</code></pre>
-  <p>结果里多了一个排在最前面的字段 <code>reasoning</code>，内容是模型的推理，后面四个字段和之前一样。<code>ChainOfThought</code> 做的事很简单：在输出字段的最前面加一个 <code>reasoning</code>。模型是从前往后生成文字的，排在最前面的字段最先生成，所以它得先写推理，再填答案。</p>
-  <p>下表列出这一讲提到的五个 DSPy 自带的 module。</p>
-  <figure class="plate">
-    <table class="tbl">
-      <thead><tr><th scope="col" class="nw">module</th><th scope="col">怎么得到 signature 规定的输出</th></tr></thead>
-      <tbody>
-        <tr><th scope="row"><code>dspy.Predict</code></th><td>把 signature 变成 prompt，调用一次模型</td></tr>
-        <tr><th scope="row"><code>dspy.ChainOfThought</code></th><td>先让模型写出推理，再给出各个输出字段</td></tr>
-        <tr><th scope="row"><code>dspy.BestOfN</code></th><td>把一个 module 最多运行 N 次，用一个打分函数给每次的结果打分。某一次的分数达到设定的门槛就返回这一次，N 次都没有达到就返回分数最高的一次</td></tr>
-        <tr><th scope="row"><code>dspy.ReAct</code></th><td>让模型在「想一步、调用一个工具、看结果」的循环里自己决定怎么做，见<a href="optimizer.html#react">第三部分</a></td></tr>
-        <tr><th scope="row"><code>dspy.RLM</code></th><td>把很长的输入放进一个代码执行环境，让模型写代码去查看它，见<a href="optimizer.html#rlm">第三部分</a></td></tr>
-      </tbody>
-    </table>
-  </figure>
+  {{fig 30 |}}
+  <p>有时想换一种推理方式，不用默认的 <code>Predict</code>。图上的 signature 还是 <code>ExtractEvent</code>，只把 module 换成了 <code>dspy.ChainOfThought</code>。结果里多了一个排在最前面的字段 reasoning，内容是模型的推理，后面四个字段和之前一样。<code>ChainOfThought</code> 做的事只是加上这个输出字段。字段的顺序在这里有用：模型先写出推理，再填后面的答案。</p>
 </section>
 
 <section class="sec" id="compose">
   <h2>把 module 和 Python 代码组合起来</h2>
-  <p>日历程序需要第二次模型调用：给日程挑一个表情符号。先为它写一个 signature：</p>
-  <pre class="code"><code>class PickEmoji(dspy.Signature):
-    """Pick one emoji that best represents a calendar event."""
-    event_name: str = dspy.InputField()
-    emoji: str = dspy.OutputField(desc="exactly one emoji character")
-
-pick_emoji = dspy.ChainOfThought(PickEmoji)
-pick_emoji(event_name="Dentist")</code></pre>
-  <p>输入 Dentist（牙医），模型选了一颗牙齿的表情符号。</p>
-  <p>然后写一个自己的 module，把两次模型调用、一个判断和一次日历调用串起来。写法模仿了 PyTorch：在 <code>__init__</code> 里声明要用的 module，在 <code>forward</code> 里写执行的过程。</p>
-  <pre class="code"><code>class UpdateCalendarFromEmail(dspy.Module):
-    def __init__(self):
-        self.extract = dspy.ChainOfThought(ExtractEvent)   # LLM call 1
-        self.pick_emoji = dspy.ChainOfThought(PickEmoji)   # LLM call 2
-
-    def forward(self, email: str):
-        details = self.extract(email=email)
-        # Plain Python control flow: not every email contains an event.
-        if details.event_name is None or details.date is None or details.start is None:
-            return dspy.Prediction(event=None, status="no event found in email")
-        emoji = self.pick_emoji(event_name=details.event_name).emoji
-        event = tinycal.add_event(title=details.event_name, date=details.date, start=details.start,
-                                  duration_minutes=details.duration_minutes, emoji=emoji)
-        return dspy.Prediction(event=event, status="added to calendar")</code></pre>
-  <p>中间的 <code>if</code> 是普通的 Python：名称、日期、开始时间缺了任何一样，就认为这封邮件里没有日程，直接返回。这条规则是写程序的人定的，和 DSPy 无关。时长可以缺，tinycal 在没有时长时默认按 1 小时算。</p>
-  <p>拿两封邮件试一下。上面那封会议邮件返回 <code>added to calendar</code>，日历上 10 月 9 日 10:00 到 11:00 多了一个 meeting。另一封邮件是 <code>Thanks for sending the slides, they look great!</code>，返回 <code>no event found in email</code>，日历没有变化。</p>
-  {{fig 34 | 第一封邮件处理完之后的 tinycal 界面。10 月 9 日星期五有一个 10:00 到 11:00 的日程。}}
-  <p>这个 module 是一个标准的 workflow：模型被调用两次，每次只负责一件规定好的事；先做什么、后做什么、什么情况下停，全部写在 <code>forward</code> 里。模型没有机会决定流程。</p>
+  {{fig 31 |}}
+  <p>日历程序还要第二次模型调用：给日程挑一个表情符号。图上为它写了一个 signature，名叫 <code>PickEmoji</code>，输入是日程名称，输出是正好一个表情符号。输入 Dentist（牙医），模型选了一颗牙齿。</p>
+  {{fig 32 |}}
+  <p>module 可以组合，里面可以写普通的 Python 逻辑。图上的 <code>UpdateCalendarFromEmail</code> 模仿 PyTorch 的写法：在 <code>__init__</code> 里声明要用的两个 module，在 <code>forward</code> 里写执行的过程。先提取日程；名称、日期、开始时间缺了任何一样，就返回 no event found in email；都有的话挑一个表情符号，再调用 tinycal 的 <code>add_event</code> 把日程加到日历。中间的 <code>if</code> 是普通的 Python，这条规则是写程序的人定的，和 DSPy 无关。时长可以缺，tinycal 在没有时长时按 1 小时算。</p>
+  {{fig 33 |}}
+  <p>拿两封邮件试这个 module。会议邮件返回加进日历的日程和 added to calendar。另一封只是道谢的邮件返回 no event found in email。</p>
+  {{fig 34 |}}
+  <p>运行之后的 tinycal 界面上，10 月 9 日星期五多了一个 10:00 到 11:00 的 Meeting。</p>
+  <p>这个 module 就是一个 workflow：编排的逻辑全部写在 Python 代码里，模型只在规定的两处被调用。</p>
 </section>

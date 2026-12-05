@@ -7,16 +7,17 @@
     <li>agentic RAG 把检索变成 agent 的一个动作，agent 指能自己调用工具、分很多步完成任务的语言模型系统。这时由模型决定查不查、查什么、查到的结果够不够好。</li>
     <li>RAG 的失败方式按出错的环节分成三组：检索环节、阅读环节、多轮循环，每组三种。</li>
   </ul>
+  <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
 
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="why.html"><span class="m">第一部分</span><span><b>为什么要检索，RAG 是什么</b><p>有检索和没检索的回答差在哪；两段式的来历；2020 年的 RAG 模型；后来的三种形态。</p></span></a>
+    <a href="why.html"><span class="m">第一部分</span><span><b>为什么要检索，RAG 是什么</b><p>有检索和没检索的回答差在哪；两段式的来历；最早的 RAG 模型；后来的三种形态。</p></span></a>
     <a href="chunking.html"><span class="m">第二部分</span><span><b>索引里存什么：切块，和给每一块补背景</b><p>五种向量表示；四种切块办法；Contextual Retrieval；late chunking。</p></span></a>
     <a href="structure.html"><span class="m">第三部分</span><span><b>索引怎么组织：树、图，和快速的向量搜索</b><p>RAPTOR 的摘要树；GraphRAG 的图；三种快速搜索向量的办法，其中的 HNSW 怎么搜、怎么建。</p></span></a>
     <a href="retrievers.html"><span class="m">第四部分</span><span><b>检索器怎么找：BM25、DPR 和混合检索</b><p>BM25 的公式；DPR 的两个阶段和训练；五个评分指标；两者的对比；RRF。</p></span></a>
-    <a href="rerank.html"><span class="m">第五部分</span><span><b>重排和 ColBERT：准确和速度怎么兼顾</b><p>查询和段落在哪一步比较的四种结构；ColBERT；四种方法的对比；先检索再重排。</p></span></a>
+    <a href="rerank.html"><span class="m">第五部分</span><span><b>重排和 ColBERT：准确和速度怎么兼顾</b><p>双编码器和交叉编码器；查询和段落在哪一步比较的四种结构；ColBERT；四种方法的对比。</p></span></a>
     <a href="agentic.html"><span class="m">第六部分</span><span><b>agentic RAG：让模型自己决定查不查、查什么</b><p>三个决定；Self-RAG、CRAG、Search-R1 三个系统。</p></span></a>
     <a href="failures.html"><span class="m">第七部分</span><span><b>RAG 会在哪里出问题</b><p>九种失败方式和研究里测得的数字。</p></span></a>
   </div>
