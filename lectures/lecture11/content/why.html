@@ -12,7 +12,7 @@
 <section class="sec" id="lever">
   <h2>改进 agent 的两条路</h2>
   {{fig 3 |}}
-  <p>这张图用一句话概括整讲：过去两年里，语言模型做 agent 任务的能力进步很大，几乎全是因为出现了大量成规模制造的 agent 数据。这一讲讲什么样的数据算 agent 数据，它是怎么造出来的，以及拿去训练之前怎样把它清理好。图上列出的四个部分是：动机，agent 数据的种类，agent 数据从哪里来，数据顺带教了什么。</p>
+  <p>这张图用一句话概括整讲：过去两年里，语言模型做 agent 任务的能力进步很大，几乎全是因为出现了大量成规模制造的 agent 数据。2023 年 SWE-bench（一个让模型修复真实代码仓库里的问题的基准测试）刚出现时，模型连 bash 命令都写不好；现在它们能完成 Terminal-Bench（让模型在命令行里完成技术任务的基准测试）上很难的任务。图上列出的四个部分是：动机，agent 数据的种类，agent 数据从哪里来，数据顺带教了什么。</p>
   {{fig 5 |}}
   <p>左边是上一讲的做法：模型（LM）上有一把锁，表示权重不动，调的是它周围的四样：prompt、示例（Demos）、工具（Tools）和检索（Retriever）。右边是这一讲的做法：数据通过监督微调（SFT）和强化学习（RL）改变模型的权重，让模型本身成为更好的 agent，数据是这条路上最主要的手段。</p>
 </section>
@@ -20,41 +20,39 @@
 <section class="sec" id="differentiator">
   <h2>为什么说数据是模型之间最主要的差别</h2>
   {{fig 6 |}}
-  <p>这张图用四份材料说明数据极其重要，可以说是今天各家模型之间最关键的差别。左上是 <a href="https://github.com/stanford-cs336/lectures/blob/main/lecture_13.py">CS336 第 13 讲</a>（数据）里的几行字：训练语言模型时，最要紧的是把数据做好；开放权重的模型（比如 Llama 3）对结构甚至训练过程完全透明，对数据却基本不提。左下是 OpenAI 的研究员 James Betker 2023 年 6 月一篇流传很广的<a href="https://nonint.com/2023/06/10/the-it-in-ai-models-is-the-dataset/">文章</a>，高亮的一句说，在同一份数据上训练足够久，几乎所有权重够多的模型都会停在同一个结果上。右上是 <a href="https://arxiv.org/abs/2407.21783">Llama 3 的报告</a>里讲预训练数据的第 3.1 节，图上截的是这一节开头的一段。右下是开源模型 Kimi-K3 的模型页面，图上的标注说它开源了模型，却没有公开数据。</p>
-  <aside class="supp">
-    <p>Llama 3 的论文有 92 页，讲预训练数据的那一节，开头的总述只有三句话，没有给出数据的清单。CS336 的那一讲给出的保密原因有两个：竞争和版权责任。</p>
-  </aside>
+  <p>这张图用四份材料说明数据极其重要，可以说是今天各家模型之间最关键的差别。左上是 <a href="https://github.com/stanford-cs336/lectures/blob/main/lecture_13.py">CS336 第 13 讲</a>（数据）里的几行字：训练语言模型时，最要紧的是把数据做好；开放权重的模型（比如 Llama 3）对结构甚至训练过程完全透明，对数据却基本不提。左下是 OpenAI 的研究员 James Betker 2023 年 6 月一篇流传很广的<a href="https://nonint.com/2023/06/10/the-it-in-ai-models-is-the-dataset/">文章</a>，高亮的一句说，在同一份数据上训练足够久，几乎所有权重够多的模型都会停在同一个结果上。右上是 <a href="https://arxiv.org/abs/2407.21783">Llama 3 的报告</a>里讲预训练数据的第 3.1 节，右下是开源模型 Kimi-K3 的模型页面，图上的标注说它开源了模型，却没有公开数据。</p>
+  <p>可以做一个思想实验：拿三年前的模型结构在今天的数据上训练，和拿今天最好的结构在三年前的数据上训练，哪一个更好？普遍的看法是，带来大差别的是今天的数据，结构虽然重要，它的进步是一点一点的。</p>
 </section>
 
 <section class="sec" id="market">
   <h2>市场上为数据花的钱</h2>
   {{fig 7 |}}
-  <p>现在的市场说明，做前沿模型的公司为数据花了很多钱。左边的折线图画的是几家新平台每个季度付出的款项，横轴是平台的第一年和第二年：Mercor 的线在第二年急剧上升，远高于 Airbnb 和 Uber。右边是三条新闻的标题。Business Insider 报道 Google 完成了对 AI 创业公司 Mechanize 的一笔 15 亿美元以上的人才交易。<a href="https://techcrunch.com/2025/09/21/silicon-valley-bets-big-on-environments-to-train-ai-agents/">TechCrunch</a> 2025 年 9 月 21 日报道硅谷正在大举投入训练 AI agent 用的环境。第三条说，一家被称作中国版 Surge AI 的公司只有 3,000 万美元的订单，估值达到了 10 亿美元。</p>
+  <p>现在的市场说明，做前沿模型的公司为数据花了很多钱。左边的折线图画的是几家新平台每个季度付出的款项，横轴是平台的第一年和第二年：Mercor 的线在第二年急剧上升，远高于 Airbnb 和 Uber。右边是三条新闻的标题：Google 完成了对 AI 创业公司 Mechanize 的一笔 15 亿美元以上的人才交易；硅谷正在大举投入训练 AI agent 用的环境（<a href="https://techcrunch.com/2025/09/21/silicon-valley-bets-big-on-environments-to-train-ai-agents/">TechCrunch</a>）；一家被称作中国版 Surge AI 的公司只有 3,000 万美元的订单，估值达到了 10 亿美元。</p>
   <aside class="supp">
-    <p>Mercor 把各行业的专家介绍给 AI 实验室和企业，由这些专家来训练和评估模型，2025 年 10 月<a href="https://www.mercor.com/blog/series-c/">宣布</a>完成 3.5 亿美元的 C 轮融资，估值 100 亿美元。TechCrunch 的那篇报道引用 The Information 的消息说，Anthropic 的负责人讨论过在之后一年里为强化学习环境花 10 亿美元以上。</p>
+    <p>Mercor 把各行业的专家介绍给 AI 实验室和企业，由这些专家来训练和评估模型。</p>
   </aside>
 </section>
 
 <section class="sec" id="stages">
   <h2>训练的三个阶段，agent 数据在哪一段</h2>
   {{fig 8 |}}
-  <p>左边是语言模型训练的三个阶段和各自用的数据：预训练用网上的文字，监督微调和 RLHF（用人对回答的评价当奖励来做强化学习）用对话，强化学习用环境。agent 数据通常指后两样：对话是示范，环境是练习的地方。右边是 Andrej Karpathy 2025 年 8 月 27 日的<a href="https://x.com/karpathy/status/1960803117689397543">帖子</a>。他说前两种数据都不会消失，但在强化学习的时期，要紧的是环境。高亮的一句说，环境让模型有机会真正去交互，可以采取动作、看到结果，这样有望比照着专家的示范去模仿做得好很多。他还说核心的难题和以前一样：要有大量、多样、质量高的一批环境给模型练习。</p>
+  <p>左边是语言模型训练的三个阶段和各自用的数据：预训练用网上的文字，监督微调和 RLHF（用人对回答的评价当奖励来做强化学习）用对话，强化学习用环境。agent 数据通常指后两样：对话是示范，环境是练习的地方。右边是 Andrej Karpathy 2025 年 8 月 27 日的<a href="https://x.com/karpathy/status/1960803117689397543">帖子</a>，高亮的一句说，环境让模型有机会真正去交互，可以采取动作、看到结果，这样有望比照着专家的示范去模仿做得好很多。</p>
 </section>
 
 <section class="sec" id="interact">
   <h2>网上的文字为什么不够</h2>
   {{fig 9 |}}
-  <p>网页抓取能拿到大量的文字，agent 需要的是能真正交互的环境。左边是网上能找到的内容：一段关于 <code>parse_date()</code> 报 TypeError 的问答，回答是一句建议。右边是在环境里能做的事：用 <code>grep</code> 找到函数的定义，运行 <code>pytest</code> 失败，编辑文件，再运行 <code>pytest</code>，1 个测试通过。</p>
+  <p>网页抓取能拿到大量的文字，agent 需要的是能真正交互的环境。左边是网上能找到的内容：一段关于 <code>parse_date()</code> 报 TypeError 的问答，回答是一句建议。右边是在环境里能做的事：用 <code>grep</code> 找到函数的定义，运行 <code>pytest</code> 失败，编辑文件，再运行 <code>pytest</code>，1 个测试通过。GitHub 上能读到所有的代码，但只在这些文字上预训练，模型没有机会运行代码、安装依赖、看到输出、再接着改。</p>
 </section>
 
 <section class="sec" id="evidence">
   <h2>同一个基础模型，换一份数据会差多少</h2>
   {{fig 10 |}}
-  <p>很多证据表明，基础模型相同时，后训练用的数据不同，成绩差别很大。这张图来自 OT-Agent 的论文（<a href="https://arxiv.org/abs/2606.24855">Raoof 等，2026</a>）。三张小图的横轴都是训练集的大小，从 316 条到 10 万条用于监督微调的运行轨迹，纵轴是准确率。左图是 SWE-bench Verified（一个让模型修复真实代码仓库里的问题的基准测试）里的 100 道题，中图是 Terminal-Bench 2.0（让模型在命令行里完成技术任务的基准测试），右图是七个基准测试的平均。红线和橙线是用 OT-Agent 的数据训练的 Qwen3-32B 和 Qwen3-8B，蓝线和青线是用 Nemotron-Terminal-Corpus 训练的同样两个模型，紫线是用 SERA 的数据训练的 Qwen3-32B，图例注明了测试时用的运行框架：实线是 swe-agent，虚线是 terminus-2，点线是成绩最好的那个框架。两条水平虚线是没有微调过的基础模型。图下的图注说，数据量大的时候，用 OT-Agent 的数据训练的模型在 Terminal-Bench 2.0 和 SWE-bench Verified 的 100 道题上成绩最好。图旁的说明是：轨迹的条数相同时，选出最有效的那一部分来训练，在多个基准测试上成绩更好。</p>
+  <p>很多证据表明，基础模型相同时，后训练用的数据不同，成绩差别很大。这张图来自 OT-Agent 的论文（<a href="https://arxiv.org/abs/2606.24855">Raoof 等，2026</a>）：三张小图的横轴都是训练集的大小，从 316 条到 10 万条用于监督微调的运行轨迹，纵轴是准确率，左图是 SWE-bench Verified 里的 100 道题，中图是 Terminal-Bench 2.0，右图是七个基准测试的平均。红线和橙线是用 OT-Agent 的数据训练的 Qwen3-32B 和 Qwen3-8B，蓝线和青线是用 Nemotron-Terminal-Corpus 训练的同样两个模型，三条紫线是用 SERA 的数据训练的 Qwen3-32B 在不同运行框架里测出的成绩：实线是 swe-agent，虚线是 terminus-2，点线取成绩更好的那个框架。两条水平虚线是没有微调过的基础模型。图下的图注说，数据量大的时候，用 OT-Agent 的数据训练的模型在 Terminal-Bench 2.0 和 SWE-bench Verified 的 100 道题上成绩最好。图旁的说明是：轨迹的条数相同时，选出最有效的那一部分来训练，在多个基准测试上成绩更好。</p>
+  <p>左图上紫色实线在多数位置高于红线，可以想到的一个原因是 SERA 的数据很偏向 SWE-bench：它的任务都是给一个 GitHub 仓库和一个 issue（代码仓库的使用者提交的问题报告），让模型把问题解决掉。</p>
   <aside class="supp">
-    <p>按论文，图上比的是三份来源不同的公开数据集，在每个横坐标上各取同样的条数来训练；图旁的说明说的是从数据里选出最有效的子集。红线和蓝线之间、橙线和青线之间只有数据集不同。SERA 的数据是用 SWE-agent 这个运行框架产生的，另外两份是用 Terminus-2 产生的。</p>
-    <p>每个模型用自己的全部训练数据时，Qwen3-32B 不微调的七项平均准确率是 22.8%，用 SERA 的 2.5 万条、Nemotron-Terminal-Corpus 的 26.4 万条、OT-Agent 的 10 万条轨迹微调之后，分别是 28.1%、40.9% 和 44.8%。</p>
+    <p>图旁的说明讲的是从数据里选出最有效的子集。按论文，图上比的是三份来源不同的公开数据集，在每个横坐标上各取同样的条数来训练，没有比较选出的子集。SERA 的数据是用 SWE-agent 这个运行框架产生的，另外两份是用 Terminus-2 产生的；这些 SERA 模型换到 Terminus-2 里测，就是左图上低于红线的紫色虚线。</p>
   </aside>
   {{fig 11 |}}
-  <p>这一讲讲 agent 数据的基础，依次回答四个问题：agent 数据为什么要紧，两种 agent 数据（运行轨迹和环境）各是什么，agent 数据从哪里来，agent 数据顺带教了什么。应该选哪些运行轨迹和环境来训练，留到下一讲。</p>
+  <p>这一讲依次回答四个问题：agent 数据为什么要紧，两种 agent 数据（运行轨迹和环境）各是什么，agent 数据从哪里来，agent 数据顺带教了什么。应该选哪些运行轨迹和环境来训练，留到下一讲。</p>
 </section>

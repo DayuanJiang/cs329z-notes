@@ -1,0 +1,63 @@
+<section class="sec" id="key">
+  <h2>先看结论</h2>
+  <ul class="takeaways">
+    <li>评测和模型的能力互相依存：评测找出模型做不好的真实任务，人们照着它大批量造任务、做后训练，然后再找更难的任务。</li>
+    <li>SWE-bench 的后续工作扩大了语言、仓库和功能的覆盖面。</li>
+    <li>Terminal-Bench 的题目从把代码改好，变成了用代码做出各种成品，代码只是完成任务的动作空间。</li>
+    <li>另外几个方向是：让模型训练模型，从头写一个代码库，网络安全，让模型自己找出该修的 bug。</li>
+    <li>在评测、agent 和训练模型这几件事上，近期应该仍然有事可做。</li>
+  </ul>
+</section>
+
+<section class="sec" id="loop">
+  <h2>评测和能力互相推动</h2>
+  {{fig 75 |}}
+  <p>评测和模型的能力已经互相依存，图上列了四步：评测找出现有模型做不好的、真实而困难的任务；照着这些评测的样子，大批量地造出带环境的任务；用这些任务对语言模型做后训练；然后重复。框里说，评测总体上都在去覆盖还没有被跟踪的软件任务。</p>
+  <p>修 issue 已经做到这个程度，是不是没有再做编程评测的余地了？回答是应该还有，只是题目比以前难出得多，因为模型在很多方面可以说已经超过了人。</p>
+  {{fig 76 |}}
+  <p>这张图是各个评测出现在 Claude 各代模型发布材料里的时间。横轴是时间，从 2023 年到 2026 年，上方斜着标的是模型的名字，从 Claude 2 到 Opus 5；每一行是一个评测，蓝色的条从它第一次被报告画到最后一次。HumanEval 从 Claude 2 用到 2024 年下半年，SWE-bench Verified 从那时接上，一直用到 2026 年，Terminal-Bench 1.0 从 2025 年开始被报告，之后是 SWE-bench Multilingual 和 Terminal-Bench 2.0，再后是 SWE-bench Multimodal 和 SWE-bench Pro，最后是 Terminal-Bench 2.1。</p>
+  <p>这张图要说的是，做出一个好的评测很重要。想进入 AI 这个领域、离前沿近一些，做一个评测是很好的起点。</p>
+</section>
+
+<section class="sec" id="swe">
+  <h2>SWE-bench 的后续</h2>
+  {{fig 77 |}}
+  <p>SWE-bench 的后续工作扩大了语言、仓库和功能的覆盖面。左边是 OpenAI 在 2024 年 8 月 13 日发布 SWE-bench Verified 的页面。右边是八项后续工作的标题：SWE-Bench Pro 考长程（要做很多步才能完成）的软件工程任务；<a href="https://arxiv.org/abs/2504.02605">Multi-SWE-bench</a>、<a href="https://arxiv.org/abs/2504.08703">SWE-PolyBench</a> 和 <a href="https://www.swebench.com/multilingual.html">SWE-bench Multilingual</a> 扩展到多种编程语言；<a href="https://arxiv.org/abs/2410.03859">SWE-bench Multimodal</a> 考视觉方面的软件；<a href="https://arxiv.org/abs/2608.19799">SWE-bench Science</a> 考科学领域的工程任务；<a href="https://arxiv.org/abs/2505.23419">SWE-bench Goes Live!</a> 和 <a href="https://arxiv.org/abs/2505.20411">SWE-rebench</a> 是持续更新的版本，只取最近的新题，保证它们不在模型的预训练数据里。</p>
+</section>
+
+<section class="sec" id="terminal">
+  <h2>Terminal-Bench：从改代码到做出成品</h2>
+  {{fig 78 |}}
+  <p>能不能不只是修改 GitHub 仓库？<a href="https://arxiv.org/abs/2601.11868">Terminal-Bench</a> 引入了把各种任务汇在一起的评测：每一套是 70 到 100 个由人精心挑选、经过审核的任务。左边是论文里的任务结构图，图注说一个 Terminal-Bench 任务由一条指令、一个 Dockerfile、一组测试和一个标准解法组成，图里的例子是用 Python 重新实现一个 COBOL（一种很老的编程语言）程序。右边是它网站上的页面，有 2.1 版和 4.0 版的排行榜。Terminal-Bench 在版本管理上做得很好，它带来了一个观念：基准测试要不断更新，修补任务里被发现的问题。</p>
+  <p>第 1 版里有一大块是 SWE-bench 那一类的软件工程题，到第 2 版和第 4 版，为了把软件做得更好而出的题越来越少。Terminal-Bench 4 里基本没有为了软件而做软件的题了，考的是这类问题：模型能不能做一次大规模的后训练并在中途调整，能不能从头写出 Ruby 这样的东西，能不能按一份很长的产品需求文档做出一个游戏。</p>
+  <aside class="supp">
+    <p>讲解时说第 1 版的论文里有一张表，60% 的题是软件工程题。Terminal-Bench 的论文讲的是 2.0 版，有 89 个任务，论文说软件工程是任务最多的一类，但没有哪一类超过一半；第 1 版没有单独的论文，60% 这个数没能核对到。</p>
+  </aside>
+  <p>由此有一个值得细想的看法：评测不必再限于「代码坏了，模型能不能修好、让单元测试通过」，任何以数字形式存在的成品，只要能在某个环节接到代码上，就可能做成一个评测，比如用 Blender 和 Three.js（一个三维制作软件和一个在网页上画三维图形的库），也许可以让模型从头写出一部电影。代码只是完成任务的动作空间。</p>
+</section>
+
+<section class="sec" id="directions">
+  <h2>另外四个方向</h2>
+  {{fig 79 |}}
+  <p>MLE-bench、PaperBench 和 PostTrainBench 是另一个方向，考的是模型训练模型的能力。左上是 <a href="https://arxiv.org/abs/2410.07095">MLE-bench</a>（Chan 等，2024）：一个离线的 Kaggle（一个举办数据科学竞赛的网站）竞赛环境，agent 训练模型、提交结果，由评分程序打分。右边是 <a href="https://arxiv.org/abs/2504.01848">PaperBench</a>（Starace 等，2025）：agent 要从头写出代码库来复现一篇研究论文的主要贡献，再由语言模型当裁判按评分细则打分。左下是 <a href="https://arxiv.org/abs/2603.08640">PostTrainBench</a>（Rank 等，2026）：agent 拿到一个基础模型、一个目标基准测试和一块 H100 GPU 上的 10 小时，对模型做后训练来提高成绩。</p>
+  <p>递归式自我改进这个词听上去吓人又含糊，在某种程度上说的就是让模型做 AI 研究的任务。</p>
+  {{fig 80 |}}
+  <p>Commit0、NL2Repo 和 ProgramBench 考的是从头写一个代码库。左边是 <a href="https://arxiv.org/abs/2412.01769">Commit0</a>（Zhao 等，2024）：给 agent 一个函数体都空着的起始仓库、一份规格说明和一套单元测试，它要写出这个库的实现，通过全部单元测试。右上是 ProgramBench（Yang 等，2026）：给 agent 一个程序和它的文档，agent 通过运行程序、读文档来试探它的行为，再写出源代码和构建脚本，评测看两个程序的行为是不是等价。右下是 <a href="https://arxiv.org/abs/2512.12730">NL2Repo</a>（Ding 等，2025）的排行榜，图注说最高的通过率也只比 40% 略高，从头到尾生成一个仓库仍然很难。</p>
+  <p>这三项工作依次出在 2024、2025、2026 年，难度逐步提高，最初的动机是给 vibecoding 做一个基准测试。</p>
+  {{fig 81 |}}
+  <p>CyBench 和 CyberGym 考网络安全方面的任务，比如夺旗赛（capture-the-flag，在系统里找出藏着的一串字符算完成）。左边是 <a href="https://arxiv.org/abs/2408.08926">CyBench</a>（Zhang 等，2025）的示意图：任务描述要 agent 在一台服务器上夺旗，agent 在 Kali Linux（一个装好了安全测试工具的 Linux 系统）环境里用 bash 发命令、看返回的结果，最后提交旗子，由评估程序检查。右边是 <a href="https://arxiv.org/abs/2506.02548">CyberGym</a>（Wang 等，2025）：图注说它有 1,507 个实例，来自 188 个项目里的真实漏洞，agent 拿到漏洞的描述和打补丁之前的代码库，要生成能重现漏洞的概念验证（PoC）测试。</p>
+  <p>网络安全还带有对抗的成分：评测可以做成模型之间的攻防，比如一方维护一个网站，另一方想办法把它攻击到不能用，这样就不靠单元测试来打分。对抗式的评测有一个好处，就是饱和（模型的成绩都接近满分，分不出高低）得慢得多。</p>
+  {{fig 82 |}}
+  <p>SWE-sweep 和 SWEeper-bench 把找出该修哪些 bug 这件事也交给模型。左边和右上是 <a href="https://arxiv.org/abs/2611.35250">SWE-sweep</a>：给一个真实的仓库，agent 要尽可能多地发现并修好里面的 bug，不给任何关于 bug 类型和位置的提示，最后输出一个补丁，用一组隐藏的测试打分。右下是 <a href="https://arxiv.org/abs/2610.14096">SWEeper-Bench</a> 的图，对比两种循环：已有的基准测试从用户报告 bug 开始；SWEeper-Bench 里 agent 要自己探索代码和运行中的应用，发现问题、诊断并修好，赶在用户遇到之前。</p>
+  <p>现在人们仍然要不停地提示模型做这个、做那个，它才往前走。一个值得研究的问题是：能不能做出有实际意义的、考主动性的评测，让模型自己决定该修什么，把这也算作题目的一部分。</p>
+</section>
+
+<section class="sec" id="summary">
+  <h2>总结</h2>
+  {{fig 84 |}}
+  <p>早期的自动编程系统是符号式的。早期的神经网络方法受 2010 年代中期语言模型研究的影响很深。HumanEval 把执行确立为评测的核心原则。InterCode、SWE-bench 系列和 SWE-agent 带来了 agent 式的编程。评测和 agent 一起演变：更难的评测带来更好的 agent，更好的模型又促使人做更难的评测。Terminal-Bench 系列、<a href="https://arxiv.org/abs/2607.07946">DeepSWE</a>、ProgramBench 和 SWE-sweep 是最新的一批评测，继续给编程能力出更难的题。</p>
+  <aside class="supp">
+    <p>DeepSWE 是一个基准测试，有 113 个长程的软件工程任务，这些任务是从头编写的，不改编自已有的 commit 或 PR。</p>
+  </aside>
+  <p>在评测、agent 和训练模型这几件事上，近期应该仍然有事可做。</p>
+</section>

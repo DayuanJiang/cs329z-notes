@@ -1,0 +1,45 @@
+<section class="sec" id="key">
+  <h2>先看结论</h2>
+  <ul class="takeaways">
+    <li>主动式 agent 的工作可以分成四步：感知、建模、预测、行动，其中预测这一步多少是可选的。</li>
+    <li>和普通的 agent 相比，它多出三个部件：把它唤醒的触发器，决定要不要开口的打断判断，用户的反馈。</li>
+    <li>OpenClaw 的一种简单搭法是：手机上的聊天应用发消息给家里一台一直开着的电脑，电脑上的 Gateway 干活，模型在云端，按用量付费。</li>
+    <li>Anthropic 讲的常开 agent 大部分时间在睡眠，事件到来时短暂地运行一次，把要带到下一次的内容写进存储。</li>
+    <li>没人看着的时候 agent 能做什么由权限决定，它做完的事通过发件箱回到用户手里，这两处要专门设计。</li>
+  </ul>
+</section>
+
+<section class="sec" id="steps">
+  <h2>四步：感知、建模、预测、行动</h2>
+  {{fig 15 |}}
+  <p>搭一个主动式 agent 的工作可以分成四步。感知（Perceive）是观察用户，包括各种交互和日常的电脑使用；建模（Model）是从观察到的内容里推断看不见的结构，比如偏好、知识、目标、习惯；预测（Predict）是预先估计用户接下来会做什么、需要什么；行动（Act）是决定要不要帮、什么时候帮、怎样帮。其中预测这一步多少是可选的，只做感知、建模和行动也可以行得通。</p>
+</section>
+
+<section class="sec" id="parts">
+  <h2>比普通的 agent 多三个部件</h2>
+  {{fig 16 |}}
+  <p>图上没有橙色横条的几行是 agent 都有的部件：环境（Environment）、记忆（Memory）、规划和推理（Planning &amp; Reasoning）、语言模型核心（LLM Core）、工具（Tools）和 agent 的动作（Agent actions）。右边写的是它们在主动式 agent 里的样子，例如环境是持续地感知和观察，记忆是跨会话的用户模型，agent 的动作常常是自己发起的，比如建议、通知、每日简报。</p>
+  <p>橙色的三行是主动式 agent 多出来的部件。触发器（Trigger）：事件或者日程表把 agent 唤醒；打断判断（Interrupt gate）：要不要开口、什么时候开口，这是一个单独的决定；反馈（Feedback）：用户接受和拒绝的建议用来更新记忆，下一次再用。</p>
+</section>
+
+<section class="sec" id="openclaw">
+  <h2>OpenClaw：家里一台常开的电脑</h2>
+  {{fig 17 |}}
+  <p>这是运行 OpenClaw 的一种简单搭法：左边是手机，用户在聊天应用（Telegram、WhatsApp、iMessage）里给自己的 agent 发消息。中间是家里的一台 Mac mini，上面运行 OpenClaw Gateway，它一直开着，收到消息后干活。这台 Mac 不运行模型，推理要调右边的云端模型 API，按用量付费，回答以 token（模型处理文字的最小单位）流的形式一段段传回来。很多人选 Mac mini，是因为 agent 在上面可以读本地的文件、控制应用，风险也正在这里。</p>
+  {{fig 18 |}}
+  <p>左边四个格子是 OpenClaw 的设置里的四样东西：指令（Instructions）说明这份工作是什么、到哪里为止；技能（Skills）是每次要照着做的步骤；插件和 MCP 是工具和服务，在多个 agent 之间共用；自动任务（Automations）不等人吩咐就运行，比如按日程表定时运行。能按日程表启动任务，对主动式 agent 很重要。</p>
+  <p>右图出自 Hugging Face 上的<a href="https://huggingface.co/blog/chansung/openclaw-on-demand">一篇博客</a>，画的是一种部署：Gateway 留在一台一直开着的 CPU 机器上，需要模型推理时才唤醒 GPU。两者之间的唤醒代理（Wake proxy）是一个重要的概念：来的是状态查询，它让 GPU 继续睡；来的是新的消息或事件，它把 agent 唤醒，回答再以 token 流传回来。</p>
+  <aside class="supp">
+    <p>图上四个格子下面写的也是这篇博客的网址，但博客里没有这四项，它们出自 OpenClaw 文档的 <a href="https://docs.openclaw.ai/concepts/agents-and-templates">Agents and Templates</a> 一页。</p>
+    <p>右图和上一张图是两种不同的部署。上一张图调用云端的模型 API，右图的模型由使用者自己托管，跑在一台按需启动的 GPU 机器上。</p>
+  </aside>
+</section>
+
+<section class="sec" id="alwayson">
+  <h2>Anthropic 的常开 agent</h2>
+  {{fig 19 |}}
+  <p>这是搭常开 agent（always-on agent）的另一种办法，图来自 Anthropic 2026 年的<a href="https://claude.com/resources/articles/building-always-on-agents">一篇文章</a>。标题下面的一行字列出这个循环的五个部件：事件收件箱（event inbox）、定时器（timers）、记忆（memory）、权限（permissions）、发件箱（outbox）。上方的横条是时间线：大部分时间 agent 在睡眠，不花 token。一个事件到来（图上是一个 webhook，也就是别的系统发来的通知），agent 醒来短暂地运行一次，分四步：事件到达，开始一个会话，agent 循环运行，把结果写回去。最下面一条是存储的状态，运行时读取和写入，在两次运行之间保留下来，写完之后 agent 回去睡，等下一个事件把它唤醒。</p>
+  <p>权限决定没人看着的时候 agent 可以做什么，发件箱决定它做的事怎样回到用户手里，这两处需要专门设计。</p>
+  {{fig 20 |}}
+  <p>这张图把五个部件连起来，左栏是能启动一次运行的东西：事件进入事件收件箱，定时器到点时也往收件箱里放一个事件。中栏是一次运行用到的东西：运行在一个会话里进行，它读记忆，把学到的内容写回记忆，每一次工具调用都要经过权限的检查。运行还可以给自己设一个定时器，以后再跟进。右栏是一次运行往外送的东西：有话要告诉用户，就通过发件箱发出去，也可以什么都不说。用户的回复又作为一个事件回到收件箱，启动下一次运行。图上方的一句话说明了「常开」的意思：每次运行都很短，但这个循环不会停。</p>
+</section>

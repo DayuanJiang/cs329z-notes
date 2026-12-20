@@ -1,0 +1,37 @@
+<section class="sec" id="key">
+  <h2>先看结论</h2>
+  <ul class="takeaways">
+    <li>编程 agent 的产品很多，各处的定义不一样，这里取最精简的一个。</li>
+    <li>ReAct 是一种通用的提示方式：模型给出一个动作，收到一个观察结果，如此循环。</li>
+    <li>编程 agent 是把 ReAct 用在终端上：环境是终端，动作是 bash 命令，观察结果是命令的标准输出。</li>
+    <li>评测编程 agent 用的是能在终端里完成的任务，比如修一个 GitHub issue，或者从头写一个代码库。</li>
+    <li>早期的评测只考传统的软件工程，后来扩展到很多别的领域。</li>
+  </ul>
+</section>
+
+<section class="sec" id="react">
+  <h2>从 ReAct 说起</h2>
+  {{fig 4 |}}
+  <p>编程 agent 的广告牌到处都是：<a href="https://arxiv.org/abs/2407.16741">OpenHands</a>、Claude Code、Codex、Cursor、<a href="https://cognition.ai/blog/introducing-devin">Devin</a>、Factory、<a href="https://dev.meta.ai/docs/muse-code">Muse Code</a>、<a href="https://antigravity.google/">Antigravity</a>、GitHub Copilot、xAI Grok Code。这么多产品说的「编程 agent」指什么，各处的说法不一样，这里选定最精简的一个定义。</p>
+  {{fig 5 |}}
+  <p><a href="https://arxiv.org/abs/2210.03629">ReAct</a>（Yao 等，2023）是前面几讲讲过的最主要的 agent 设计模式之一。图上是论文里的一个例子：模型每一步先写一段想法（Thought），再给出一个动作（Act），比如搜索一个词条，然后收到观察结果（Obs），也就是搜索返回的文字。</p>
+  {{fig 6 |}}
+  <p>ReAct 提出的是一种提示方式，让语言模型通过「动作、观察结果」的循环和环境打交道。图来自 <a href="https://arxiv.org/abs/2309.02427">CoALA</a>（Sumers 等，2023）：上面是语言 agent，下面是环境，右边的箭头是 agent 发出的动作，左边的箭头是环境返回的观察结果。ReAct 是一个概念上的框架，环境、动作和观察结果具体是什么，它都不规定。</p>
+</section>
+
+<section class="sec" id="define">
+  <h2>编程 agent 的定义和它做的任务</h2>
+  {{fig 7 |}}
+  <p>编程 agent 的正式定义是 ReAct 的一种具体做法：环境是终端，动作空间（模型可以发出的全部动作）是 bash 代码。图来自 <a href="https://arxiv.org/abs/2405.15793">SWE-agent</a>（Yang 等，2024）：左边的语言模型发出命令，右边是一台电脑，里面有终端和文件系统，命令执行的结果再返回给模型。模型收到的观察结果是标准输出（命令打印在终端上的文字）。</p>
+  {{fig 8 |}}
+  <p>评测编程 agent，用的是能在终端里完成的任务，比如修一个 GitHub issue，或者从头写一个代码库（vibecoding，只用自然语言提要求，让模型把程序写出来）。图来自 <a href="https://arxiv.org/abs/2310.06770">SWE-bench</a>（Jimenez 等，2023）：左边给模型一个 issue 和整个代码库，中间是模型生成的修改，右边用单元测试检查它，修改之前不通过的测试在修改之后要通过，原来通过的仍然通过。</p>
+  <p>早期的评测范围比较窄，集中在函数补全和传统的软件工程上，也就是写代码让单元测试通过。后来发现终端这个设定能装进各种各样的任务，评测的范围就扩大到了很多别的领域。</p>
+</section>
+
+<section class="sec" id="trace">
+  <h2>一条轨迹的前三步</h2>
+  {{figs 9 10 |}}
+  <p>这是一条轨迹（trajectory，agent 每一步的动作和看到的结果的完整记录）的前两步，来自 <a href="https://arxiv.org/abs/2605.03546">ProgramBench</a>。这个评测要模型写出一个代码库，行为和给定的可执行文件一样。每一步上面是模型发出的 bash 命令，下面是命令的输出。第一步，模型说先看看工作目录，运行 <code>ls -la</code>，看到里面有 LICENSE、README.md、assets 目录和一个名叫 executable 的可执行文件。第二步，它读 README.md，知道这是一个找出加密 ZIP 文件密码的工具。</p>
+  {{fig 11 |}}
+  <p>第三步，模型开始试用这个可执行文件：运行它的 <code>--help</code> 和 <code>-V</code> 选项，再不带参数运行一次。模型写出命令，收到命令的标准输出，命令也可能改变环境的状态，然后再写下一条，一个任务就是这样一连串的交互。</p>
+</section>

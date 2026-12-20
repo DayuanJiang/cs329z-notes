@@ -185,15 +185,16 @@ def build_home():
     for i, mod in enumerate(course["modules"], 1):
         rows = []
         for lec in mod["lectures"]:
-            links = f'<a href="{lec["slides"]}">课程 PDF</a>'
-            if lec.get("video"):
-                links += f'，<a href="{lec["video"]}">课程视频</a>'
+            links = "，".join(f'<a href="{lec[key]}">{name}</a>'
+                             for key, name in (("slides", "课程 PDF"), ("video", "课程视频")) if lec.get(key))
             text = f'<b>{lec["title"]}</b><p>{lec["summary"]}</p><p class="small">原始材料：{links}</p>'
             label = f'第 {lec["n"]} 讲 · {lec["date"]}'
             if lec.get("dir"):
                 state = f'<a class="dur go" href="{lec["dir"]}/index.html">读笔记</a>'
-            else:
+            elif lec.get("slides"):
                 state = '<span class="dur">待整理</span>'
+            else:  # a session with a video only: there is nothing to turn into pages
+                state = '<span class="dur">只有视频</span>'
             rows.append(f'<div class="lec"><span class="m">{label}</span><span>{text}</span>{state}</div>')
         secs.append(f'<section class="sec" id="m{i}">\n  <div class="sec-head"><h2>{mod["name"]}</h2></div>\n'
                     f'  <div class="leclist">{"".join(rows)}</div>\n</section>')

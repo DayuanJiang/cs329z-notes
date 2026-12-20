@@ -1,0 +1,63 @@
+<section class="sec" id="key">
+  <h2>先看结论</h2>
+  <ul class="takeaways">
+    <li>2026 年有一批个人的主动式 agent，从 1 月的开源系统 OpenClaw 到 10 月的 Claude Duet。</li>
+    <li>现在做得出来有五个原因：模型更懂用户的意图，长任务做得成了，后台运行模型更便宜，工具能接触到邮件、日历和文件，agent 能把知道的事带到下一次对话。</li>
+    <li>主动式 agent 预先估计用户需要什么，自己补上用户没说出口的目标、背景和偏好，对用户的认识不断更新。</li>
+    <li>主动式 agent 有三条好处：效率更高，用户不用费力去想该问什么、该交代哪些背景，还能异步工作，等用户有空时再把准备好的内容拿出来。</li>
+    <li>1999 年的混合主动系统已经把「要不要行动」写成两个期望效用的比较，从它提炼出的 12 条设计原则很多今天仍然适用。</li>
+  </ul>
+</section>
+
+<section class="sec" id="products">
+  <h2>2026 年的一批产品</h2>
+  {{fig 4 |}}
+  <p>图上按时间列出 2026 年的八个个人的主动式 agent：1 月的开源系统 <a href="https://openclaw.ai/blog/introducing-openclaw">OpenClaw</a>，2 月 Perplexity 的 <a href="https://venturebeat.com/technology/perplexity-launches-computer-ai-agent-that-coordinates-19-models-priced-at">Computer</a>，5 月 Google 的 <a href="https://techcrunch.com/2026/05/19/google-introduces-gemini-spark-a-24-7-agentic-assistant-with-gmail-integration/">Gemini Spark</a>，6 月 Apple 的 <a href="https://www.apple.com/newsroom/2026/06/apple-unveils-next-generation-of-apple-intelligence-siri-ai-and-more/">Siri AI</a>，8 月 xAI 的 <a href="https://grok.com/news/introducing-grok-bot">Grok Bot</a>，9 月 Meta 的 <a href="https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/">Muse</a> 和 OpenAI 的 <a href="https://openai.com/index/introducing-dots/">dots</a>，10 月 Anthropic 的 <a href="https://claude.com/resources/articles/claude-duet">Claude Duet</a>。看其中每一个，都可以问同一组问题：在用户交给它任务之前，它自己能注意到什么、观察到什么、做什么。</p>
+  <aside class="supp">
+    <p>图上 OpenClaw 的 1 月是它改用这个名字的时间。这个项目 2025 年 11 月就有了，最早叫 Clawd。</p>
+  </aside>
+</section>
+
+<section class="sec" id="now">
+  <h2>为什么是现在</h2>
+  {{fig 5 |}}
+  <p>主动式 agent 现在受到关注、也做得出来，有五个原因。模型越来越能理解用户的意图和行为。长程任务（long-horizon task，要走很多步才能做完的任务）做得成了。在后台运行模型比几年前便宜得多。agent 可以通过工具和 MCP（Model Context Protocol，把外部工具接给模型的一种标准接口）接触到邮件、日历、文件这些电脑上的应用。记忆（把信息存到模型一次能读的范围之外、需要时再取回的机制）也好了很多，能把上下文从一次会话（从开始到结束的一次连续的对话或运行）带到下一次。</p>
+</section>
+
+<section class="sec" id="contrast">
+  <h2>被动式和主动式差在哪里</h2>
+  {{fig 6 |}}
+  <p>被动式 agent 等用户给出明确的指令，一切都要用户说清楚，它对用户只有一份有限的认识。主动式 agent 预先估计用户需要什么，在用户开口之前行动。它自己补上用户没有说出口的目标、背景和偏好，它对用户的认识随着用户在电脑上做的事不断更新。两者的关键差别在于：模型有没有一份好的对用户的认识，知不知道该在什么时候出来帮忙。</p>
+  {{fig 7 |}}
+  <p>这张图来自 <a href="https://arxiv.org/abs/2410.12361">Lu 等人 2024 年的论文</a>，最上面是环境里出现的一封邮件：John 想约时间见面谈合作。左边是被动式 agent：用户把这件事讲给 agent，请它安排会议。右边是主动式 agent：它自己注意到这封邮件，问用户需不需要帮忙安排这次会议。会议要不要放进日历，仍然由用户决定。</p>
+</section>
+
+<section class="sec" id="benefits">
+  <h2>三条好处</h2>
+  {{fig 8 |}}
+  <p>第一条是效率更高（Higher productivity）：agent 可以在用户不看着的时候在后台做一部分工作。下面的柱状图来自 <a href="https://arxiv.org/abs/2410.04596">Chen 等人 2025 年的研究</a>，四组柱子是四个任务，纵轴是完成的子任务的百分比，灰色是基线助手，另外三种颜色是三种主动式助手（Persistent Suggest、Suggest、Suggest+Preview），它们的这个百分比基本上都比基线高。第二条是写 prompt（交给模型的指令和问题）的负担更轻（Lower prompting burden）：今天的用户得自己知道该问 agent 什么问题、该给它哪些背景，这个负担很重。第三条是异步工作（Asynchronous work）：右上角是 OpenAI 2025 年推出的 <a href="https://x.com/OpenAI/status/1971259652684878019">ChatGPT Pulse</a> 的界面，它把准备好的内容等用户有空时拿出来。</p>
+</section>
+
+<section class="sec" id="history">
+  <h2>从 1970 年代到 1990 年代</h2>
+  {{fig 9 |}}
+  <p>图左是 Conant 和 Ashby 1970 年的好调节器定理（Good Regulator theorem）：任何调节另一个系统的系统，自己必须包含那个系统的一个模型。后来这个想法被带进帮助人的软件里：给一个人解释一件事，对方已经知道些什么，会改变该怎样和对方交流。图右的树状图标着「Finin's GUMS, 1979」，列出用户模型的四类用途：理解用户找信息的行为，向用户提供帮助和建议，从用户那里取得输入，向用户输出信息。</p>
+  <aside class="supp">
+    <p>按论文的摘要，这个定理说的是既最成功又最简单的调节器，图上省去了这个条件。GUMS 是 Tim Finin 做的一个通用的用户建模系统，最早的论文发表在 1986 年。图上这张树状图 1988 年出现在 Finin 和 Kass 合写的文章里，都和图上标的 1979 年对不上。</p>
+  </aside>
+  {{fig 10 |}}
+  <p>1980 年代的研究描述一个熟练的用户怎样达到目标。图左画的是 GOMS 的几层：先选择（Selection）一种方法（Method），每种方法是一串操作（Operator），最后达到目标（Goal）。击键层模型（Keystroke-Level Model，简称 KLM）预测一个有经验的用户做完一串操作要花多长时间，图右是提出它的那篇文章的开头。</p>
+  <aside class="supp">
+    <p>图右那篇击键层模型的文章 1980 年发表在 Communications of the ACM 上。图下方写的 1983 年，是三位作者后来出版的书 The Psychology of Human-Computer Interaction 的年份。</p>
+  </aside>
+  {{fig 11 |}}
+  <p>1990 年代出现了界面 agent（interface agent），图上引的是 Maes 和 Kozierok 1993 年的工作。它的想法和今天看屏幕录像的 agent 很接近：如果一个 AI 能看着用户在电脑上做的事来学习，会怎样。图上是一个日程应用：左图里 agent 观察并记住用户和日程应用的全部交互，右图里用户收到一个会议邀请，agent 认为自己知道用户会怎样处理，给出一条建议。图注还说，置信度足够高时，它甚至可以自动执行这个动作。</p>
+</section>
+
+<section class="sec" id="mixed">
+  <h2>混合主动系统：把要不要行动算出来</h2>
+  {{fig 12 |}}
+  <p>Horvitz 1999 年的混合主动系统（mixed-initiative system）是这段历史里核心的工作之一。左边的表有两个维度：agent 行动（Action）或不行动（No Action），用户确实有这个目标（Desired Goal）或没有（Not Desired），这样一共有四种结果，每一格可以定义一个效用（utility，用一个数表示这个结果有多好）。右图的横轴是 p(G|E)，也就是看到证据 E 之后用户确实有这个目标的概率，从 0 到 1，两条斜线分别是行动和不行动的期望效用。两条线的交点对应一个阈值概率 p*：概率比它高时，行动的期望效用更高；比它低时，不行动的期望效用更高。</p>
+  {{fig 13 |}}
+  <p>从混合主动系统可以提炼出 12 条设计原则，很多条今天仍然适用。图上依次是：自动化要带来实在的价值，考虑用户目标的不确定性，考虑用户的注意力和时机，按代价、收益和不确定性推出最合适的动作，用对话消除关键的不确定，允许用户直接调用和终止，把猜错的代价降到最低，服务的精确程度要和不确定的程度相称，和用户一起改进结果，行为要合乎社交场合，记住最近的交互，通过观察继续学习。其中很多条讲的都是不确定性：系统要推断自己了不了解用户、范围把握得对不对、该采取什么动作。</p>
+</section>

@@ -1,0 +1,80 @@
+{
+  "brand": "第 18 讲 · 编程 agent 和软件 agent",
+  "credit": "内容根据 Stanford CS329Z: Engineering AI Agents 第 18 讲整理，配图来自该课程的材料。",
+  "nav": [
+    [
+      "index",
+      "总览"
+    ],
+    [
+      "definition",
+      "一 定义"
+    ],
+    [
+      "history",
+      "二 简史"
+    ],
+    [
+      "execution",
+      "三 执行交互"
+    ],
+    [
+      "realwork",
+      "四 真实任务"
+    ],
+    [
+      "harness",
+      "五 接口"
+    ],
+    [
+      "scaffolds",
+      "六 演变"
+    ],
+    [
+      "frontier",
+      "七 新评测"
+    ]
+  ],
+  "pages": {
+    "index": {
+      "eyebrow": "第 18 讲 · 编程 agent 和软件 agent",
+      "title": "编程 agent：<br>评测和 agent 的设计怎样互相推动",
+      "lede": "这一讲先给编程 agent 下一个定义，再按时间讲评测和 agent 的设计怎样一步步互相推动，走到今天以语言模型为基础的编程系统。"
+    },
+    "definition": {
+      "eyebrow": "第一部分",
+      "title": "什么是<br>编程 agent",
+      "lede": "编程 agent 的产品很多，研究里说的编程 agent 指什么，用什么样的任务评测它。"
+    },
+    "history": {
+      "eyebrow": "第二部分",
+      "title": "会写代码的机器：<br>一段简史",
+      "lede": "让机器自动写出程序的想法从哪里来，早期有过哪些做法。"
+    },
+    "execution": {
+      "eyebrow": "第三部分",
+      "title": "评测的前两次转变：<br>运行代码，多轮交互",
+      "lede": "评测写代码的模型，为什么从比较文字相似改成运行代码，又为什么要让模型在终端里多轮修改。"
+    },
+    "realwork": {
+      "eyebrow": "第四部分",
+      "title": "评测的第三次转变：<br>真实的软件工程任务",
+      "lede": "真实的软件开发和面试题差在哪里，SWE-bench 怎样把 GitHub 上的 issue 做成评测，模型最初做得怎么样。"
+    },
+    "harness": {
+      "eyebrow": "第五部分",
+      "title": "SWE-agent：<br>模型和终端之间的接口",
+      "lede": "为什么把模型直接接到终端上做不好真实的任务，SWE-agent 在模型和终端之间加了什么。"
+    },
+    "scaffolds": {
+      "eyebrow": "第六部分",
+      "title": "2024 年之后：<br>运行框架从复杂回到简单",
+      "lede": "SWE-agent 之后出现了哪些运行框架，为什么后来的运行框架可以做得很简单。"
+    },
+    "frontier": {
+      "eyebrow": "第七部分",
+      "title": "修 issue 接近做完之后，<br>评测往哪里走",
+      "lede": "评测和模型的能力怎样互相推动，SWE-bench 之后的评测在考哪些新的任务。"
+    }
+  }
+}

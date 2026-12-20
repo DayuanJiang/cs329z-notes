@@ -4,7 +4,7 @@
     "title": "CS329Z 中文学习笔记",
     "lede": "这门课讲怎样搭建、优化和评估 AI agent 系统，由 Diyi Yang、Michael Ryan 和 John Yang 讲授。这里按课程的顺序，把每一讲的内容写成中文。每一讲有一条主线，数字都对照论文原文核对过。"
   },
-  "footer": "<section class=\"sec\" id=\"about\">\n  <div class=\"sec-head\"><h2>关于这些内容</h2></div>\n  <p>内容根据课程主页 <a href=\"https://cs329z.stanford.edu/\">cs329z.stanford.edu</a> 公开的材料整理，配图来自课程材料，版权属于课程的作者。每张配图点击可以看大图。</p>\n  <p>第 14 讲是和 Andrew Ng 的对谈，没有可整理的材料。第 16 讲之后的材料还没有发布。</p>\n</section>",
+  "footer": "<section class=\"sec\" id=\"about\">\n  <div class=\"sec-head\"><h2>关于这些内容</h2></div>\n  <p>内容根据课程主页 <a href=\"https://cs329z.stanford.edu/\">cs329z.stanford.edu</a> 公开的材料整理，配图来自课程材料，版权属于课程的作者。每张配图点击可以看大图。</p>\n  <p>第 14 讲是和 Andrew Ng 的对谈，第 16 讲是 SWE-bench 作者的嘉宾讲座。这两次只有视频、没有配图，所以没有整理成页面，课程目录里给出了视频的链接。</p>\n</section>",
   "modules": [
     {
       "name": "基础与全景",
@@ -130,7 +130,8 @@
           "title": "agent 需要什么数据",
           "summary": "运行记录、示范和反馈；用于优化的数据和用于评估的数据；数据飞轮；合成数据；从人和 agent 的互动里收集数据。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture11.pdf",
-          "dir": "lecture11"
+          "dir": "lecture11",
+          "video": "https://youtu.be/HbgZFwWj4vY"
         },
         {
           "n": 12,
@@ -138,7 +139,8 @@
           "title": "数据的挑选和质量",
           "summary": "找出信息量最大的数据；筛选策略；小而有针对性的评测集；标注和质量评估；用 agent 的运行记录做数据集。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture12.pdf",
-          "dir": "lecture12"
+          "dir": "lecture12",
+          "video": "https://youtu.be/y2cwbmOy12U"
         }
       ]
     },
@@ -151,7 +153,15 @@
           "title": "评估基础与基准测试设计",
           "summary": "基准测试是什么、为什么重要；agent 基准测试由任务定义和评估协议组成；什么样的基准测试算好；什么样的分数可信。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture13.pdf",
-          "dir": "lecture13"
+          "dir": "lecture13",
+          "video": "https://youtu.be/_iVIugwpiUI"
+        },
+        {
+          "n": 14,
+          "date": "11 月 9 日",
+          "title": "对谈：Andrew Ng",
+          "summary": "和 Andrew Ng 的一次对谈，由 Diyi Yang 主持。这一次只有视频，没有配图。",
+          "video": "https://youtu.be/aDHf1r6ZZRA"
         },
         {
           "n": 15,
@@ -159,7 +169,52 @@
           "title": "用 LLM 当评审和评估的基础设施",
           "summary": "三种评分器；评审 prompt 的设计和已知的偏差；成对比较和单独打分；pass@k 和 pass^k；评估框架的设计。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture15.pdf",
-          "dir": "lecture15"
+          "dir": "lecture15",
+          "video": "https://youtu.be/J61-q-mk9y0"
+        },
+        {
+          "n": 16,
+          "date": "11 月 16 日",
+          "title": "嘉宾讲座：SWE-bench",
+          "summary": "SWE-bench 的作者 Carlos Jimenez 和 Alexander Wettig 讲编程能力评测的演变和今后的方向。这一次只有视频，没有配图。",
+          "video": "https://youtu.be/heiGKFgvJvk"
+        }
+      ]
+    },
+    {
+      "name": "安全",
+      "lectures": [
+        {
+          "n": 17,
+          "date": "11 月 18 日",
+          "title": "agent 的安全和护栏",
+          "summary": "agent 为什么带来新的风险；事故、攻击、滥用和合谋这三类风险；提示注入；设计上约束、部署前找风险、部署中监视这三层防御。",
+          "slides": "https://web.stanford.edu/class/cs329z/slides/lecture17.pdf",
+          "video": "https://youtu.be/svGRZtwuUs4",
+          "dir": "lecture17"
+        }
+      ]
+    },
+    {
+      "name": "编程 agent 和主动式 agent",
+      "lectures": [
+        {
+          "n": 18,
+          "date": "11 月 30 日",
+          "title": "编程 agent 和软件 agent",
+          "summary": "编程 agent 的定义和简史；评测的三次转变，从 HumanEval 到 SWE-bench；SWE-agent 在模型和终端之间加的接口；运行框架从复杂回到简单；修 issue 之后的新评测。",
+          "slides": "https://web.stanford.edu/class/cs329z/slides/lecture18.pdf",
+          "video": "https://youtu.be/kx6314HoVPI",
+          "dir": "lecture18"
+        },
+        {
+          "n": 19,
+          "date": "12 月 2 日",
+          "title": "主动式 agent",
+          "summary": "为什么现在做得出主动式 agent；一直开着的循环；通用用户模型（GUM）；预测用户的下一步动作；什么时候该帮忙、怎样评判帮得好不好；隐私问题。",
+          "slides": "https://web.stanford.edu/class/cs329z/slides/lecture19.pdf",
+          "video": "https://youtu.be/qGPH0rxoBwE",
+          "dir": "lecture19"
         }
       ]
     }
