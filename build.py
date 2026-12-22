@@ -13,6 +13,7 @@ Content shortcuts:
                                                          caption prefixed with the slide numbers
   {{fig 13 | caption}} or {{figs 18 19 | caption}}       same images, caption shown as written
 """
+import hashlib
 import json
 import re
 import shutil
@@ -123,14 +124,65 @@ def label_cells(content):
     return TABLE_RE.sub(table, content)
 
 
-def topbar(brand, nav, current, home):
-    links = [f'<a href="{home}">课程目录</a>'] if home else []
-    for slug, label in nav:
-        current_attr = ' aria-current="page"' if slug == current else ""
-        links.append(f'<a href="{slug}.html"{current_attr}>{label}</a>')
+def lectures_in_order():
+    """Every lecture that has pages, in course order: folder, "第 N 讲", short name, page list."""
+    course = json.loads((ROOT / "course.json").read_text())
+    out = []
+    for lec in (lec for mod in course["modules"] for lec in mod["lectures"] if lec.get("dir")):
+        meta = json.loads((ROOT / "lectures" / lec["dir"] / "lecture.json").read_text())
+        out.append((lec["dir"], *meta["brand"].split(" · ", 1), meta["nav"]))
+    return out
+
+
+def neighbours(folder, slug):
+    """The page before and after this one, across lectures: (link, "上一页" or "上一讲", title), or None."""
+    flat = [(d, s, label, num, name) for d, num, name, nav in lectures_in_order() for s, label in nav]
+    i = next(k for k, p in enumerate(flat) if p[:2] == (folder, slug))
+
+    def link(k, word):
+        if not 0 <= k < len(flat):
+            return None
+        d, s, label, num, name = flat[k]
+        if d == folder:
+            return f"{s}.html", f"{word}一页", label
+        return f"../{d}/{s}.html", f"{word}一讲", f"{num} · {name}"
+    return link(i - 1, "上"), link(i + 1, "下")
+
+
+def topbar(here="", before=None, after=None):
+    """Site name, where the reader is, and links to the page before and after. Phones get a menu button."""
+    if not here:
+        return f'<header class="topbar"><div class="topbar-in"><a class="brand" href="index.html">{SITE_NAME}</a></div></header>'
+    turn = "".join(f'<a class="{cls}" href="{p[0]}" title="{p[2]}">{p[1]}</a>' for cls, p in (("to-prev", before), ("to-next", after)) if p)
     return ('<header class="topbar"><div class="topbar-in">'
-            f'<a class="brand" href="index.html">{brand}</a>'
-            f'<nav class="modnav" aria-label="页面导航">{"".join(links)}</nav></div></header>')
+            '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="side">目录</button>'
+            f'<a class="brand" href="../index.html">{SITE_NAME}</a><span class="here">{here}</span>'
+            f'<nav class="turn" aria-label="翻页">{turn}</nav></div></header>')
+
+
+def side_nav(folder, slug, secs):
+    """The whole course in one list. The open lecture shows its pages, the open page shows its sections."""
+    rows = []
+    for d, num, name, nav in lectures_in_order():
+        n = re.search(r"\d+", num)[0]
+        if d != folder:
+            rows.append(f'<li><a href="../{d}/index.html"><span class="n">{n}</span><span>{name}</span></a></li>')
+            continue
+        pages = ""
+        for s, label in nav:
+            here = s == slug
+            inner = f'<ol class="secs">{secs}</ol>' if here else ""
+            current = ' aria-current="page"' if here else ""
+            pages += f'<li><a href="{s}.html"{current}>{label}</a>{inner}</li>'
+        rows.append(f'<li class="open"><a href="index.html"><span class="n">{n}</span><span>{name}</span></a><ol class="pages">{pages}</ol></li>')
+    return (f'<nav class="side" id="side" aria-label="课程目录"><a class="side-home" href="../index.html">课程首页</a>'
+            f'<ol>{"".join(rows)}</ol></nav>')
+
+
+def pager(before, after):
+    cells = "".join(f'<a class="{cls}" href="{p[0]}"><span>{p[1]}</span><b>{p[2]}</b></a>'
+                    for cls, p in (("to-prev", before), ("to-next", after)) if p)
+    return f'<nav class="pager" aria-label="上一页和下一页">{cells}</nav>'
 
 
 def hero(meta):
@@ -141,18 +193,22 @@ def hero(meta):
             f'<h1>{meta["title"]}</h1><p class="lede">{meta["lede"]}</p>{chips_html}</div>')
 
 
-def html_page(title, assets, body):
+# Changes with the style or the script, so browsers never pair a new page with an old cached file
+VERSION = hashlib.sha1(b"".join((ROOT / "assets" / f).read_bytes() for f in ("style.css", "app.js"))).hexdigest()[:8]
+
+
+def html_page(title, assets, body, layout="layout-single"):
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<link rel="stylesheet" href="{assets}/style.css">
+<link rel="stylesheet" href="{assets}/style.css?v={VERSION}">
 </head>
-<body class="layout-single">
+<body class="{layout}">
 {body}
-<script src="{assets}/app.js"></script>
+<script src="{assets}/app.js?v={VERSION}"></script>
 </body>
 </html>
 """
@@ -168,13 +224,16 @@ def build_lecture(src):
     for slug, page in meta["pages"].items():
         raw = (src / "content" / f"{slug}.html").read_text()
         content = tag_supplements(label_cells(expand_slides(add_section_heads(raw), src / "img")))
+        before, after = neighbours(src.name, slug)
+        here = f'{meta["brand"].split(" · ")[0]} · {dict(meta["nav"])[slug]}'
+        content += "\n" + pager(before, after)
         if meta.get("credit"):
             content += f'\n<p class="muted small credit">{meta["credit"]}</p>'
         toc = "".join(f'<li><a href="#{m[1]}"><span>{strip_tags(m[3])}</span></a></li>' for m in SEC_RE.finditer(raw))
-        body = (f'{topbar(meta["brand"], meta["nav"], slug, "../index.html")}\n{hero(page)}\n'
-                f'<div class="wrap"><nav class="toc" aria-label="本页目录"><div class="toc-title">本页内容</div><ol>{toc}</ol></nav>\n'
-                f'<main>{content}</main></div>')
-        (out / f"{slug}.html").write_text(html_page(f'{strip_tags(page["title"])} · {meta["brand"]}', "../assets", body))
+        body = (f'{topbar(here, before, after)}\n<div class="wrap">{side_nav(src.name, slug, toc)}\n'
+                f'<main>{hero(page)}\n{content}</main>\n'
+                f'<nav class="toc" aria-label="本页目录"><div class="toc-title">本页内容</div><ol>{toc}</ol></nav></div>')
+        (out / f"{slug}.html").write_text(html_page(f'{strip_tags(page["title"])} · {meta["brand"]}', "../assets", body, "layout-doc"))
     print("built", src.name, len(meta["pages"]), "pages")
 
 
@@ -187,10 +246,11 @@ def build_home():
         for lec in mod["lectures"]:
             links = "，".join(f'<a href="{lec[key]}">{name}</a>'
                              for key, name in (("slides", "课程 PDF"), ("video", "课程视频")) if lec.get(key))
-            text = f'<b>{lec["title"]}</b><p>{lec["summary"]}</p><p class="small">原始材料：{links}</p>'
+            title = f'<a href="{lec["dir"]}/index.html">{lec["title"]}</a>' if lec.get("dir") else lec["title"]
+            text = f'<b>{title}</b><p>{lec["summary"]}</p><p class="small">原始材料：{links}</p>'
             label = f'第 {lec["n"]} 讲 · {lec["date"]}'
             if lec.get("dir"):
-                state = f'<a class="dur go" href="{lec["dir"]}/index.html">读笔记</a>'
+                state = '<span class="dur go" aria-hidden="true">读笔记</span>'
             elif lec.get("slides"):
                 state = '<span class="dur">待整理</span>'
             else:  # a session with a video only: there is nothing to turn into pages
@@ -199,7 +259,7 @@ def build_home():
         secs.append(f'<section class="sec" id="m{i}">\n  <div class="sec-head"><h2>{mod["name"]}</h2></div>\n'
                     f'  <div class="leclist">{"".join(rows)}</div>\n</section>')
     toc = "".join(f'<li><a href="#m{i}"><span>{mod["name"]}</span></a></li>' for i, mod in enumerate(course["modules"], 1))
-    body = (f'{topbar(SITE_NAME, [], "", "")}\n{hero(course["hero"])}\n'
+    body = (f'{topbar()}\n{hero(course["hero"])}\n'
             f'<div class="wrap"><nav class="toc" aria-label="本页目录"><div class="toc-title">课程的各部分</div><ol>{toc}</ol></nav>\n'
             f'<main>{"".join(secs)}\n{course["footer"]}</main></div>')
     (OUT / "index.html").write_text(html_page(SITE_NAME, "assets", body))
