@@ -1,26 +1,32 @@
 <section class="sec" id="thesis">
   <h2>先看结论</h2>
-  <p class="lead-in">一个 LLM agent，就是把一个大语言模型（LLM）放进一个循环里：<mark>想一步，通过工具做一步，看环境返回的结果，再想下一步</mark>。</p>
+  <p class="lead-in">agent 就是把一个大语言模型（LLM）放进循环里：<mark>想一步，用工具做一步，看看结果，再想下一步</mark>。</p>
   <ul class="takeaways">
-    <li>agent 这个概念比 LLM 早几十年。LLM 带来了一步一步推理和使用工具这两样能力，通用的 agent 才成为可能。</li>
-    <li>一个 agent 可以拆成五个部件：LLM 核心、规划和推理、记忆、工具、环境。前四个组成 agent 本身，环境在 agent 之外。</li>
-    <li>循环里下一步做什么由模型自己决定，这是 agent；由事先写好的代码决定，叫 workflow。</li>
-    <li>把这样的系统搭出来已经不难。搭出来之后还有五个难点没有解决：可靠性、训练、长任务、安全、评估。</li>
+    <li>agent 这个想法比大语言模型早几十年。后来有了大语言模型，它能一步一步推理，也能用工具，能做各种事的 agent 才成为可能。</li>
+    <li>一个 agent 里有四样东西：模型、规划和推理、记忆、工具。加上它外面的环境，一共五个部件。</li>
+    <li>下一步做什么，由模型自己定的叫 agent，由事先写好的代码定的叫 workflow。</li>
+    <li>搭一个 agent 已经不难，难的是搭好以后。它能不能每次都做对，怎样训练，任务很长怎么办，安不安全，怎样评估，这五件事都还没有解决。</li>
   </ul>
-  <p>这一讲用到的几个词先说明一下。prompt 指交给模型的输入文字，工具指模型可以调用的外部功能，环境指 agent 之外、它的动作作用在上面的那个世界。上下文指模型这一次调用能读到的全部文字，它的长度有上限。</p>
+  <p>先认识四个词：</p>
+  <ul>
+    <li><b>prompt</b> 是交给模型的文字。</li>
+    <li><b>上下文</b>是模型这一次能读到的全部文字，长度有上限。</li>
+    <li><b>工具</b>是模型可以用的外部功能，比如搜索。</li>
+    <li><b>环境</b>是 agent 外面的世界，它做的事都作用在那里，比如一个浏览器。</li>
+  </ul>
   <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
 
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="history.html"><span class="m">第一部分</span><span><b>agent 这个词从哪里来</b><p>开场关于用 AI 学习的两项研究，这个词的来历、1990 年代的定义、强化学习时代、LLM 带来的推理和工具、2022 到 2023 年的半年，以及模型和 agent 的进步。</p></span></a>
-    <a href="anatomy.html"><span class="m">第二部分</span><span><b>一个 agent 由哪五个部件组成</b><p>从一次实际的运行讲起，再讲五个部件、把它们连起来的循环，以及别的拆法。</p></span></a>
-    <a href="reasoning.html"><span class="m">第三部分</span><span><b>规划和推理：为什么要先想再做</b><p>推理指什么、为什么有用，ReAct 的例子和成绩，以及另外几种让推理更好的办法。</p></span></a>
-    <a href="memory.html"><span class="m">第四部分</span><span><b>记忆：上下文装不下的东西放在哪</b><p>为什么需要记忆，情景、语义、程序三种记忆各怎么写、怎么读，以及一个出事的例子。</p></span></a>
-    <a href="tools.html"><span class="m">第五部分</span><span><b>工具：模型怎样动手做事</b><p>Toolformer 和 Gorilla 这两项研究、一次工具调用的四步，以及 MCP 这个连接应用和工具的标准协议。</p></span></a>
-    <a href="systems.html"><span class="m">第六部分</span><span><b>workflow 和 agent：下一步由谁决定</b><p>agent 的骨架，agent 工程的系统、数据、评估三层，workflow 和 agent 的区别，以及两个 workflow 的例子。</p></span></a>
-    <a href="challenges.html"><span class="m">第七部分</span><span><b>搭出来之后难在哪里</b><p>五个难点各指什么，可靠性和安全各一项研究，以及安全问题的五个例子。</p></span></a>
+    <a href="history.html"><span class="m">第一部分</span><span><b>agent 这个词从哪里来</b><p>从 1973 年的论文讲到现在，看大语言模型带来了什么。开头还有一个关于用 AI 学习的提醒。</p></span></a>
+    <a href="anatomy.html"><span class="m">第二部分</span><span><b>一个 agent 由哪五个部件组成</b><p>看一个 agent 怎样把胡椒瓶放进抽屉，从里面找出五个部件。</p></span></a>
+    <a href="reasoning.html"><span class="m">第三部分</span><span><b>规划和推理：为什么要先想再做</b><p>先想再做有什么好处，还有哪几种办法能让 agent 想得更好。</p></span></a>
+    <a href="memory.html"><span class="m">第四部分</span><span><b>记忆：装不下的东西放在哪里</b><p>三种记忆各存什么，怎样存、怎样取，还有一次因为记忆出的事。</p></span></a>
+    <a href="tools.html"><span class="m">第五部分</span><span><b>工具：模型怎样动手做事</b><p>模型怎样学会用工具，用一次工具分哪四步，MCP 是做什么的。</p></span></a>
+    <a href="systems.html"><span class="m">第六部分</span><span><b>workflow 和 agent：下一步由谁决定</b><p>两者差在哪里，agent 做得不好时先查什么，RAG 是怎么回事。</p></span></a>
+    <a href="challenges.html"><span class="m">第七部分</span><span><b>搭好以后难在哪里</b><p>五个还没有解决的难题，再看几个出了问题的例子。</p></span></a>
   </div>
 </section>
 

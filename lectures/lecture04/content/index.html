@@ -1,27 +1,27 @@
 <section class="sec" id="thesis">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>RAG（检索增强生成，先检索资料、再让模型读着资料回答的做法）检索回来的内容，模型不一定用得上：答案所在的文档排在长输入的中间时最容易被漏掉，多给文档，准确率很快就不再提高，模型给出的引用也可能不支持它所标注的那句话。</li>
-    <li>语言模型有三类事做不好：算不准的，训练时没见过的，自己接触不到的（比如数据库这类接口、物理世界、随时在变的状态）。</li>
-    <li>这些事交给工具去做，工具指在模型外部运行的程序的函数接口，比如计算器、搜索、数据库查询，<mark>模型只负责写出「调用哪个工具、传什么参数」</mark>。</li>
-    <li>让模型会用工具有两个方向：一个是训练模型去认识一批具体的工具，另一个是给工具定一个任何模型都能读的标准接口，现在通行的是后一个。</li>
-    <li>接口统一之后，剩下的难点是可靠性：调用是模型生成的一段文字，模型会选错工具、填错参数、在不该调用的时候调用，所以「单次调用」「多步调用」「和用户对话」这三层都要有对应的检查和评估。</li>
+    <li>语言模型有三类事做不好：算不准的，训练时没见过的，自己接触不到的。</li>
+    <li>这些事可以交给外面的程序去做，比如计算器、搜索、数据库，它们就是工具。<mark>模型负责写出「用哪个工具、给什么参数」</mark>。</li>
+    <li>让模型会用工具，有两种办法。一种是训练模型，让它认识一批工具。另一种是给工具写一份说明，哪个模型读了都能用。现在通行的是后一种。</li>
+    <li>说明的写法统一以后，剩下的难题是靠不靠得住。模型会选错工具，填错参数，不该用的时候也去用。</li>
+    <li>RAG 是先找资料，再让模型读着资料回答，它也是一种工具使用。不过找回来的资料，模型不一定用得上。</li>
   </ul>
-  <p>前一个方向的代表是 Toolformer、ToolkenGPT、ToolLLM 和 Gorilla 四种方法，规模从 Toolformer 实验里的 5 个工具，到 ToolLLM 的约 1.6 万个 API（应用程序接口，一个程序提供给别的程序调用的入口）。其中 Toolformer、ToolkenGPT 和 Gorilla 每新增一个工具都要再训练一次。ToolLLM 的论文报告，它训练出的模型读了 API 文档就能用上训练时没见过的 API。</p>
-  <p>后一个方向新增工具时，只要写一份这个工具的描述。接口按出现的先后有三代。REST API 是按网址用 HTTP 请求去读写资源的网络接口。函数调用是模型厂商提供的一种功能：每个工具的描述按固定的格式交给模型，模型输出要调用的工具名和参数。MCP 是一套协议，规定 AI 应用怎样向提供工具的服务器取工具列表、发起调用。AI 应用指包在模型外面、把工具交给模型的那个程序。</p>
-  <p>评估的三层各有一个基准测试，也就是一组题目加一个打分的办法：BFCL 考单次调用，ToolBench 考多步调用，τ-bench 考和用户对话。常见的失败归成三组八种。</p>
+  <p>训练模型的办法讲四个：Toolformer、ToolkenGPT、ToolLLM 和 Gorilla。工具从 5 个一直到大约 1.6 万个 API。麻烦在于新工具一来，往往又要再训练一次。</p>
+  <p>给工具写说明的办法，先后有三代：REST API、函数调用和 MCP。来了新工具，给它写一份说明就行。</p>
+  <p>怎样知道模型用得对不对？可以分三层来看：一次调用对不对，连着调用几次对不对，和用户说话时对不对。三层各有一套题，叫 BFCL、ToolBench 和 τ-bench。</p>
   <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
 
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="rag.html"><span class="m">第一部分</span><span><b>检索回来的内容，模型不一定用得上</b><p>RAG 的九个问题；中间丢失；多给文档的效果；引用出错和编造的文献；大海捞针测试。</p></span></a>
-    <a href="why.html"><span class="m">第二部分</span><span><b>为什么需要工具，工具是什么</b><p>乘法和其他多步任务上的失败；三类做不好的事；工具的定义；五类使用场景；一次调用的过程。</p></span></a>
-    <a href="learn.html"><span class="m">第三部分</span><span><b>模型怎样学会调用工具：Toolformer 和 ToolkenGPT</b><p>Toolformer 的五个工具、三步造数据和结果；ToolkenGPT 把工具当成 token，以及多步调用的难处。</p></span></a>
-    <a href="scale.html"><span class="m">第四部分</span><span><b>工具多到上千个：ToolLLM 和 Gorilla</b><p>ToolLLM 用 ChatGPT 造数据；编造 API 的问题；Gorilla 的数据、带着文档的训练和语法树匹配；四种方法的对照。</p></span></a>
-    <a href="interface.html"><span class="m">第五部分</span><span><b>标准接口：REST、函数调用和 MCP</b><p>为什么要标准接口；三代接口各自的做法，以及前两代的局限；MCP 的三个角色和最常用的两个请求；一个加上身份验证的例子。</p></span></a>
-    <a href="eval.html"><span class="m">第六部分</span><span><b>怎样评估工具使用，常见哪些失败</b><p>BFCL、ToolBench、τ-bench；pass^k；τ-bench 的后续版本；八种失败模式；全讲小结。</p></span></a>
+    <a href="rag.html"><span class="m">第一部分</span><span><b>找回来的资料，模型不一定用得上</b><p>RAG 会在哪些地方出问题，答案排在中间为什么容易漏掉，模型给的引用能不能信。</p></span></a>
+    <a href="why.html"><span class="m">第二部分</span><span><b>为什么需要工具，工具是什么</b><p>模型做不好哪些事，工具能帮什么忙，一次工具调用是怎样发生的。</p></span></a>
+    <a href="learn.html"><span class="m">第三部分</span><span><b>教模型用工具：Toolformer 和 ToolkenGPT</b><p>让模型自己造训练数据，把工具当成一个词，连着用几个工具为什么难。</p></span></a>
+    <a href="scale.html"><span class="m">第四部分</span><span><b>工具多到上千个：ToolLLM 和 Gorilla</b><p>让 ChatGPT 来造数据，怎样查出模型编了一个 API，四种办法放在一起看。</p></span></a>
+    <a href="interface.html"><span class="m">第五部分</span><span><b>给工具写统一的说明：REST、函数调用和 MCP</b><p>三代接口各是什么样，MCP 怎样工作，一个加上身份检查的例子。</p></span></a>
+    <a href="eval.html"><span class="m">第六部分</span><span><b>怎样检查工具用得对不对，常见哪些错</b><p>三套考题，为什么要次次都做成，用工具时常见的八种错。</p></span></a>
   </div>
 </section>
 

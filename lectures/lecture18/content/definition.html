@@ -1,0 +1,44 @@
+<section class="sec" id="key">
+  <h2>先看结论</h2>
+  <ul class="takeaways">
+    <li>叫编程 agent 的产品很多，各家说的不太一样。这里取最精简的一个定义。</li>
+    <li>模型做一个动作，看到结果，再做下一个动作，这样的循环叫 ReAct。</li>
+    <li>把这个循环放到终端里，就是编程 agent。动作是 bash 命令，看到的结果是命令的输出。</li>
+    <li>考它的题，都是能在终端里做完的事，比如修一个 GitHub issue。</li>
+    <li>早期只考传统的软件工程，后来扩展到很多别的领域。</li>
+  </ul>
+</section>
+
+<section class="sec" id="react">
+  <h2>先看 ReAct：做一步，看一步</h2>
+  {{fig 4 |}}
+  <p>编程 agent 的广告牌到处都是，图上列了十个产品。Claude Code 和 Codex 你可能用过，别的还有 <a href="https://arxiv.org/abs/2407.16741">OpenHands</a>、<a href="https://cognition.ai/blog/introducing-devin">Devin</a>、<a href="https://dev.meta.ai/docs/muse-code">Muse Code</a> 和 <a href="https://antigravity.google/">Antigravity</a>。</p>
+  <p>这么多产品都叫编程 agent，这个词到底指什么？各处的说法不一样，这里取最精简的一个。</p>
+  {{fig 5 |}}
+  <p>这个定义要从 <a href="https://arxiv.org/abs/2210.03629">ReAct</a>（Yao 等，2023）说起。前面几讲讲过它，它是最主要的 agent 设计模式之一。</p>
+  <p>图上的题要查两样东西：苹果遥控器本来是控制哪个程序的，还有什么能控制那个程序。模型先写一句想法，再做一个动作，比如搜索一个词条。搜到的文字回到它手里，它再想下一步。</p>
+  <p>这样走到第四步，它找到了答案：键盘上的功能键。</p>
+  {{fig 6 |}}
+  <p>ReAct 就是图上这个圈：模型做一个动作，看到结果，再做下一个动作。至于环境是什么、动作是什么，它都没有规定。图来自 <a href="https://arxiv.org/abs/2309.02427">CoALA</a>（Sumers 等，2023）。</p>
+</section>
+
+<section class="sec" id="define">
+  <h2>放到终端里，就是编程 agent</h2>
+  {{fig 7 |}}
+  <p>编程 agent 就是把 ReAct 用到终端上。环境是终端，动作是 bash 命令，模型看到的是命令打印出来的文字。</p>
+  <p>图来自 <a href="https://arxiv.org/abs/2405.15793">SWE-agent</a>（Yang 等，2024）。左边的模型发命令，右边的电脑执行，再把结果还给模型。中间多出来的那一层，<a href="harness.html#aci">第五部分</a>再讲。</p>
+  {{fig 8 |}}
+  <p>怎样考编程 agent？找一件能在终端里做完的事给它做，比如修一个 GitHub issue，或者从头写一个代码库。后一种叫 vibecoding：人用平常的话提要求，程序让模型来写。</p>
+  <p>图上是 <a href="https://arxiv.org/abs/2310.06770">SWE-bench</a>（Jimenez 等，2023）的做法。给模型一个 issue 和整个代码库，它写出修改，再用单元测试来检查。原来不通过的测试要变成通过，原来通过的还要通过。</p>
+  <p>早期考的范围比较窄，要么补全一个函数，要么改代码让单元测试通过。后来大家发现，各种各样的任务都能放进终端里做，考的领域就多了起来。</p>
+</section>
+
+<section class="sec" id="trace">
+  <h2>看它干活：一次运行的前三步</h2>
+  {{figs 9 10 |}}
+  <p>这是一次真实运行的前两步，题目来自 <a href="https://arxiv.org/abs/2605.03546">ProgramBench</a>。这个评测给模型一个做好的程序，要它自己写一个代码库，运行起来和那个程序一样。</p>
+  <p>第一步，它用 <code>ls -la</code> 看看目录里有什么。第二步，它读 README.md，知道了这个程序是用来找 ZIP 文件的密码的。</p>
+  {{fig 11 |}}
+  <p>第三步，它开始试用这个程序：带上 <code>--help</code> 运行一次，带上 <code>-V</code> 运行一次，再什么都不带运行一次。</p>
+  <p>整个任务就是这样一步一步做下来的。每条命令的输出都会回到模型手里，命令也可能改动环境里的东西。从头到尾的这份记录叫轨迹，英文是 trajectory。</p>
+</section>

@@ -48,11 +48,6 @@ ul { padding-left: 1.3em; }
 .topbar { position: sticky; top: 0; z-index: 10; background: rgba(251, 252, 252, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .topbar-in { max-width: 1320px; margin: 0 auto; padding: 10px 24px; display: flex; gap: 20px; align-items: center; }
 .brand { font-family: var(--f-display); font-size: 18px; white-space: nowrap; color: var(--ink); text-decoration: none; }
-.modnav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-.modnav a, .modnav span { font-size: 13.5px; padding: 3px 10px; border-radius: 999px; white-space: nowrap; text-decoration: none; color: var(--ink-2); }
-.modnav a:hover { background: var(--plate); }
-.modnav [aria-current="page"] { background: var(--ink); color: #fff; }
-.modnav .todo { color: var(--ink-3); opacity: 0.55; }
 
 /* Hero */
 .hero { max-width: 1320px; margin: 0 auto; padding: 52px 24px 34px; }
@@ -430,16 +425,13 @@ pre.code code { background: none; padding: 0; font-size: inherit; }
 .leclist .dur { font-size: 14px; color: var(--ink-3); white-space: nowrap; }
 .leclist .go { background: var(--ink); color: #fff; padding: 3px 14px; border-radius: 999px; text-decoration: none; }
 .leclist .go:hover { background: var(--d-fin); }
-@media (max-width: 720px) { .leclist .lec { grid-template-columns: 1fr; gap: 4px; } }
+@media (max-width: 720px) { .leclist .lec { grid-template-columns: 1fr; gap: 4px; } .leclist .go { justify-self: start; } }
 
 .rs-copy { display: none; }
 
 /* ---- Phones ---- */
 @media (max-width: 680px) {
-  html { scroll-padding-top: 104px; }
-  .topbar-in { flex-wrap: wrap; gap: 2px 12px; padding: 8px 16px; }
-  .brand { flex-basis: 100%; font-size: 16px; white-space: normal; }
-  .modnav { flex-basis: 100%; margin: 0 -6px; }
+  .topbar-in { gap: 12px; padding: 8px 16px; }
   .hero { padding: 28px 16px 20px; }
   .hero h1 { font-size: 28px; }
   .hero .lede { font-size: 16.5px; }
@@ -470,3 +462,65 @@ pre.code code { background: none; padding: 0; font-size: inherit; }
 .supp > p { margin: 6px 0; }
 .supp > p:last-child, .supp > ul:last-child { margin-bottom: 0; }
 .supp .plate { background: #fff; background-image: none; }
+
+/* ---- Navigation of the lecture pages: whole course on the left, sections of this page on the right ---- */
+.here { font-size: 14px; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turn { margin-left: auto; display: flex; gap: 8px; flex: none; }
+.turn a, .menu-btn { font: 13.5px/1.6 var(--f-body); padding: 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; white-space: nowrap; }
+.turn a:hover, .menu-btn:hover { border-color: var(--ink-3); }
+.menu-btn { display: none; cursor: pointer; }
+.layout-doc .topbar-in, .layout-doc .wrap { max-width: 1376px; }
+.layout-doc .wrap { grid-template-columns: 240px minmax(0, 780px) 180px; gap: 44px; padding-bottom: 0; }
+.layout-doc main { padding-bottom: 80px; }
+.layout-doc .hero + .sec { border-top: 0; padding-top: 0; }
+.layout-doc .hero { padding: 40px 0 30px; }
+.layout-doc .toc { top: 96px; }
+.side { position: sticky; top: 54px; align-self: start; height: calc(100vh - 54px); overflow-y: auto; overscroll-behavior: contain; padding: 24px 0 40px; font-size: 14px; line-height: 1.55; scrollbar-width: thin; }
+.side ol { list-style: none; margin: 0; padding: 0; }
+.side a { display: flex; gap: 8px; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); text-decoration: none; }
+.side a:hover { background: var(--plate); color: var(--ink); }
+.side .n { flex: none; width: 1.4em; text-align: right; color: var(--ink-3); font-family: var(--f-num); }
+.side .open > a { color: var(--ink); font-weight: 600; }
+.side .pages { margin: 2px 0 8px; padding-left: calc(1.4em + 8px); }
+.side .side-home { margin-bottom: 6px; }
+.side [aria-current="page"], .side [aria-current="page"]:hover { background: var(--ink); color: #fff; }
+.side .secs { display: none; margin: 4px 0 6px; padding-left: 10px; font-size: 13px; }
+.side .secs a { padding: 4px 10px; }
+.side .secs a.is-active { background: var(--plate); color: var(--ink); font-weight: 600; }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 40px 0 28px; padding-top: 28px; border-top: 1px solid var(--line); }
+.pager a { display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); text-decoration: none; }
+.pager a:hover { border-color: var(--ink-3); background: var(--plate); }
+.pager span { display: block; font-size: 13px; color: var(--ink-3); }
+.pager b { font-family: var(--f-display); font-size: 18px; line-height: 1.5; }
+.pager .to-next { grid-column: 2; text-align: right; }
+
+/* The whole card of the course home page opens the lecture; the links to the source material stay on top */
+.leclist .lec { position: relative; }
+.leclist b a { color: inherit; text-decoration: none; }
+.leclist b a::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.leclist .lec:has(b a):hover { border-color: var(--ink-3); background: var(--plate); }
+.leclist .small a { position: relative; z-index: 1; }
+
+@media (max-width: 1340px) {
+  .layout-doc .wrap { grid-template-columns: 240px minmax(0, 780px); }
+  .layout-doc .toc { display: none; }
+  .side .secs { display: block; }
+}
+@media (max-width: 1000px) {
+  .menu-btn { display: block; }
+  .layout-doc .brand { display: none; }
+  .layout-doc .wrap { grid-template-columns: minmax(0, 1fr); }
+  .layout-doc .hero { padding: 24px 0 18px; }
+  .side { position: fixed; z-index: 9; top: 0; left: 0; width: min(320px, 86vw); height: 100dvh; box-sizing: border-box; padding: 64px 12px 40px; background: var(--paper); border-right: 1px solid var(--line); visibility: hidden; transform: translateX(-100%); transition: transform 0.18s ease, visibility 0.18s; font-size: 15px; }
+  .side a { padding: 9px 10px; }
+  .side .secs { font-size: 14px; }
+  .side .secs a { padding: 7px 10px; }
+  .nav-open .side { visibility: visible; transform: none; box-shadow: 0 0 0 100vmax rgba(27, 42, 58, 0.35); }
+  .nav-open { overflow: hidden; }
+}
+@media (max-width: 680px) {
+  .pager { grid-template-columns: 1fr; }
+  .pager .to-next { grid-column: 1; grid-row: 1; }
+  .turn .to-prev { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .side { transition: none; } }

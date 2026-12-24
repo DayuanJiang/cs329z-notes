@@ -1,0 +1,65 @@
+<section class="sec" id="key">
+  <h2>先看结论</h2>
+  <ul class="takeaways">
+    <li>2024 年到 2025 年年初有两种做法。一种让模型自己决定每一步，叫 agent。另一种由人先把步骤定好，叫 workflow。</li>
+    <li>到 2025 年年中，几乎所有的 AI 编程系统都是前一种了。</li>
+    <li>后来运行框架又变简单了。一种解释是，模型在很多种运行框架里训练过，原来要靠框架帮忙的事，自己就会做了。</li>
+    <li>mini-SWE-agent 只用 bash，大约 100 行。live-SWE-agent 在它上面让模型自己做工具，成绩更好。</li>
+    <li>修一个普通的 GitHub issue，差不多可以算解决了。</li>
+  </ul>
+</section>
+
+<section class="sec" id="two">
+  <h2>谁来定步骤：模型，还是人</h2>
+  {{fig 64 |}}
+  <p>SWE-agent 之后，新的运行框架一个接一个，成绩更好，花钱更少，工具也更高级。</p>
+  <p>图来自 <a href="https://llm-stats.com/benchmarks/swe-bench-verified">LLMStats</a>，是各个模型在 <a href="https://openai.com/index/introducing-swe-bench-verified/">SWE-bench Verified</a> 上的成绩，这是 SWE-bench 里经过人工核对的一部分题。蓝线是当时最好的成绩，满分是 1。从 2024 年年中到 2026 年下半年，它从不到 0.2 升到了 0.9 以上。</p>
+  {{fig 65 |}}
+  <p>那时有两种做法。一种像 SWE-agent，只给模型一个终端，先搜索还是先重现 bug，都由它自己定。另一种叫 workflow，由人把步骤定好：第一步先找出有问题的文件，第二步再做什么。</p>
+  <p>2024 年到 2025 年年初，两种都有人在做。到 2025 年年中，几乎所有的 AI 编程系统都是第一种了。</p>
+</section>
+
+<section class="sec" id="systems">
+  <h2>2024 年的四个系统</h2>
+  {{fig 66 |}}
+  <p><a href="https://arxiv.org/abs/2404.05427">AutoCodeRover</a>（Zhang 等，2024）紧跟在 SWE-agent 后面，用的是人定步骤的做法。它的想法是：模型还不能自己定好整个计划，但给它合适的信息，具体的一步能做好。</p>
+  <p>它分两步。第一步找 bug 在哪里：模型去查代码，信息够了就停，不够就再查。第二步写补丁：补丁要是没法用到代码上，就重写。</p>
+  {{fig 67 |}}
+  <p>OpenHands（Wang 等，2024）很像 SWE-agent，但仔细研究了更多的工具，测的题目也更广。左边的表把题目分成三类：写软件，用网页，还有其他助手类的任务。</p>
+  <p>给模型一个新工具，就会发现它能做新的事。比如有了看图的工具，它就能检查图片。由此大家开始看到，编程 agent 其实是通用的，很多别的题目也能放进终端里做。</p>
+  {{fig 68 |}}
+  <p><a href="https://arxiv.org/abs/2407.01489">Agentless</a>（Xia 等，2024）和 SWE-agent 正好相反。SWE-agent 让模型决定每一步，它把步骤固定成三步：先找到该改的位置，再写出几个补丁，最后用测试来筛选，交上一个。</p>
+  <p>它的成绩仍然有竞争力，花的钱只是一小部分。</p>
+  <p>有很长一段时间，OpenAI 测自己的推理模型时，用的也是这类做法。总体上，这类做法后来还是让位给了 SWE-agent 那样少管模型的框架。</p>
+  {{fig 69 |}}
+  <p>SWE-agent 做一道题只走一条路。<a href="https://arxiv.org/abs/2410.20285">SWE-Search</a>（Antoniades 等，2024）会试很多条，走不通就退回去，换一条再走。这样花的计算更多，换来更好的结果。</p>
+  <p>左边的表里有五个模型，最右一列是用了它以后，比对照的 Moatless-Adapted 好多少。五个都有提升，平均 23%。</p>
+  <p>斯坦福的 <a href="https://arxiv.org/abs/2501.14723">CodeMonkeys</a> 也是这个想法：同一道题做很多遍，再从里面挑出对的那个。这些论文说明，在一道题上花的计算越多，成绩越好。</p>
+</section>
+
+<section class="sec" id="simple">
+  <h2>运行框架又变简单了</h2>
+  {{fig 70 |}}
+  <p>SWE-agent 当初说，模型需要一层专门为它做的接口。<a href="https://github.com/SWE-agent/mini-swe-agent">mini-SWE-agent</a>（Lieret 等，2025）说明，模型足够强以后，只给 bash、大约 100 行代码就够了。它在 SWE-bench Verified 上超过 74%，等于回到了 InterCode 的做法。</p>
+  <p>为什么可以变简单？原因大概是这样的。很多做前沿模型的公司想要一个放进谁的运行框架都好用的模型，所以训练时让它在很多种框架里做题，自家的和别家的都用。</p>
+  <p>运行框架往往是在补模型的某个弱点。训练得够多，这些弱点就没有了。现在的模型用 sed 不再出问题，也不会把整个文件一下子打出来，框架就可以做得更简单。</p>
+  {{fig 71 |}}
+  <p><a href="https://arxiv.org/abs/2511.13646">live-SWE-agent</a>（Xia 等，2025）在 mini-SWE-agent 的提示词里多加了一句：做题时要是觉得有个工具会更方便，就自己做一个。比如总在重复同样的几步，就写一个脚本，一次做完。</p>
+  <p>左下是成绩，绿色的柱子是它。在 SWE-bench Verified 上是 77.4%，在 <a href="https://arxiv.org/abs/2509.16941">SWE-Bench Pro</a> 上是 45.8%。</p>
+  <p>它比 mini-SWE-agent 还好。由此看，做工具、搭运行框架这些事，也许不太需要人事先替模型想好，可以交给它自己。</p>
+</section>
+
+<section class="sec" id="outcome">
+  <h2>结果：普通的 issue 差不多做完了</h2>
+  {{fig 72 |}}
+  <p>从 2024 年到现在，模型越来越强，SWE-bench 上的成绩也跟着提高。还出现了一批专门给 agent 做运行框架的公司，左边三张截图是它们发布的产品：Devin、<a href="https://factory.ai/news/software-factory">Factory 2.0</a> 和 <a href="https://cursor.com/blog/2-0">Cursor 2.0</a>。</p>
+  <p>Devin 发布时说，它不靠人帮忙，在 SWE-bench 上解决了 13.86% 的 issue。右边是后来各家公布的 SWE-bench Verified 成绩，比如 Sonnet 4 是 72.7%，Gemini 3 Pro 是 76.2%。</p>
+  <p>SWE-bench 上的成绩从 2% 左右升到了 90% 以上。修一个普通的 GitHub issue，差不多可以算解决了。</p>
+  <aside class="supp">
+    <p>这两个数来自两套题。2% 是 Claude 2 在原版 SWE-bench 的 2,294 道题上的 1.96%。90% 以上是在 SWE-bench Verified 上，那是从原版里选出的 500 道题。</p>
+    <p>课上还说，Opus 5.5 发布时附带的说明文档里写着 98%，这个数没有找到出处。LLMStats 上最高的是 Claude Fable 5 的 95.0%。</p>
+  </aside>
+  {{fig 73 |}}
+  <p>2024 年刚开始时，这些系统还相当依赖人定好的步骤。到 2025 年，大多由模型自己来主导。模型越强，越不用在提示词和工具上处处照看它。</p>
+  <p>框里说的是两边怎样一起变：有人做出新的运行框架，模型又在这些框架里训练。这样慢慢就有了成绩很好、换哪种框架都能用的模型。</p>
+</section>

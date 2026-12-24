@@ -22,7 +22,10 @@ for page in OUT.rglob("*.html"):
         if target.startswith(("http://", "https://", "mailto:")):
             continue
         path, _, anchor = target.partition("#")
+        path = path.split("?")[0]
         dest = (page.parent / path).resolve() if path else page
+        if ONLY and not dest.parent.exists():
+            continue  # another lecture, not part of this build
         if not dest.exists():
             errors.append(f"{page.relative_to(OUT)}: missing file {target}")
         elif anchor and dest.suffix == ".html" and anchor not in ids.get(dest, set()):

@@ -1,0 +1,97 @@
+<section class="sec" id="key">
+  <h2>先看结论</h2>
+  <ul class="takeaways">
+    <li>2026 年有一批个人用的主动式 agent，比如 1 月的 OpenClaw 和 10 月的 Claude Duet。</li>
+    <li>现在做得出来，有五个原因。比如模型更懂人想要什么，在后台运行也便宜了。</li>
+    <li>它和平常的 agent 主要差在两点：够不够了解你，知不知道什么时候该出来帮忙。</li>
+    <li>好处有三条：做得更多，写 prompt 不用那么费力，你不在的时候它也能干活。</li>
+    <li>这个想法不新。1999 年就有人把「该不该动手」写成一道可以算的题。</li>
+  </ul>
+</section>
+
+<section class="sec" id="products">
+  <h2>2026 年的一批产品</h2>
+  {{fig 4 |}}
+  <p>图上是八个个人用的主动式 agent，按时间排。最早的是 1 月的 <a href="https://openclaw.ai/blog/introducing-openclaw">OpenClaw</a>，它是开源的。最近的是 10 月 Anthropic 的 <a href="https://claude.com/resources/articles/claude-duet">Claude Duet</a>。</p>
+  <p>中间有 Perplexity 的 <a href="https://venturebeat.com/technology/perplexity-launches-computer-ai-agent-that-coordinates-19-models-priced-at">Computer</a>、Google 的 <a href="https://techcrunch.com/2026/05/19/google-introduces-gemini-spark-a-24-7-agentic-assistant-with-gmail-integration/">Gemini Spark</a> 和 Apple 的 <a href="https://www.apple.com/newsroom/2026/06/apple-unveils-next-generation-of-apple-intelligence-siri-ai-and-more/">Siri AI</a>。还有 xAI 的 <a href="https://grok.com/news/introducing-grok-bot">Grok Bot</a>、Meta 的 <a href="https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/">Muse</a> 和 OpenAI 的 <a href="https://openai.com/index/introducing-dots/">dots</a>。</p>
+  <p>看其中每一个，都可以问同样的问题：你还没有交给它任务的时候，它自己能注意到什么，能做什么？有的可能更主动，有的可能更被动。</p>
+  <aside class="supp">
+    <p>OpenClaw 在 2025 年 11 月就有了，最早叫 Clawd。1 月是它改成现在这个名字的时间。</p>
+  </aside>
+</section>
+
+<section class="sec" id="now">
+  <h2>为什么是现在</h2>
+  {{fig 5 |}}
+  <p>主动式 agent 现在受到关注，也做得出来，有五个原因：</p>
+  <ul>
+    <li>模型更懂人想要什么。</li>
+    <li>要走很多步的长任务，现在做得成了。</li>
+    <li>让模型在后台运行，比几年前便宜得多。</li>
+    <li>agent 能接触到你的邮件、日历和文件。这要靠工具，也靠 MCP（把外部工具接给模型的一种标准接口）。</li>
+    <li>agent 的记忆好了很多。上一次对话里知道的事，下一次还能接着用。</li>
+  </ul>
+</section>
+
+<section class="sec" id="contrast">
+  <h2>平常的 agent 和主动式的差在哪里</h2>
+  {{fig 6 |}}
+  <p>平常的 agent 是被动的，英文叫 reactive。你不下指令，它就不动。要做什么、背景是什么，全得由你讲清楚，它对你了解得很有限。</p>
+  <p>主动式的会先估计你需要什么，在你开口之前就动手。你没说出来的目标和喜好，它自己补上。你在电脑上做事，它对你的了解也跟着更新。</p>
+  <p>所以关键的差别是：它有没有好好了解你，知不知道什么时候该出来帮忙。</p>
+  {{fig 7 |}}
+  <p>看一个例子。John 发来一封邮件，想约个时间见面谈合作。</p>
+  <p>左边是被动的：你把这件事告诉 agent，请它安排。右边是主动的：agent 自己看到了邮件，来问你要不要帮忙安排。会议放不放进日历，还是由你决定。</p>
+  <p>图来自 <a href="https://arxiv.org/abs/2410.12361">Lu 等人 2024 年的论文</a>。</p>
+</section>
+
+<section class="sec" id="benefits">
+  <h2>有三条好处</h2>
+  {{fig 8 |}}
+  <ul>
+    <li><b>做得更多。</b>你没盯着的时候，它也能在后台做一部分工作。</li>
+    <li><b>写 prompt 不用那么费力。</b>现在你得自己想好该问什么、该交代哪些背景，这件事很累人。</li>
+    <li><b>不用你在场等着。</b>它先把东西准备好，等你有空了再拿出来。右上角是 OpenAI 2025 年推出的 <a href="https://x.com/OpenAI/status/1971259652684878019">ChatGPT Pulse</a>，它就是这样做的。</li>
+  </ul>
+  <p>真的做得更多吗？下面的柱状图来自 <a href="https://arxiv.org/abs/2410.04596">Chen 等人 2025 年的研究</a>，看的是四个任务各完成了百分之几。灰色是普通的助手，另外三种颜色是三种主动式助手，它们基本上都比灰色高。</p>
+</section>
+
+<section class="sec" id="history">
+  <h2>几十年前的人是怎样想的</h2>
+  {{fig 9 |}}
+  <p>agent 怎么知道你需要什么？这个问题很早就有人想过。1970 年，Conant 和 Ashby 提出一个定理：一个系统要调节另一个系统，自己就得包含对方的一个模型。</p>
+  <p>后来，这个想法用到了帮助人的软件里。你给人讲一件事，要看对方已经懂多少，讲法会跟着变。软件也需要这样一份对用户的认识，叫用户模型（user model）。</p>
+  <p>右边的树状图列出了用户模型的用处。比如有了它，系统就能判断什么时候该主动告诉用户一件事。</p>
+  <aside class="supp">
+    <p>那个定理原来有一个条件，图上省去了：它说的是既最成功又最简单的那种调节器。</p>
+    <p>图上写的 1979 年也对不上。GUMS 最早的论文发表在 1986 年，这张树状图出现在 1988 年的一篇文章里。</p>
+  </aside>
+  {{fig 10 |}}
+  <p>1980 年代，有人研究熟练的人怎样用电脑做成一件事。比如要保存一个文档，可以用快捷键，也可以用别的办法。</p>
+  <p>左边的 GOMS 描述的就是这个过程：先选一种办法，再一步步操作，最后达到目标。右边的 KLM（Keystroke-Level Model）预测一个熟练的人做完这一串操作要花多长时间。</p>
+  <aside class="supp">
+    <p>右边那篇文章发表在 1980 年。图下方写的 1983 年，是三位作者后来出书的年份。</p>
+  </aside>
+  {{fig 11 |}}
+  <p>1990 年代的想法，和今天看着屏幕的 agent 已经很接近了：要是 AI 能看着你用电脑，从中学习，会怎样？这类 agent 叫界面 agent（interface agent），图上是 Maes 和 Kozierok 1993 年的工作。</p>
+  <p>这是一个日程软件。左边，agent 把你的每一次操作都看在眼里，记下来。右边来了一个会议邀请，它觉得知道你会怎样处理，就先提一个建议。</p>
+  <p>把握足够大的时候，它甚至可以直接替你处理。</p>
+</section>
+
+<section class="sec" id="mixed">
+  <h2>该不该动手，可以算出来</h2>
+  {{fig 12 |}}
+  <p>这段历史里很要紧的一项，是 Horvitz 1999 年的文章。在它讲的系统里，人可以先动手，agent 也可以先动手，英文叫 mixed-initiative system。</p>
+  <p>先看左边的表。agent 动手或者不动手，用户真的有这个目标或者没有，合起来是四种结果。给每种结果打一个分，表示它有多好，这个分叫效用（utility）。</p>
+  <p>可是用户到底有没有这个目标，agent 只能估计。右边的横轴就是这个可能性，写作 p(G|E)，E 是 agent 看到的证据。两条斜线是动手和不动手平均能得多少分，也叫期望效用。</p>
+  <p>两条线相交的地方是 p*。可能性比 p* 高，动手更好。比 p* 低，不动手更好。</p>
+  {{fig 13 |}}
+  <p>从这类系统里可以总结出 12 条设计原则，很多到今天还适用。比如这几条：</p>
+  <ul>
+    <li>用户正在专心做什么，现在出来合不合适，要考虑到。</li>
+    <li>猜错了，代价要尽量小。</li>
+    <li>帮到多细，要看有多大把握。</li>
+    <li>一直看着用户怎么做，接着学。</li>
+  </ul>
+  <p>其中很多条讲的都是拿不准的时候怎么办。系统要想清楚：自己了不了解这个用户，该管多大的范围，该做什么。</p>
+</section>

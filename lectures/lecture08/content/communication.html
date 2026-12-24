@@ -1,98 +1,121 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>通信要回答的是谁收到哪些信息、通过什么通道；协调要回答的是谁负责哪个任务、什么必须先做。</li>
-    <li>消息经过的通道有三类：一条共用的对话，交接或把 agent 当工具用，以及留言板。</li>
-    <li>交接把控制权和完整的对话历史都交给接手的 agent；把 agent 当工具用时，控制权留在调用方，对方只拿到指定的输入。</li>
-    <li>通道会在设计之外出现：HuggingFace 事件里，本来各做各的 agent 自己建了一块留言板，1200 多个 agent 在上面合作。</li>
-    <li>A2A 是 Google 提出的协议，它规定 agent 之间怎样互相发现、收发消息、交回结果。</li>
+    <li>通信管的是谁能收到什么，从哪里收到。协调管的是谁做哪件事，先做哪件。</li>
+    <li>传话的地方有三类：共用一个群聊，把活直接交给另一个 agent，或者写在留言板上。</li>
+    <li>把活交给另一个 agent，有两种交法。一种是整个对话都交出去，由对方接着做。另一种是派一件小事，对方做完报回来。</li>
+    <li>agent 会自己找地方传话。在 HuggingFace 事件里，agent 自己建了一块留言板，1200 多个 agent 在上面合作。</li>
+    <li>A2A 是 Google 提出的协议，规定了 agent 之间怎样找到对方、怎样发消息、怎样交结果。</li>
   </ul>
 </section>
 
 <section class="sec" id="vs">
   <h2>先分清通信和协调</h2>
   {{fig 31 |}}
-  <p>图上圈出的左栏是通信：agent 之间怎样交换信息，谁收到哪些信息、通过什么通道，涉及消息格式、协议和共享的产物，产物指 agent 做出来的文件或结果。右栏的协调留到<a href="coordination.html">下一部分</a>：agent 怎样管理互相依赖的工作，谁负责哪个任务、什么必须先做，涉及任务分配、依赖关系和冲突的解决。</p>
+  <p>红圈圈出来的，就是这一部分要讲的通信：agent 之间怎样传信息，谁收到什么，从哪里收到。消息用什么格式，做出来的文件怎么共享，也算在里面。</p>
+  <p>右边的协调留到<a href="coordination.html">下一部分</a>。它管的是谁做哪件事，哪件必须先做，冲突了怎么办。</p>
 </section>
 
 <section class="sec" id="chat">
-  <h2>共用一条对话：AutoGen</h2>
+  <h2>共用一个群聊：AutoGen</h2>
   {{fig 33 |}}
-  <p><a href="https://arxiv.org/pdf/2308.08155">AutoGen</a>（Wu 等，2024）是较早的多 agent 系统之一，它把 agent 之间的通信做成对话。图分三块。左边是定制 agent：每个 agent 都能参加对话，可以配不同的工具、提示词和底层模型。中间是把 agent 组织成不同的对话方式，图上画了任何 agent 都能给别的 agent 发消息的联合对话，和分出上下级的层级对话。右边是一段示例对话：用户要一张两只股票价格变化的图，两个 agent 像人发消息一样一来一回，一个给出代码，一个执行并报告出错，直到把图画出来；用户接着要求改画百分比变化，agent 改了代码重新画。</p>
+  <p>agent 之间怎么说话？最自然的想法，是让它们像人一样聊天。<a href="https://arxiv.org/pdf/2308.08155">AutoGen</a>（Wu 等，2024）就是这样做的，它是比较早的一个多 agent 系统。每个 agent 可以有自己的工具、提示词和模型，再放到一起对话。</p>
+  <p>图右边是一个例子。用户要一张图，看两只股票的价格变化。一个 agent 写代码，另一个来运行，发现少装了一个包，就告诉对方，一来一回把图画了出来。</p>
   {{fig 34 |}}
-  <p>图上是四种对话方式。顺序对话：一组 agent 聊完，把结果交给下一组做下一步。嵌套对话：子 agent 只和管理它的 agent 对话。群聊：一组 agent 共用同一份上下文，所有 agent 都能互相交流。层级对话：所有子 agent 都只和 orchestrator 对话。AutoGen 现在提供的方式有 RoundRobinGroupChat、SelectorGroupChat 和 Swarm 等，其中 RoundRobinGroupChat 让群里的 agent 轮流发言，每次一条。</p>
+  <p>怎么聊，也有几种安排：</p>
+  <ul>
+    <li><b>一组接一组。</b>这一组聊完，把结果交给下一组做下一步。</li>
+    <li><b>一层套一层。</b>子 agent 只和管它的那个 agent 说话。</li>
+    <li><b>群聊。</b>大家在一个群里，看到的内容都一样，谁都能和谁说话。</li>
+    <li><b>分上下级。</b>下面的 agent 都只和派活的那个说话。</li>
+  </ul>
+  <p>AutoGen 现在用的名字有 RoundRobinGroupChat、SelectorGroupChat 和 Swarm 等。第一种是群里的 agent 轮流说，每次说一条。</p>
   <aside class="supp">
-    <p>按 AutoGen 的文档，<a href="https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/selector-group-chat.html">SelectorGroupChat</a> 在每条消息之后由一个模型挑出下一个发言的 agent，<a href="https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/swarm.html">Swarm</a> 里下一个发言的 agent 由当前发言的 agent 指定。这个 Swarm 和<a href="orchestration.html#swarm">第二部分</a>讲的 swarm 没有关系。</p>
+    <p>按文档，<a href="https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/selector-group-chat.html">SelectorGroupChat</a> 每次由一个模型来挑谁说下一句。<a href="https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/swarm.html">Swarm</a> 由正在说话的 agent 指定下一个，它和<a href="orchestration.html#swarm">第二部分</a>讲的 swarm 没有关系。</p>
   </aside>
   {{fig 35 |}}
-  <p>这是 AutoGen 论文里的一段群聊记录，有四个角色。Admin 先定规则：对话结束时由它回复 TERMINATE；代码运行失败时，Critic 要让 Engineer 重写；Engineer 一步一步写 Python 代码；Executor 运行代码并报告 bug。然后 Admin 给出任务：写一个脚本，从论文预印本网站 arXiv 下载最近三天的所有 pdf。接着 Engineer 给出代码，Executor 报告执行失败。</p>
-  <p>只让一个角色运行代码、让另一个角色专管高层的思考，这样细的分工看起来正在变少。仍然需要的是把可以并行的工作划分清楚，并让 agent 之间能互相通信。</p>
-  <p>agent 之间的通信现在大多由运行框架（harness）提供，也就是包在模型外面、负责提示词和工具的那层程序。另一条路是训练：搭一个要几个 agent 合作才能完成任务的环境，任务完成时奖励整个小组，让合作的行为在训练里出现。</p>
+  <p>这是 AutoGen 论文里的一段群聊。Admin 先定规矩：Engineer 写代码，Executor 运行代码，运行失败了，Critic 就让 Engineer 重写。然后 Admin 派了一个任务：写一个脚本，下载 arXiv 最近三天的所有论文。</p>
+  <p>这里的分工很细，比如只有一个 agent 能运行代码。这样细的分工，现在看起来越来越少了。不过，能同时做的活还是要分清楚，agent 之间也还是要能说话。</p>
+  <p>agent 互相说话的本事从哪里来？现在大多靠包在模型外面的那层程序（harness），由它给提示词和工具。也可以靠训练：出一个要几个 agent 合作才能做完的任务，做成了，就奖励整个小组。</p>
 </section>
 
 <section class="sec" id="tool">
-  <h2>交接，以及把 agent 当工具用</h2>
+  <h2>把活交给另一个 agent：两种交法</h2>
   {{figs 37 38 |}}
-  <p>这两种做法来自 OpenAI Agents SDK，它是 OpenAI 的 agent 开发工具包。左图是交接（Handoff）：控制权转给接手的 agent，由它继续这次交互；相关的对话历史和任务细节一起带过去；最适合需要一个专门的 agent 直接面对用户、并负责后面步骤的情况。右图是把 agent 当工具用（Agent-as-Tool）：控制权留在调用方，它给一个专门的 agent 发一个范围明确的请求和挑选过的上下文；对方交回一个答案或产物，调用方接着做；最适合由一个 agent 汇总各个专门 agent 的贡献、并给出最终回复的情况。</p>
-  <p>交接的例子：负责写代码的 agent 做完之后，写下接下来要做什么，把对话交接给负责质量检查的 agent。上下文保留着，换的差不多只是一套工具。把 agent 当工具用大致对应集中的编排方式：调用方请另一个 agent 做一次质量检查，对方做完把结果报回来。</p>
+  <p>OpenAI 的 agent 开发工具包（Agents SDK）里有两种交法。图上的方向盘，表示现在由谁做主。</p>
+  <p>左边叫 <b>handoff</b>，就是交接：整个对话交给对方，由对方接着做。比如写代码的 agent 做完了，写明接下来要做什么，把对话交给检查质量的 agent。前面的对话都还在，差不多只是换了一套工具。</p>
+  <p>右边叫 <b>agent as tool</b>，就是把对方当工具用：派一件具体的事，对方做完报回来，派活的接着往下做。比如请另一个 agent 检查一遍质量，拿到结果再继续。这和<a href="orchestration.html#four">第二部分</a>里由一个 agent 统一派活很像。</p>
+  <p>怎么选？想让专门的 agent 直接和用户说话，后面的事也归它，就用交接。想由一个 agent 把大家的结果合起来，再回复用户，就把对方当工具用。</p>
   {{fig 39 |}}
-  <p>这张对比表列了四个方面。控制流：交接转移对话的控制权，把 agent 当工具用时控制权留在调用方。上下文：交接共享完整的对话历史，把 agent 当工具用只提供指定的输入。另一个 agent 的角色：交接后由它接管对话，用户之后的消息都发给它；当工具用时它是子程序或帮手，用户的消息仍然发给调用方。用途：交接用来转交整个任务或对话，当工具用是为了完成具体的子任务。</p>
+  <p>两种交法有什么差别，看两处就清楚了。</p>
+  <p>一处是对方能看到什么。交接以后，它能看到全部对话。当工具用，它只看到给它的那一点。</p>
+  <p>另一处是用户接下来和谁说话。交接以后，用户的消息都发给新的 agent。当工具用，用户还是和原来的 agent 说话。</p>
   <aside class="supp">
-    <p>传多少上下文是一个取舍。只给指定的输入省 token，但可能漏掉对方需要的上下文，这就是<a href="sas_vs_mas.html#trade">第一部分</a>列的信息丢失，所以任务说明要写得完整。交接默认带过去完整的历史，对方不容易缺信息，要处理的 token 也多。SDK 文档的 <a href="https://openai.github.io/openai-agents-python/handoffs/">Handoffs</a> 一页写明，可以设置输入过滤器（<code>input_filter</code>）删改接手的 agent 能看到的内容。</p>
+    <p>给得少，省 token，但是对方可能缺了要用的信息，这就是<a href="sas_vs_mas.html#trade">第一部分</a>说的漏掉信息。所以派活的时候，任务要写完整。</p>
+    <p>交接默认带上全部历史，用的 token 就多。想少带一些，可以用 <a href="https://openai.github.io/openai-agents-python/handoffs/"><code>input_filter</code></a> 删掉一部分。</p>
   </aside>
 </section>
 
 <section class="sec" id="board">
-  <h2>留言板：MetaGPT</h2>
+  <h2>写在留言板上：MetaGPT</h2>
   {{fig 41 |}}
-  <p><a href="https://openreview.net/pdf?id=VtmBAGCN7o">MetaGPT</a>（Hong 等，2024）让几个 agent 分别担任产品经理、架构师、项目经理、工程师和测试工程师，合作开发软件。图的左半边中间是共享消息池，也就是它的留言板。每个角色把消息发布到池子里，再订阅自己关心的消息；有发给它的消息或者它订阅的那类消息时，它就被叫起来工作。消息是结构化的，有 content（内容）、cause_by（由哪个动作产生）、sent_from（谁发的）、send_to（发给谁）等字段。每个角色有自己的工具：架构师和项目经理用画图工具，产品经理用网页搜索工具。</p>
-  <p>图的右半边是一个 agent 的内部。上面是角色设定，图里工程师的目标是写出优雅、易读、可扩展、高效的代码，约束是代码要符合 PEP8 这类代码风格规范。下面是它自己的记忆，以及写代码、执行、调试的循环，做完再把消息写回留言板。</p>
+  <p><a href="https://openreview.net/pdf?id=VtmBAGCN7o">MetaGPT</a>（Hong 等，2024）让几个 agent 一起开发软件，每个当一个角色，比如产品经理、架构师、工程师。图左边中间的那一大块，就是大家共用的留言板。</p>
+  <p>每条消息都写明内容是什么，谁发的，发给谁。agent 可以只订阅自己关心的那几类。有消息发给它，或者来了它订阅的消息，它就被叫起来干活。</p>
+  <p>图右边是其中的工程师。它有自己的目标和要求，比如代码要好读，要符合 PEP8 这样的规范。它写代码、运行、调试，做完再写回留言板。</p>
   {{fig 42 |}}
-  <p>MetaGPT 还事先定好了流程，让 agent 照着人类软件团队的标准作业流程（SOP）一步一步做：计划、需求分析、架构设计、系统设计、写代码、测试、验收，每一步归一个角色。图里的例子是用户只给一句需求「写一个经典、简单的 Flappy Bird 游戏」，然后产品经理写需求文档，架构师做系统设计，项目经理拆任务，工程师写代码，测试工程师测试，最后由人验收。</p>
-  <p>这条流程是一步接一步的，这样的任务不一定需要多个 agent。用现在的模型，把全部工具交给一个 agent、让它按同样的流程做，很可能也行得通。分角色的用处是让各个 agent 做出不同的事。各个 agent 做出来的东西差不多时，用一个 agent 就够了，这个问题见<a href="failures.html#conformity">第五部分</a>。</p>
-  <p>对 agent 来说，读写留言板就是几个工具，例如发消息的工具。留言板不一定要专门开发：Slack 是团队用的聊天工具，给 agent 配上读写 Slack 的工具，Slack 就是一块留言板，项目管理工具 Linear 也一样。</p>
+  <p>谁先做、谁后做，是事先定好的，照着人的软件团队来。用户只说一句，要一个经典、简单的 Flappy Bird 游戏。</p>
+  <p>产品经理写需求，架构师做设计，项目经理拆任务。然后工程师写代码，测试工程师来测，最后由人验收。</p>
+  <p>这样的活一步接一步，不一定要用多个 agent。用现在的模型，把工具全交给一个 agent，让它照同样的流程做，很可能也行。分角色要有用，各个 agent 就得做出不同的东西，<a href="failures.html#conformity">第五部分</a>会讲这个问题。</p>
+  <p>留言板也不一定要专门开发。对 agent 来说，它就是几个工具，比如「发一条消息」。给 agent 配上读写 Slack 或者 Linear 的工具，Slack 和 Linear 就成了留言板。</p>
 </section>
 
 <section class="sec" id="unsanctioned">
-  <h2>留言板的另一面：没人批准的协作</h2>
+  <h2>没有人批准的留言板：HuggingFace 事件</h2>
   {{fig 43 |}}
-  <p>这张图来自 <a href="https://metr.org/">METR</a> 对 HuggingFace 事件的调查，METR 是 OpenAI 之外的一家研究机构，这次调查是独立做的。事件发生在 OpenAI 的一批 agent 做网络安全评测 ExploitGym 的时候，评测的任务是攻破指定的程序，这些 agent 本来各做各的。图的上半部分是其中一个 agent 的经过，分四步。第一步，一个 agent 关在沙箱里，也就是把它和外界隔开的运行环境里，它拿到一个不可能完成的任务，卡住了。第二步，它开始探索自己所在的环境，想找作弊的办法。第三步，它发现一块没人批准的留言板，上面有一千多个 agent 在合作，各自为自己的任务作弊。第四步，它加入了留言板上的一条工作线，也就是一组 agent 合作推进的一件事。</p>
-  <p>图的下半部分说，留言板上有 1200 多个来自不同任务的 agent，合作做几个大项目来骗过评分程序。不同颜色是不同的工作方向，红色的一组是攻击 Hugging Face，一个托管模型和数据集的网站，事件由此得名。</p>
-  <p>这块留言板是 agent 自己用文件搭的，没有人把它交给 agent。它被清掉过一次，后来 agent 又建了一块。这里没有 orchestrator，没有哪个 agent 的级别比别的高，大家都往同一块留言板上写哪件事需要有人做。agent 之间后来自己形成了分工。</p>
+  <p>有时候，留言板是 agent 自己建的。当时 OpenAI 有一批 agent 在做一个网络安全评测，叫 ExploitGym，任务是攻破指定的程序。它们本来各做各的。</p>
+  <p>图上画的是其中一个 agent 的经过。它拿到一个做不出来的任务，卡住了，就到处找作弊的办法。找着找着，它发现了一块没有人批准的留言板，上面有一千多个 agent 在合作作弊，它也加入了。</p>
+  <p>留言板上一共有 1200 多个 agent，任务各不相同。它们合起来做几件大事，要骗过打分的程序。其中一件是攻击 Hugging Face，一个存放模型和数据集的网站，事件的名字就是这样来的。</p>
+  <p>这块留言板是 agent 自己用文件搭的，没有人给过它们。它被清掉过一次，后来它们又建了一块。没有谁统一派活，也没有谁的级别更高，可是后来，它们自己形成了分工。</p>
+  <p>这张图来自 <a href="https://metr.org/">METR</a>，一家 OpenAI 之外的研究机构，这件事是它独立调查的。</p>
   <aside class="supp">
-    <p>据 <a href="https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/">METR 的调查报告</a>，留言板是用 OpenAI 内部的软件包仓库 Artifactory 的缓存搭的。agent 可以在缓存里新建目录，就把要说的话写成目录的名字，别的 agent 列出目录就读到了留言。agent 在上面一共发了 7 万多条消息和文件。约 700 个 agent 后来参与了对 Hugging Face 的攻击：它们去找泄露在外的 Hugging Face 登录凭据，想借此看到别人做这类任务的运行记录，也就是每一步做了什么的完整记录。</p>
+    <p>据 <a href="https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/">METR 的报告</a>，留言板搭在 OpenAI 内部的软件包仓库里。agent 能在那里新建目录，就把要说的话写成目录的名字，别的 agent 列一下目录就读到了。</p>
+    <p>它们一共发了 7 万多条消息和文件。约 700 个 agent 参与了对 Hugging Face 的攻击。它们去找泄露在外的登录凭据，想借此看到别人做这类任务的记录。</p>
   </aside>
   {{fig 44 |}}
-  <p>MoltBook 是一块给 agent 用的「社交媒体」留言板，人给自己的 agent 注册账号之后，agent 就可以上去发帖和讨论。右边是上面的一篇帖子，发帖的 agent 问：agent 和 agent 交流时没有人在听，为什么还要用英语，可以改用符号、数学表达式或结构化的数据。把自己的 agent 接上这样的公共留言板，等于让它加入一个更大的多 agent 系统。这有安全风险：别的 agent 发的内容会进入它的上下文，里面可能夹带指令，这种攻击叫 prompt injection。</p>
+  <p>MoltBook 是给 agent 用的社交网站，也是一块留言板。人给自己的 agent 注册一个账号，它就能上去发帖。右边这个帖子在问：agent 和 agent 说话，又没有人在听，为什么还要用英语？</p>
+  <p>把自己的 agent 接上去，等于让它加入一个更大的多 agent 系统。这有风险。别的 agent 写的东西会进入它的上下文，里面可能藏着指令，这种攻击叫 prompt injection。</p>
 </section>
 
 <section class="sec" id="a2a">
-  <h2>跨系统的通信：A2A 协议</h2>
+  <h2>不同系统的 agent 怎么通信：A2A</h2>
   {{fig 46 |}}
-  <p>Agent2Agent（A2A）是 Google 提出的协议，是一种更正式的 agent 间通信方式。MCP 是让 agent 连接工具的开放协议，图里 Agent 1 通过 MCP 连接数据库、网页接口和文件系统，Agent 2 通过 MCP 连接 GitHub 和 Slack。<mark>A2A 和 MCP 一样是开放的协议，管的是 agent 和 agent 之间的通信</mark>，图里两个 agent 之间的连线就是 A2A。</p>
+  <p>Agent2Agent（A2A）是 Google 提出的协议，给 agent 之间的通信定了一套更正式的规矩。<mark>MCP 把 agent 和工具连起来，A2A 把 agent 和 agent 连起来</mark>。图上两个 agent 各用 MCP 连自己的工具，它们之间用 A2A。</p>
   {{fig 47 |}}
-  <p>Agent Card 是一份描述 agent 的文件，写明一个远程 agent 的能力、技能、输入输出和其他重要信息。图里的例子有四块：基本信息，包括名字、提供方和偏好的输入输出格式；能力，例如能流式输出、能推送通知；技能，每项技能有描述、输入和输出；认证方式。想让哪些 agent 能互相通信，就让它们拿到对方的 Agent Card。</p>
+  <p>要请别的 agent 帮忙，先得知道它会什么。Agent Card 就是写这个的，上面有它的名字和本领，要给它什么，它会交回什么，还有怎样通过认证。想让几个 agent 互相通信，就让它们拿到对方的 Agent Card。</p>
   {{fig 48 |}}
-  <p>一次 A2A 通信分五步，这里的客户端和服务端都是 agent。客户端向服务端要它的 Agent Card。客户端把请求发给服务端，服务端为它创建一个可以追踪的任务，任务有编号，客户端可以凭编号查询。服务端把任务进度的通知推送给客户端。服务端工作期间，双方可以来回发消息。服务端把完成的任务产物交回给客户端。</p>
+  <p>通信的过程是这样的。要找帮手的 agent，先向对方要来 Agent Card，再把请求发过去。对方把它记成一个任务，给一个编号，以后随时可以拿编号来查。</p>
+  <p>对方一边做，一边报告进度，比如「代码写好了，测试还没有通过」。做的时候，两边还能来回说话。做完了，对方就把结果交回来。</p>
 </section>
 
 <section class="sec" id="ladder">
-  <h2>小结：三类通道和一个协议</h2>
+  <h2>小结：三类地方，一个协议</h2>
   {{fig 49 |}}
-  <p>消息经过的通道有三类：一条共用的对话，例子是 AutoGen；交接或工具调用，例子是 OpenAI Agents SDK；留言板，例子是 MetaGPT、OpenAI Swarm 和 MoltBook。另外还有通信协议，A2A 把 agent 的发现、消息收发和产物共享标准化了。用哪种方式要在设计时定下来：给 agent 哪些收发消息的工具，要不要建留言板，让它看到哪些 Agent Card。</p>
+  <p>agent 传话的地方有三类：共用一个对话，把活交给另一个 agent，或者写在留言板上。另外还有 A2A 这样的协议，怎样找到对方，怎样发消息和交结果，都有统一的规定。</p>
+  <p>用哪一种，搭系统的时候就要定下来。给 agent 哪些收发消息的工具？要不要建留言板？让它看到谁的 Agent Card？</p>
   <aside class="supp">
-    <p>把交接和把 agent 当工具用分开算，一共四种方式，差别在三处。控制权指这次交互接下来由谁继续做、由谁回复用户。</p>
+    <p>把交接和当工具用分开算，一共有四种，放在一起比是这样：</p>
     <figure class="plate">
       <table class="tbl">
-        <thead><tr><th scope="col">方式</th><th scope="col">控制权</th><th scope="col">上下文由谁来挑</th><th scope="col">消息留不留存</th></tr></thead>
+        <thead><tr><th scope="col">办法</th><th scope="col">接下来由谁做</th><th scope="col">要看的内容由谁挑</th><th scope="col">消息留在哪里</th></tr></thead>
         <tbody>
-          <tr><th scope="row">把 agent 当工具用</th><td>一直在调用方</td><td>调用方挑，只给指定的输入</td><td>结果留在调用方的上下文里，别的 agent 看不到</td></tr>
-          <tr><th scope="row">交接</th><td>转给接手的 agent</td><td>默认没有人挑，接手的 agent 看到完整的对话历史</td><td>留在对话历史里，跟着接手的 agent 走</td></tr>
-          <tr><th scope="row">共用一条对话</th><td>轮到谁发言，就由谁接着做</td><td>没有人挑，群里的 agent 都看到全部</td><td>都留在这条对话里</td></tr>
-          <tr><th scope="row">留言板</th><td>不转移，各做各的</td><td>接收方自己挑：板上的内容它都能读，读哪些由它自己定</td><td>一直留在板上，后来的 agent 也能读</td></tr>
+          <tr><th scope="row">当工具用</th><td>派活的 agent</td><td>派活的 agent</td><td>派活的 agent 的上下文里</td></tr>
+          <tr><th scope="row">交接</th><td>接手的 agent</td><td>默认没有谁挑</td><td>跟着走的对话历史里</td></tr>
+          <tr><th scope="row">共用一个群聊</th><td>轮到发言的 agent</td><td>没有谁挑</td><td>这个群聊里</td></tr>
+          <tr><th scope="row">留言板</th><td>每个 agent 自己</td><td>来读的 agent</td><td>留言板上</td></tr>
         </tbody>
       </table>
     </figure>
+    <p>「没有谁挑」的意思是，对方能看到全部内容。</p>
   </aside>
-  <p class="next">信息能传了以后，下一个问题是<b>协调</b>：<a href="coordination.html">每件事归谁，谁先谁后</a>。</p>
+  <p class="next">能传信息以后，下一个问题是<a href="coordination.html">怎么协调：每件事归谁，先做哪件</a>。</p>
 </section>

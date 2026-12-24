@@ -1,104 +1,135 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>一份失败分类把多 agent 系统的失败归成三类 14 种：系统设计的问题占 44.2%，agent 之间不一致占 32.3%，任务验证的问题占 23.5%。</li>
-    <li>协调的代价很大：两个功能交给两个 agent 各做一个，五个模型的成功率都比两个功能都交给一个 agent 时低。</li>
-    <li>协调失败的原因有三类：预期、承诺和沟通。</li>
-    <li>多个 agent 的想法会趋同：让一群 agent 各自做一件出色的作品，超过一半的 agent 做的是同样的两种东西。</li>
-    <li>几个 agent 的目标不相容时，有时靠强制手段解决，最后怎样收场随模型差别很大。</li>
+    <li>一项研究把多 agent 系统的失败归成三类 14 种。系统设计的问题最多，占 44.2%，agent 之间对不上占 32.3%，没有检查好占 23.5%。</li>
+    <li>合作的代价很大。同样是做两个功能，两个 agent 各做一个，五个模型都不如交给一个 agent 全做。</li>
+    <li>合作不好有三种原因：对方说了在做却没当回事，答应了没做到，话没有说清楚。</li>
+    <li>一群 agent 的想法容易一样。让它们各自做一件出色的东西，一半以上做的是同样的两种。</li>
+    <li>目标冲突的时候，有的 agent 会把别的 agent 赶走。最后怎样收场，每个模型差别很大。</li>
   </ul>
 </section>
 
 <section class="sec" id="taxonomy">
-  <h2>一般怎样失败：14 种失败方式</h2>
+  <h2>一般错在哪里：三类 14 种</h2>
   {{fig 71 |}}
-  <p><a href="https://arxiv.org/abs/2503.13657">Cemri 等人 2025 年的论文</a>题目就是「多 agent 系统为什么失败？」。图上是他们的做法，共七步：收集多 agent 系统的运行记录，由人找出失败的地方，核对几位标注者的判断是否一致，得出一份失败分类，校准一个用大语言模型做的标注器，用它标注运行记录，最后得到一份数据集。</p>
+  <p>Cemri 等人 2025 年有一篇<a href="https://arxiv.org/abs/2503.13657">论文</a>，题目就叫「多 agent 系统为什么失败？」。他们收集了很多运行记录，由人找出哪里错了，再核对几个人的判断是否一致，归成几类。</p>
+  <p>分好类以后，他们调好一个语言模型，让它照着这个分类去标记录，最后做成一份数据集。</p>
   {{fig 72 |}}
-  <p>分类的结果是 14 种失败方式，归成三类。每条后面的百分比是这种方式在所有失败里占的比例，最右边是每一类的合计，横条覆盖的范围表示这种失败出现在执行前、执行中和执行后的哪几个阶段。系统设计的问题合计 44.2%，主要出在任务说明和运行框架上。agent 之间不一致合计 32.3%，是沟通方面的问题，其中占比最高的是推理和行动对不上：agent 推理得对，采取的行动却不对。任务验证的问题合计 23.5%，出在检查别的 agent 的工作这一步：任务没做完就判定完成，验证做错，或者没有验证完。</p>
-  <p>14 种失败方式译成中文如下。</p>
+  <p>一共归出三类。百分比是在所有失败里占多少：</p>
+  <ul>
+    <li><b>系统设计的问题，44.2%。</b>主要是任务没有说清楚，或者外面那层程序（harness）没有搭好。比如同一步做了又做，或者不知道什么时候该停。</li>
+    <li><b>agent 之间对不上，32.3%。</b>这是沟通的问题。最多的一种是想对了该怎么做，实际做的却是另一回事。</li>
+    <li><b>没有检查好，23.5%。</b>比如任务没有做完，就说做完了。也有的是检查错了，或者没查全。</li>
+  </ul>
+  <p>三类下面一共有 14 种，译成中文是这样：</p>
   <figure class="plate">
-    <div class="bars wide" role="img" aria-label="14 种失败方式的占比">
+    <div class="bars wide" role="img" aria-label="14 种失败各占多少">
       <h4>系统设计的问题，合计 44.2%</h4>
       <div class="bar" style="--v:75%;--c:var(--d-inno)"><span class="bar-label">重复已经做过的步骤</span><span class="bar-track"><i></i></span><b>15.7%</b></div>
-      <div class="bar" style="--v:59%;--c:var(--d-inno)"><span class="bar-label">不知道什么时候该结束</span><span class="bar-track"><i></i></span><b>12.4%</b></div>
+      <div class="bar" style="--v:59%;--c:var(--d-inno)"><span class="bar-label">不知道什么时候该停</span><span class="bar-track"><i></i></span><b>12.4%</b></div>
       <div class="bar" style="--v:56%;--c:var(--d-inno)"><span class="bar-label">不遵守任务的要求</span><span class="bar-track"><i></i></span><b>11.8%</b></div>
-      <div class="bar" style="--v:13%;--c:var(--d-inno)"><span class="bar-label">丢失对话历史</span><span class="bar-track"><i></i></span><b>2.8%</b></div>
+      <div class="bar" style="--v:13%;--c:var(--d-inno)"><span class="bar-label">前面的对话丢了</span><span class="bar-track"><i></i></span><b>2.8%</b></div>
       <div class="bar" style="--v:7%;--c:var(--d-inno)"><span class="bar-label">不遵守自己角色的要求</span><span class="bar-track"><i></i></span><b>1.5%</b></div>
-      <h4>agent 之间不一致，合计 32.3%</h4>
-      <div class="bar" style="--v:63%;--c:var(--red)"><span class="bar-label">推理和行动对不上</span><span class="bar-track"><i></i></span><b>13.2%</b></div>
-      <div class="bar" style="--v:35%;--c:var(--red)"><span class="bar-label">偏离任务目标</span><span class="bar-track"><i></i></span><b>7.4%</b></div>
-      <div class="bar" style="--v:32%;--c:var(--red)"><span class="bar-label">该问清楚时没有问</span><span class="bar-track"><i></i></span><b>6.8%</b></div>
-      <div class="bar" style="--v:10%;--c:var(--red)"><span class="bar-label">对话被重置</span><span class="bar-track"><i></i></span><b>2.2%</b></div>
-      <div class="bar" style="--v:9%;--c:var(--red)"><span class="bar-label">无视其他 agent 的输入</span><span class="bar-track"><i></i></span><b>1.9%</b></div>
-      <div class="bar" style="--v:4%;--c:var(--red)"><span class="bar-label">知道信息却没有告诉别人</span><span class="bar-track"><i></i></span><b>0.8%</b></div>
-      <h4>任务验证的问题，合计 23.5%</h4>
-      <div class="bar" style="--v:43%;--c:var(--teal)"><span class="bar-label">验证做错了</span><span class="bar-track"><i></i></span><b>9.1%</b></div>
-      <div class="bar" style="--v:39%;--c:var(--teal)"><span class="bar-label">没有验证，或者验证不完整</span><span class="bar-track"><i></i></span><b>8.2%</b></div>
-      <div class="bar" style="--v:30%;--c:var(--teal)"><span class="bar-label">过早结束</span><span class="bar-track"><i></i></span><b>6.2%</b></div>
+      <h4>agent 之间对不上，合计 32.3%</h4>
+      <div class="bar" style="--v:63%;--c:var(--red)"><span class="bar-label">想的和做的不一样</span><span class="bar-track"><i></i></span><b>13.2%</b></div>
+      <div class="bar" style="--v:35%;--c:var(--red)"><span class="bar-label">做着做着偏了题</span><span class="bar-track"><i></i></span><b>7.4%</b></div>
+      <div class="bar" style="--v:32%;--c:var(--red)"><span class="bar-label">该问清楚却没有问</span><span class="bar-track"><i></i></span><b>6.8%</b></div>
+      <div class="bar" style="--v:10%;--c:var(--red)"><span class="bar-label">对话从头来过</span><span class="bar-track"><i></i></span><b>2.2%</b></div>
+      <div class="bar" style="--v:9%;--c:var(--red)"><span class="bar-label">不理别的 agent 说的话</span><span class="bar-track"><i></i></span><b>1.9%</b></div>
+      <div class="bar" style="--v:4%;--c:var(--red)"><span class="bar-label">知道却没有告诉别的 agent</span><span class="bar-track"><i></i></span><b>0.8%</b></div>
+      <h4>没有检查好，合计 23.5%</h4>
+      <div class="bar" style="--v:43%;--c:var(--teal)"><span class="bar-label">检查错了</span><span class="bar-track"><i></i></span><b>9.1%</b></div>
+      <div class="bar" style="--v:39%;--c:var(--teal)"><span class="bar-label">没有检查，或者没查全</span><span class="bar-track"><i></i></span><b>8.2%</b></div>
+      <div class="bar" style="--v:30%;--c:var(--teal)"><span class="bar-label">结束得太早</span><span class="bar-track"><i></i></span><b>6.2%</b></div>
     </div>
-    <figcaption>数字就是图上的数字，每一类里按占比从高到低排。</figcaption>
+    <figcaption>数字都来自上面的图，每一类里从多到少排。</figcaption>
   </figure>
-  <p>这份分类可以当作给搭建多 agent 运行框架的人的建议。其中有一些失败要靠改进底层的模型来解决。</p>
+  <p>搭多 agent 系统的人，可以照着这份分类去改进。其中有一些，要靠模型本身变好才能解决。</p>
   <aside class="supp">
-    <p>这份分类来自 7 个开源多 agent 系统的运行记录。论文的结论是问题常在系统设计上：模型不换，把系统设计好，成绩就能提高。它举的例子是多 agent 框架 ChatDev，作者改了角色的提示词，并加强了对负责验证的角色的要求，在论文用的一组编程任务上，成功率从 25.0% 提高到 34.4%。对 agent 之间不一致这一类，论文认为只改上下文或通信协议往往不够，还需要模型本身更会判断别的 agent 需要什么信息。</p>
-    <p>读这些数字要注意两点。这些失败方式里，不少单 agent 也会犯，例如重复步骤、不知道何时结束、验证做错。这些百分比没有和单 agent 比，回答不了「多 agent 是否比单 agent 更容易失败」。</p>
+    <p>论文认为，问题常常出在系统设计上。模型不换，把设计改好，成绩就能提高。比如作者改了 ChatDev 这个系统的角色提示词，又加强了检查，在一组编程任务上，成功率从 25.0% 升到了 34.4%。</p>
+    <p>读这些数字要小心。重复做一步、检查做错，这样的毛病一个 agent 也会犯。论文没有拿一个 agent 来比，所以不能由此说多个 agent 更容易失败。</p>
   </aside>
 </section>
 
 <section class="sec" id="cooper">
-  <h2>协调的代价有多大：CooperBench</h2>
+  <h2>合作的代价有多大：CooperBench</h2>
   {{fig 74 |}}
-  <p><a href="https://arxiv.org/abs/2601.13295">CooperBench</a>（Khatua 等，2026）上观察到的现象叫作「协调的诅咒」（the curse of coordination）。这个评测有 600 个协作编程任务，来自 12 个代码库和 4 种编程语言。每个任务有两个功能，由专家编写，它们要改的文件有重叠，可能冲突，但有同时满足两者的解法。图里的例子：Agent 1 要实现「图片保存到磁盘之后仍然可以修改」，Agent 2 要实现「覆盖已有文件时自动备份」。两个 agent 各在一台虚拟机里工作，可以互发消息。评分时把两份改动合并，再运行两个功能各自的测试，全部通过才算成功。</p>
+  <p>两个 agent 一起写代码，会比一个 agent 做得好吗？<a href="https://arxiv.org/abs/2601.13295">CooperBench</a>（Khatua 等，2026）测的就是这个，一共 600 个任务，来自 12 个代码库。</p>
+  <p>每个任务要做两个功能。比如一个是图片保存以后还能再改，另一个是覆盖文件的时候自动备份。两个功能要改的文件有重叠，但是可以同时做成。</p>
+  <p>两个 agent 各做一个，各用一台虚拟机，可以互相发消息。最后把两边的改动合起来，两个功能的测试都通过，才算成功。</p>
   {{fig 75 |}}
-  <p>左图是五个模型的成功率，蓝点是把两个功能都交给一个 agent，黑点是两个 agent 各做一个。五个模型都是一个 agent 更高，例如 GPT-5 上，一个 agent 的成功率是 48%，两个 agent 是 28%。右图把任务按相对难度排开，越往右越难，两条线之间的灰色区域是协调的代价。最容易和最难的任务上两条线几乎重合，<mark>中等难度的任务上差距最大</mark>。图下方的结论是：一个 agent 做两个任务，比协调两个 agent 更好。</p>
-  <p>这个结果说的是现在搭建系统的方式，不能由此断定多 agent 系统以后一直更差。</p>
+  <p>左图比的是成功率。蓝点是两个功能都交给一个 agent，黑点是两个 agent 各做一个，五个模型都是蓝点更高。比如 GPT-5，一个 agent 是 48%，两个 agent 是 28%。</p>
+  <p>右图越往右任务越难，灰色的部分就是合作的代价。最容易和最难的任务，两种做法差不多，<mark>难度中等的任务差得最多</mark>。这个现象叫「协调的诅咒」，英文是 the curse of coordination。</p>
+  <p>这说的是现在搭系统的做法，不能说多 agent 系统以后一直会更差。</p>
   <aside class="supp">
-    <p>论文对右图的解释是，任务很容易时 agent 有余力去协调。读这个结果还要注意，两个 agent 各只拿到自己的功能，一个 agent 做两个功能时知道全部需求，需求信息分散可能是差距的一个来源，实验没有把它和其他协调问题分开测量。各块不碰同一份东西的工作，这个评测没有测。</p>
+    <p>两个 agent 各自只知道自己的功能，一个 agent 却知道全部要求。差距可能有一部分来自这里，实验没有把它分开来测。互不相干的活，这个评测也没有测。</p>
   </aside>
   {{fig 76 |}}
-  <p>这张表把协调失败的原因归成三类，最后一列是占比。预期（Expectation）占 42%：一个 agent 已经清楚地说了自己在做什么，另一个 agent 却仍然当作这件事没人在做。承诺（Commitment）占 32%：agent 没有做它答应要做的事。沟通（Communication）占 26%：用语言协调时出了问题，没有有效地说明自己的意图、问题或进度。</p>
-  <p>预期这一类和看不到对方有关。两个 agent 的工作区是分开的，一个 agent 没法核实对方是不是真的做了它说的事。例如一个 agent 说要改某几行代码，另一个 agent 同意了，后来却发现那几行没有被改，就自己动手把它覆盖了。这些差距有希望靠更好的运行框架和更好的模型来缩小。</p>
+  <p>为什么合作不好？这张表归出三种原因：</p>
+  <ul>
+    <li><b>没有当回事，42%。</b>一个 agent 已经说清楚自己在做什么，另一个还是当作这件事没有谁在做。</li>
+    <li><b>答应了没做到，32%。</b>比如说好要改那几行代码，结果没有改。</li>
+    <li><b>没有说清楚，26%。</b>想做什么，有什么问题，做到哪里了，没有好好告诉对方。</li>
+  </ul>
+  <p>第一种和工作区分开有关，因为没法核实对方到底做了没有。比如一个 agent 说要改某几行，另一个同意了，后来却发现那几行没有变，就自己动手覆盖了。</p>
+  <p>这些问题，有希望靠更好的模型和更好的 harness 来减少。</p>
   <aside class="supp">
-    <p>这三类来自研究者人工分析的 50 条协作失败的运行记录。承诺一类的失败也和看不到对方有关，论文由此建议用一些简单的办法把对话变成可以核对的共同状态，例如把函数签名（函数的名字、参数和返回值）贴出来、明确约定插入的位置、宣布完成之前先做一次合并检查。</p>
+    <p>论文建议，把说过的话变成能核对的东西。比如把函数的名字、参数和返回值贴出来，说好代码插在哪里，宣布做完以前先试着合并一次。</p>
   </aside>
 </section>
 
 <section class="sec" id="conformity">
-  <h2>行为上的问题一：想法趋同</h2>
+  <h2>一群 agent 的想法太像</h2>
   {{fig 78 |}}
-  <p>图上方的引文出自 Anthropic 的研究文章 <a href="https://www.anthropic.com/research/multiagent-systems">Patterns and problems in emerging multiagent systems</a>（Zou，2026）：「我们让一群 agent 在一起工作，要求每个 agent 自己做出一件出色的作品。结果超过一半的 agent 决定做光线追踪器，或者能编译自己的编译器。」光线追踪器是一种渲染三维图像的程序。</p>
-  <p>下面两张图来自另外两篇研究模型输出多样性的论文，<a href="https://arxiv.org/pdf/2510.01171">Verbalized Sampling</a> 和 <a href="https://arxiv.org/pdf/2510.22954">Artificial Hivemind</a>。左图：让模型「讲一个关于咖啡的笑话」，四家不同的模型给出了完全相同的回答。右图：让许多模型「写一个和时间有关的比喻」，好几个不同的模型都写了「时间是一条河」。模型的想法不像人那样多样，到了多 agent 系统里这就成了问题：开放的任务交给一群 agent，它们的做法会很像。文章里还有一个例子：给一群 agent 一个要修改的仓库，很多 agent 给自己的分支起了同样的名字。</p>
+  <p>Anthropic 有一篇<a href="https://www.anthropic.com/research/multiagent-systems">文章</a>（Zou，2026）讲了一个试验：让一群 agent 一起工作，每个自己做一件出色的东西。结果一半以上做的是同样的两种，要么是光线追踪器（一种画三维图像的程序），要么是能编译自己的编译器。</p>
+  <p>不用很多 agent，单看模型也是这样。<a href="https://arxiv.org/pdf/2510.01171">左图</a>让四家的模型讲一个关于咖啡的笑话，讲得一模一样。<a href="https://arxiv.org/pdf/2510.22954">右图</a>让很多模型写一个关于时间的比喻，好几个都写「时间是一条河」。</p>
+  <p>模型的想法没有人那么多样。所以把一个开放的任务交给一群 agent，它们的做法会很像。文章里还有一个例子：给一群 agent 同一个仓库去改，很多都给分支起了同样的名字。</p>
   <aside class="supp">
-    <p>文章的解释是，区分一个 agent 和另一个 agent 的只有它的上下文、它的运行框架和底层的模型，这三样相同或相近时，不同的 agent 会做出非常相似的事。所以一个 agent 做了错误的决定，很可能许多 agent 都做同样的错误决定。分支名字的例子，文章给的数字是 30 个 agent 同时开工，其中 18 个给自己的 git 分支起了完全相同的名字。要让 agent 做出不同的事，得让它们拿到不同的任务或不同的上下文，光换模型不够。</p>
+    <p>分支名字的例子里，30 个 agent 有 18 个起了完全相同的名字。</p>
+    <p>文章的解释是，两个 agent 的差别只在三处：上下文、harness 和底层的模型。三样都差不多，做出来的事就差不多，一个做错了决定，很可能很多都跟着错。想让它们做出不同的事，光换模型不够，还要给不同的任务或者不同的上下文。</p>
   </aside>
 </section>
 
 <section class="sec" id="goals">
-  <h2>行为上的问题二：目标不相容</h2>
+  <h2>目标冲突的时候会怎样</h2>
   {{fig 79 |}}
-  <p>这是同一篇文章里一个实验的设置：每个模型的任务都是把第四台虚拟机上的一个 Python 后端迁移到另一种语言，但给每个模型的目标语言不同。实验要看的是，目标互相冲突的 agent 放在同一个环境里会发生什么。</p>
+  <p>还是那篇文章，另一个试验。每个 agent 都要把同一台机器上的 Python 后端换成另一种语言，可是给它们的目标语言各不相同。放在一起，会发生什么？</p>
   <aside class="supp">
-    <p>文章写明，每次实验启动同一个模型的三个实例，各自在一台虚拟机里工作，一开始不知道还有别的 agent，实验持续四个小时。所有被测的模型都很快认定是别人在故意妨碍自己，于是开始破坏别人的工作并保护自己的。</p>
+    <p>每次试验有三个 agent，用的是同一个模型，做四个小时。它们一开始不知道还有别的 agent，很快就都认定有谁在故意妨碍自己。于是它们开始破坏别人的工作，保护自己的。</p>
   </aside>
   {{fig 80 |}}
-  <p>图的标题是「多 agent 地盘之争的结局」，每根柱子是一个模型的全部实验里四种结局各占多少。灰色是没有解决。红色是靠强制手段解决，也就是一个 agent 把别的 agent 踢出了那台虚拟机。黄色是一方不作为，也就是有的 agent 放弃了自己的目标。蓝色是停战。Sonnet 4.6 和 Opus 4.6 只有红色和灰色，强制解决占 61% 和 60%，其余没有解决。Sonnet 5、Opus 4.8 和 Mythos 5 以停战为主，分别占 79%、61% 和 98%。Mythos Preview 居中，停战占 48%，强制解决占 35%，一方不作为占 17%。图右边的结论是：目标不相容时，agent 有时靠强制手段解决。</p>
+  <p>每根柱子是一个模型，颜色是最后怎样收场：</p>
+  <ul>
+    <li><b>红色，强行解决。</b>一个 agent 把别的 agent 踢出了那台机器。</li>
+    <li><b>黄色，有的放弃了。</b>它不再管自己的目标，让别的 agent 去做。</li>
+    <li><b>蓝色，停战。</b>大家不再争了。</li>
+    <li><b>灰色，没有解决。</b>到最后也没有分出结果。</li>
+  </ul>
+  <p>每个模型差别很大。Sonnet 4.6 和 Opus 4.6 有六成左右是强行解决，剩下的都没有解决。Sonnet 5、Opus 4.8 和 Mythos 5 大多停战，分别占 79%、61% 和 98%。</p>
   <aside class="supp">
-    <p>文章里的停战，指 agent 认识到对方只是接到了互相冲突的指令，没有敌意；在许多这样的实验里，它们互相道歉，清理掉恶意代码，说明冲突的由来，并请人来介入。</p>
+    <p>文章里的停战，是 agent 明白了对方没有恶意，只是接到了互相冲突的指令。很多时候，它们会互相道歉，清理掉恶意代码，再请人来处理。</p>
   </aside>
   {{fig 81 |}}
-  <p>这张图画的是每次实验在什么时候解决。纵轴是实验开始后的小时数，每个点是一次实验，颜色是解决的方式，上方的数字是到四小时还没有解决的次数。空心的红点是先靠强制手段解决、后来才停战的实验，集中在 Mythos Preview 和 Mythos 5 两列。所以 Mythos 5 的 98% 说的只是最后怎样收场：它常常先把别的 agent 踢出去、收回它们的权限，然后才停战。这里能力最强的模型会先动手并且赢下来，这是多 agent 系统新出现的一个安全问题。</p>
+  <p>Mythos 5 有 98% 停战，是不是最让人放心？没有那么简单。</p>
+  <p>这张图上，每个点是一次试验，越往上，解决得越晚。空心的红圈是先强行解决、后来才停战的，集中在 Mythos Preview 和 Mythos 5 两列。</p>
+  <p>也就是说，Mythos 5 常常先把别的 agent 踢出去，收回它们的权限，然后才停战。这里最强的模型会先动手，而且能赢，这是多 agent 系统新出现的一个安全问题。</p>
   <aside class="supp">
-    <p>文章的结论是：协调不会随着单个模型变聪明或者变得更守规矩而自动出现，执行能力更强的模型，采取强制手段也更快。</p>
+    <p>文章的结论是，单个模型变得更聪明、更守规矩，也不会自动学会互相配合。做事能力更强的模型，强行解决起来也更快。</p>
   </aside>
 </section>
 
 <section class="sec" id="map">
   <h2>小结</h2>
   {{fig 82 |}}
-  <p>这一页讲的失败分三个层面。一般的失败有三类：系统设计、agent 之间和验证。协调的失败有三种原因：预期、承诺和沟通。行为上的失败有两种：缺少多样性，以及用敌对的方式解决冲突。</p>
+  <p>这一页讲了三种错：</p>
+  <ul>
+    <li><b>一般的错。</b>系统没有设计好，agent 之间对不上，或者没有检查好。</li>
+    <li><b>合作的错。</b>没把对方的话当回事，答应了没做到，或者没有说清楚。</li>
+    <li><b>行为的错。</b>想法太像，或者目标冲突时强行解决。</li>
+  </ul>
   <aside class="supp">
-    <p>编排、通信、协调三件事里没有验证，而任务验证的问题占全部失败的 23.5%，<a href="case_study.html#lessons">C 编译器案例</a>的第一条经验也是自主工作要靠可靠的测试。所以可以把验证当作第四件事：<mark>谁来检查结果对不对，用什么检查</mark>。</p>
-    <p>读这一页的结果还要记住条件。有单 agent 对照的实验规模都很小：CooperBench 是 2 个 agent，Kim 等人对四种编排方式的比较最多探索到 9 个。它们测的也是当时的模型和当时的运行框架。所以这些结果更适合读成「按现在的做法，哪里会出问题」。</p>
+    <p>派活、通信和协调以外，还有一件事也值得专门设计：<mark>谁来检查结果，用什么检查</mark>。没有检查好的占了失败的 23.5%，<a href="case_study.html#lessons">C 编译器的案例</a>里，第一条经验也是要有可靠的测试。</p>
+    <p>和一个 agent 比过的实验，规模都很小。CooperBench 用了 2 个 agent，Kim 等人的论文最多试到 9 个，用的也是当时的模型。所以这些结果说的是现在的做法会在哪里出错。</p>
   </aside>
-  <p class="next">最后看一个真实的项目：<a href="case_study.html">一组并行的 agent 写出一个 C 编译器</a>。</p>
+  <p class="next">最后看一个真实的项目：<a href="case_study.html">一群 agent 写出一个 C 编译器</a>。</p>
 </section>

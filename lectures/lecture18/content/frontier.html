@@ -1,0 +1,86 @@
+<section class="sec" id="key">
+  <h2>先看结论</h2>
+  <ul class="takeaways">
+    <li>评测找出模型做不好的事，人们照着它大批地造题、训练模型，然后再去找更难的题。</li>
+    <li>SWE-bench 有很多后续，加进了更多的编程语言、仓库和功能。</li>
+    <li>Terminal-Bench 的题，从把代码改好，变成了用代码做出各种成品。</li>
+    <li>另外还有四个方向：训练模型，从头写一个代码库，网络安全，自己找出该修的 bug。</li>
+    <li>评测、agent 和训练模型这几件事，近期应该仍然有事可做。</li>
+  </ul>
+</section>
+
+<section class="sec" id="loop">
+  <h2>题目和模型互相推动</h2>
+  {{fig 75 |}}
+  <p>现在评测和模型谁也离不开谁。先找出模型做不好的真实任务，再照着它大批地造题，拿这些题去训练模型，然后从头再来一遍。新的评测，大多是去考还没有人在考的软件任务。</p>
+  <p>修 issue 都快做完了，编程评测还有事可做吗？应该还有。只是题目比以前难想得多，因为模型在很多方面可以说已经超过了人。</p>
+  {{fig 76 |}}
+  <p>这张图看的是，Claude 每次发布新模型时，拿哪些评测来报成绩。蓝条从第一次用画到最后一次用。</p>
+  <p>HumanEval 用到 2024 年下半年，SWE-bench Verified 从那时接上，一直用到 2026 年。从 2025 年起，又陆续加上了 Terminal-Bench 的几个版本和 SWE-bench 的几个后续。</p>
+  <p>可见做出一个好的评测很要紧。想进入 AI 这个领域、离前沿近一些，做一个评测是很好的起点。</p>
+</section>
+
+<section class="sec" id="swe">
+  <h2>SWE-bench 的后续</h2>
+  {{fig 77 |}}
+  <p>左边是前面讲过的 SWE-bench Verified，OpenAI 在 2024 年 8 月发布。右边是八项后续工作，各自多考一点东西：</p>
+  <ul>
+    <li><b>要做很多步的任务：</b>SWE-Bench Pro。</li>
+    <li><b>更多的编程语言：</b><a href="https://arxiv.org/abs/2504.02605">Multi-SWE-bench</a>、<a href="https://arxiv.org/abs/2504.08703">SWE-PolyBench</a> 和 <a href="https://www.swebench.com/multilingual.html">SWE-bench Multilingual</a>。</li>
+    <li><b>要看图的问题：</b><a href="https://arxiv.org/abs/2410.03859">SWE-bench Multimodal</a>，issue 里带着图片或者视频。</li>
+    <li><b>科学领域的工程任务：</b><a href="https://arxiv.org/abs/2608.19799">SWE-bench Science</a>。</li>
+    <li><b>持续更新的题：</b><a href="https://arxiv.org/abs/2505.23419">SWE-bench Goes Live!</a> 和 <a href="https://arxiv.org/abs/2505.20411">SWE-rebench</a>。它们只取最近的新题，保证模型训练时没有见过。</li>
+  </ul>
+</section>
+
+<section class="sec" id="terminal">
+  <h2>Terminal-Bench：从改代码到做出成品</h2>
+  {{fig 78 |}}
+  <p>能不能不限于改 GitHub 仓库？<a href="https://arxiv.org/abs/2601.11868">Terminal-Bench</a> 把各种各样的任务放在一起，每一套有 70 到 100 道，由人挑选和审核。图上的例子是用 Python 重写一个 COBOL 程序，COBOL 是一种很老的编程语言。</p>
+  <p>它的版本管理做得很好，也带来了一个观念：题目要不断更新，发现漏洞就补上。图上已经到了 4.0 版。</p>
+  <p>几个版本的题很不一样。第 1 版里有一大块，是 SWE-bench 那样的软件工程题。到第 4 版，基本没有单为改好软件而出的题了。</p>
+  <p>第 4 版问的是：模型能不能从头写出 Ruby 这样的东西，能不能照着一份很长的需求文档做出一个游戏。</p>
+  <aside class="supp">
+    <p>课上说第 1 版有 60% 是软件工程题，这个数没能核对到。论文讲的是 2.0 版，一共 89 道题，软件工程是最多的一类，但没有超过一半。</p>
+  </aside>
+  <p>由此有一个值得细想的看法：出题不必再限于「代码坏了，模型能不能修好」。任何数字形式的成品，只要能用代码做出来，就可能变成一道题。比如用 Blender 和 Three.js 这样的三维工具，也许可以让模型从头做出一部电影。</p>
+</section>
+
+<section class="sec" id="directions">
+  <h2>另外四个方向</h2>
+  {{fig 79 |}}
+  <p>第一个方向，是考模型会不会训练模型。图上有三个例子：</p>
+  <ul>
+    <li><a href="https://arxiv.org/abs/2410.07095">MLE-bench</a>（Chan 等，2024）让 agent 做 Kaggle 上的数据竞赛题。它训练一个模型，交上结果，由程序打分。</li>
+    <li><a href="https://arxiv.org/abs/2504.01848">PaperBench</a>（Starace 等，2025）给 agent 一篇研究论文，要它从头写代码，重现论文的主要成果。最后由语言模型按评分标准打分。</li>
+    <li><a href="https://arxiv.org/abs/2603.08640">PostTrainBench</a>（Rank 等，2026）给 agent 一个基础模型，和一块 H100 GPU 上的 10 小时。看它能把模型在一个基准测试上的成绩提高多少。</li>
+  </ul>
+  <p><a href="harness.html#question">第五部分</a>说到的递归式自我改进，听上去吓人又含糊。某种程度上，它说的就是让模型做这样的 AI 研究。</p>
+  {{fig 80 |}}
+  <p>第二个方向，是从头写一个代码库。最初的动机，是想有一套题来考 vibecoding。三个评测一年一个，越来越难：</p>
+  <ul>
+    <li><a href="https://arxiv.org/abs/2412.01769">Commit0</a>（Zhao 等，2024）给一个函数都空着的仓库、一份说明和一套测试。agent 要把函数都写出来，通过全部测试。</li>
+    <li><a href="https://arxiv.org/abs/2512.12730">NL2Repo</a>（Ding 等，2025）要 agent 从头到尾写出一个仓库。图上最高的通过率也只比 40% 高一点。</li>
+    <li>ProgramBench（Yang 等，2026）给一个做好的程序和它的文档。agent 边试边猜它是怎样工作的，再写出一个运行起来一样的，<a href="definition.html#trace">第一部分</a>看过一个例子。</li>
+  </ul>
+  {{fig 81 |}}
+  <p>第三个方向是网络安全。左边的 <a href="https://arxiv.org/abs/2408.08926">CyBench</a>（Zhang 等，2025）考的是夺旗赛，也就是 CTF：系统里藏着一串字符，agent 要想办法把它找出来。</p>
+  <p>右边的 <a href="https://arxiv.org/abs/2506.02548">CyberGym</a>（Wang 等，2025）有 1,507 道题，来自 188 个项目里的真实漏洞。agent 拿到漏洞的描述和还没修好的代码，要写出一个测试，让漏洞重现。</p>
+  <p>网络安全还可以让模型互相对抗。比如一个维护网站，另一个想办法把它攻击到不能用，这样就不用靠单元测试来打分。这类评测还有一个好处：各个模型都接近满分、分不出高低的那一天，会来得慢很多。</p>
+  {{fig 82 |}}
+  <p>第四个方向，是让模型自己找出该修什么。现在人们还要不停地告诉模型做这个、做那个，它才往前走。能不能把「该修什么」也算作题目的一部分？</p>
+  <p><a href="https://arxiv.org/abs/2611.35250">SWE-sweep</a> 给 agent 一个真实的仓库，让它找出尽可能多的 bug 并且修好。bug 是什么类型、在什么位置，都不告诉它，最后用一组隐藏的测试打分。</p>
+  <p><a href="https://arxiv.org/abs/2610.14096">SWEeper-Bench</a> 也不等用户来报 bug。agent 自己去看代码、试用软件，赶在用户遇到之前把问题修好。</p>
+</section>
+
+<section class="sec" id="summary">
+  <h2>总结</h2>
+  {{fig 84 |}}
+  <p>回头看一遍。最早的系统靠推导和搜索来写程序，后来的神经网络办法，很多是从语言模型的研究里学来的。</p>
+  <p>HumanEval 开始运行代码来打分。InterCode、SWE-bench 和 SWE-agent 带来了 agent 式的编程。</p>
+  <p>题目难了，agent 就跟着变好。模型强了，又让人去出更难的题。最新的一批有 Terminal-Bench、<a href="https://arxiv.org/abs/2607.07946">DeepSWE</a>、ProgramBench 和 SWE-sweep。</p>
+  <aside class="supp">
+    <p>DeepSWE 有 113 道要做很多步的软件工程题，都是从头写的，没有改编已有的 commit 或 PR。</p>
+  </aside>
+  <p>评测、agent 和训练模型这几件事，近期应该仍然有事可做。</p>
+</section>

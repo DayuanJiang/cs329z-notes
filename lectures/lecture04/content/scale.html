@@ -1,86 +1,105 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>Qin 等人 2023 年提出的 ToolLLM，把规模从 Toolformer 的 5 个工具扩大到 16,000 多个真实 API。</li>
-    <li>ToolLLM 的训练数据由 ChatGPT 生成：先让它扮演用户写出请求，再让它真的调用 API 把请求办成，留下解题的过程，用来微调一个开源的小模型。</li>
-    <li>工具一多，模型容易写出实际不存在的 API 调用，这种错误叫编造，提出 Gorilla 这个模型的论文用语法树匹配（把调用按语法结构拆开，再和已有的 API 逐项比对）来度量它。</li>
-    <li>Gorilla 训练时把检索到的文档放进输入，文档有对的也有错的，让模型学会判断检索结果该用还是该忽略。</li>
-    <li>不带检索时，Gorilla 在几个模型里准确率最高，编造的比例最低；带上检索之后，几个模型的差距缩小，而且检索不总是有帮助。</li>
+    <li>ToolLLM 让模型用上了 16,000 多个真实的 API。训练数据是 ChatGPT 造的：先扮成用户提要求，再真的调用 API 把事办成。</li>
+    <li>工具一多，模型就容易编出不存在的 API。</li>
+    <li>Gorilla 有一个办法数出它编了多少：把模型写的调用拆开，和真实的 API 一层一层对。</li>
+    <li>Gorilla 训练时，给模型看的文档有对的也有错的，让它学会分辨。</li>
+    <li>不给文档时，Gorilla 最准，编得也最少。给了文档，几个模型的差别就小了，而且给文档不总是有帮助。</li>
   </ul>
 </section>
 
 <section class="sec" id="toolllm">
-  <h2>ToolLLM：让更强的模型来造数据</h2>
-  <p>Toolformer 只用了五个工具，实际的工具远多于此。</p>
+  <h2>ToolLLM：让 ChatGPT 来造训练数据</h2>
+  <p>Toolformer 只有五个工具，实际的工具要多得多。</p>
   {{fig 38 |}}
-  <p>ToolLLM 让模型能用上 16,000 多个 API。图的左半边是数据构造：从 RapidAPI（一个汇集了大量第三方 API 的平台）收集 API，由 ChatGPT 生成指令并标注解题路径，得到数据集 ToolBench，再用它微调 LLaMA（Meta 发布的开源语言模型）得到 ToolLLaMA。生成指令时得到的「指令加相关 API」还用来训练一个 API 检索器。指令（instruction）指用户要模型办的一件事，解题路径指完成一条指令的全过程记录。右半边是使用时的流程：检索器按用户的指令找出相关的 API，交给 ToolLLaMA，ToolLLaMA 调用若干轮 API 之后给出最终答案，由 ToolEval（这篇论文配套的自动评分工具）评分。</p>
-  <p>数据全部由机器构造，分两步。第一步，把抓来的 API 交给 ChatGPT，让它扮演用户，写出会用到这些 API 的请求。第二步，再把请求和这些 API 交给 ChatGPT，让它真的用工具去解决，一个工具不行就换另一个，留下解决问题的全过程。用这些过程去微调一个小模型，是一种蒸馏（把一个强模型的能力转移给一个小模型）。它和传统的知识蒸馏不同，用到的只是强模型写出来的解题过程，没有碰它内部的推理记录。想在自己的领域里训练一个会用工具的小模型，也可以照这两步造数据。</p>
+  <p>ToolLLM 让模型用上了 16,000 多个 API。这么多 API，训练数据从哪里来？全部由机器来造，分两步。</p>
+  <p>第一步，从 RapidAPI 这个平台收集一大批 API，交给 ChatGPT。让它扮成用户，提出会用到这些 API 的要求。</p>
+  <p>第二步，让 ChatGPT 真的用这些 API 去把事办成，一个不行就换一个，把整个过程记下来。</p>
+  <p>然后拿这些过程去训练开源的小模型 LLaMA，得到 ToolLLaMA。让小模型学强的模型怎样做事，这叫蒸馏。</p>
+  <p>你想在自己的领域里训练一个会用工具的小模型，也可以照这两步来造数据。</p>
+  <p>图的右半边是用的时候。先按用户的要求找出相关的 API，再交给 ToolLLaMA。它调用几轮以后，给出答案。</p>
   <aside class="supp">
-    <p>论文里各阶段的规模：筛掉返回错误、没人维护的 API 之后，留下 3,451 个工具，共 16,464 个 API，分属 49 个类别；生成了近 20 万条「指令加相关 API」；解题路径只保留最后成功的，共 126,486 条；被微调的是 LLaMA-2 7B，有 70 亿参数。</p>
-    <p>标注路径时，ChatGPT 按深度优先的方式搜索：每一步可以接着做下一步，也可以放弃当前的做法，退回上一步换一个做法。论文用通过率来比较，也就是在限定的调用次数内把指令办成的比例，办没办成由 ChatGPT 当评审来判。按六组测试题的平均，ChatGPT 中途不能退回时通过率是 40.2%，用这种搜索是 64.8%；同样用这种搜索，GPT-4 是 71.1%，ToolLLaMA 是 66.7%。</p>
+    <p>论文最后留下 3,451 个工具，一共 16,464 个 API。成功的解题过程有 126,486 条。</p>
+    <p>ChatGPT 解题时可以退回上一步，换个做法再试，这很有用。不能退回时，它办成了 40.2% 的要求，能退回时是 64.8%。</p>
+    <p>用同样的做法，ToolLLaMA 办成了 66.7%，GPT-4 是 71.1%。办没办成，由 ChatGPT 来判。</p>
   </aside>
 </section>
 
 <section class="sec" id="hallucination">
-  <h2>工具一多出现的新问题：编造 API</h2>
+  <h2>工具一多，模型会编出不存在的 API</h2>
   {{fig 39 |}}
-  <p>工具多了，而且很多 API 彼此相似，就容易出错。图上是同一个请求：帮我找一个 API，用 Torch Hub（一个公开的机器学习模型库）把录音里的语音转成文字。三栏是三个模型的回答，红色标出的是出错的部分。GPT-4 加载模型时写的 asr 和 source 等于 local 这两处并不存在，这是编造。Claude 调用的是 torchaudio 里的接口，领域也写成了音频翻译，用错了代码库。Gorilla 从 Torch Hub 加载语音转文字的模型，再调用它的转写方法，是正确的。</p>
-  <p>到这里为止，一次调用只有对和错两种评价。要减少编造，先得有办法把编造量出来，Gorilla 做的就是这件事。</p>
+  <p>很多 API 长得很像，就容易用错。图上让三个模型做同一件事：从 Torch Hub 这个模型库里，找一个把录音转成文字的 API。</p>
+  <ul>
+    <li>GPT-4 写的两个参数根本不存在，是编的。</li>
+    <li>Claude 用错了库，还把要做的事写成了翻译。</li>
+    <li>Gorilla 写对了。</li>
+  </ul>
+  <p>想让模型少编，先要数得出它编了多少。前面讲的办法都只看对和错，Gorilla 把编造也量了出来。</p>
 </section>
 
 <section class="sec" id="gorilla">
-  <h2>Gorilla：数据是怎么来的</h2>
+  <h2>Gorilla：训练数据从哪里来</h2>
   {{fig 40 |}}
-  <p>Gorilla 出自加州大学伯克利分校的 <a href="https://arxiv.org/abs/2305.15334">Patil 等人 2023 年的论文</a>。它连接的 API 约 1,600 个，是 ToolLLM 的十分之一。这张图是它的全貌：上半部分是数据怎么来、模型怎么训练，下半部分是使用时的流程。</p>
+  <p>Gorilla 出自伯克利的 <a href="https://arxiv.org/abs/2305.15334">Patil 等人 2023 年的论文</a>。它连着大约 1,600 个 API，是 ToolLLM 的十分之一。图的上半边是怎样训练，下半边是怎样用。</p>
   {{fig 41 |}}
-  <p>数据的做法和 ToolLLM 相近。API 来自三个机器学习模型库：HuggingFace 的 Model Hub、PyTorch Hub 和 TensorFlow Hub。图下面的色块写着数量：Torch Hub 94 个，TensorFlow Hub 626 个，HuggingFace 925 个，一共 1,645 个。每个 API 整理成一条 JSON（一种用键值对表示数据的文本格式）记录，字段有领域、框架、功能、API 名、调用方式、参数、环境要求、示例代码、性能和描述。然后用 GPT-4 生成合成的指令数据，一共 16,450 条「指令加 API」，再用它们训练出 Gorilla。</p>
+  <p>造数据的办法和 ToolLLM 差不多。API 来自三个放机器学习模型的网站：HuggingFace、PyTorch Hub 和 TensorFlow Hub，一共 1,645 个。每个 API 都整理成一条 JSON 记录，写明它做什么、怎样调用。</p>
+  <p>再让 GPT-4 写出会用到这些 API 的要求，得到 16,450 条数据，拿去训练 Gorilla。</p>
 </section>
 
 <section class="sec" id="rat">
-  <h2>带着检索结果一起训练</h2>
+  <h2>训练时故意混进错的文档</h2>
   {{fig 42 |}}
-  <p>训练时有一个问题：如果训练数据的 prompt 里放的都是正确的文档，模型只会学到照抄给它的内容，文档错了，调用也跟着错。Gorilla 的办法叫带检索的训练（Retrieval Aware Training，图上缩写成 RAT）：微调时放进输入的检索结果有正确的，也有不正确的，让模型学会判断检索到的内容该用还是该忽略，检索质量差的时候也不容易被带错。</p>
-  <p>图的下半部分是使用时的两种模式。用户说想看几只猫跳舞庆祝。检索模式下，检索器先从 API 数据库里找出一份相关的 API 文档，和请求一起交给 Gorilla。零样本模式（zero-shot）走下面的蓝线，请求不经过检索，直接交给 Gorilla。Gorilla 给出 Stable Diffusion（一个生成图像的模型）的调用，执行后得到图片。用户看到的只有最后的执行结果，中间这些步骤都要消耗 token 和费用。</p>
+  <p>模型写调用之前，可以先把 API 的文档找来给它看。训练时给的文档要是全都对，模型就只会照抄。文档一错，它也跟着错。</p>
+  <p>所以 Gorilla 训练时，给的文档有对的，也有错的。模型要学会看出哪份该用，哪份不用理。图上的 RAT 就是这个办法的缩写，全称是 retrieval aware training。</p>
+  <p>图的下面是用的时候。用户说想看几只猫跳舞庆祝，Gorilla 写出对一个画图模型的调用，执行以后就有了图。它可以先找文档再写，也可以不找文档直接写，后一种图上叫 zero-shot。</p>
+  <p>用户只看得见最后的图，中间的每一步都要花 token 和钱。</p>
   <aside class="supp">
-    <p>论文的具体做法是在每条训练数据的请求后面加一句「请参考这份 API 文档」，后面跟着一份文档。这样训练还有一个目的：文档变了，模型给出的调用跟着变。论文的例子里，文档里的模型从 ResNet-50 换成 ResNet-101，Gorilla 给出的调用随之改变。</p>
+    <p>这样训练还有一个好处：文档改了，模型写的调用也跟着改。论文的例子里，文档把 ResNet-50 换成 ResNet-101，Gorilla 写的也跟着换了。</p>
   </aside>
 </section>
 
 <section class="sec" id="ast">
-  <h2>用语法树匹配来度量编造</h2>
+  <h2>怎样查出模型编了一个 API</h2>
   {{fig 43 |}}
-  <p>怎样评价模型写的一次 API 调用？直接比较字符串太严，版本号写成 1.1 还是 10.1 这样的细节都会让结果不同。Gorilla 的办法是把调用解析成抽象语法树（AST，把一段代码按语法结构拆成的树）。图的左边是模型写出的一次调用和它的语法树，右边是 API 数据库里的调用合成的一棵大树。中间的符号表示要检查左边这棵树是不是右边大树的子树：从 torch 到模型名 densenet121 的每一层，都能在右边沿着棕色标出的路径逐层找到，所以这次调用是合法的。</p>
-  <p>对不上任何子树，说明模型调用了一个数据库里没有的 API，这算编造（hallucination，和第一部分说的幻觉是同一个词）。对得上，但用的不是该用的那个，算用错（error）。</p>
+  <p>一个字一个字地比，太严了，版本号写得不一样就对不上。Gorilla 的办法是把调用一层一层拆开，画成一棵树，英文叫 AST（抽象语法树）。</p>
+  <p>左边是模型写的调用拆出来的树，右边是真实的 API 合成的一棵大树。从 torch 开始往下对，一直对到模型名 densenet121，每一层都找得到，说明这个 API 是真的。</p>
+  <p>要是对不上，就说明真实的 API 里没有它，是模型编的。对得上，但不是该用的那个，就算用错。这样一来，两种错就分开了。</p>
 </section>
 
 <section class="sec" id="results">
-  <h2>结果：不带检索时 Gorilla 最准，带上检索后差距缩小</h2>
+  <h2>结果：不给文档时，Gorilla 最准</h2>
   {{fig 44 |}}
-  <p>上排是用 GPT 检索器时，五个模型在三个模型库上的准确率。下排是四种检索设置下的散点图，从左到右是零样本、BM25 检索器、GPT 检索器和 Oracle 检索器，横轴是编造的比例，纵轴是准确率，越靠左上越好。最左边零样本这一张里，Gorilla 在最左上角：准确率比其他模型高得多，编造的比例也最低。带上检索器的三张里，除了排在最后的 LLaMA，几个模型挤在一起，差距小了很多。接上 BM25 检索器时，Gorilla 的准确率比零样本时低了很多，可见检索不总是有帮助。</p>
+  <p>先看下面一排。越往上越准，越往左编得越少，所以左上角最好。最左边一张是不给文档的，Gorilla 比其他模型准得多，编得也最少。</p>
+  <p>右边三张是先找文档再写。除了排在最后的 LLaMA，几个模型挤到了一起，差别小了很多。</p>
+  <p>找文档也不总是有帮助。第二张用的是 BM25 这种找法，Gorilla 反而比不找的时候低了很多。</p>
+  <p>上面一排是用 GPT 检索器找文档时，在三个模型库上的准确率。Gorilla 在前两个库上最高，在第三个库上只比最高的低一点。</p>
   <aside class="supp">
-    <p>BM25 是一种按关键词匹配程度排序的经典检索方法，GPT 检索器用的是 OpenAI 的一个 embedding 模型，Oracle 检索器直接给出这道题对应的那份正确文档。论文训练了两个版本的 Gorilla，一个训练时不附文档，另一个附上文档。Torch Hub 上零样本时，不附文档的 Gorilla 准确率是 59.13%，编造的比例是 6.98%，GPT-4 是 38.70% 和 36.55%。给这个版本接上 BM25 检索器，准确率从 59.13% 降到 37.63%，论文的解释是不够好的检索器有时会误导模型。</p>
+    <p>BM25 是按关键词找文档的老办法。在 Torch Hub 上，有一版 Gorilla 不找文档时准确率是 59.13%，接上 BM25 降到 37.63%。论文的解释是，找文档的办法不够好，有时会误导模型。</p>
+    <p>不找文档时，这一版 Gorilla 编造的比例是 6.98%，GPT-4 是 36.55%。最右边的 Oracle 是直接给出正确的文档。</p>
   </aside>
 </section>
 
 <section class="sec" id="compare">
-  <h2>四种方法放在一起</h2>
+  <h2>四种办法放在一起看</h2>
   {{fig 45 |}}
-  <p>这张表从六个方面对照<a href="learn.html">第三部分</a>和这一部分的四种方法，下面是它的中文版。ToolLLM 一栏的 ReAct 式记录，指每一轮先写下想法，再写出要调用的 API 和参数。</p>
+  <p>下面是这张图的中文版，前两种办法在<a href="learn.html">第三部分</a>讲过。表里的 ReAct 是一种写法：每一轮先写想法，再写要调用什么。</p>
   <figure class="plate">
     <table class="tbl">
-      <thead><tr><th scope="col"></th><th scope="col">Toolformer</th><th scope="col">ToolkenGPT</th><th scope="col">ToolLLM</th><th scope="col">Gorilla</th></tr></thead>
+      <thead><tr><th scope="col">比什么</th><th scope="col">Toolformer</th><th scope="col">ToolkenGPT</th><th scope="col">ToolLLM</th><th scope="col">Gorilla</th></tr></thead>
       <tbody>
-        <tr><th scope="row">一次调用是什么形式</th><td>文本</td><td>一个新 token</td><td>ReAct 式记录</td><td>文本，一段调用 API 的代码</td></tr>
-        <tr><th scope="row">训练的是什么</th><td>模型，GPT-J 6B</td><td>向量</td><td>模型，LLaMA 7B</td><td>模型，LLaMA 7B</td></tr>
-        <tr><th scope="row">训练用的答案从哪来</th><td>自监督</td><td>现成的标注，或合成的调用</td><td>ChatGPT 的解题过程</td><td>GPT-4 按示范生成指令</td></tr>
-        <tr><th scope="row">怎么学会什么时候调用</th><td>按损失筛选</td><td>向量</td><td>微调</td><td>微调</td></tr>
-        <tr><th scope="row">怎么学会调用什么</th><td>微调</td><td>看 prompt 里的示范</td><td>微调</td><td>微调</td></tr>
-        <tr><th scope="row">规模</th><td>5 个工具</td><td>234 个工具</td><td>1.6 万个 API</td><td>1,600 个 API</td></tr>
+        <tr><th scope="row">一次调用写成什么样</th><td>文字</td><td>一个新 token</td><td>ReAct 式的记录</td><td>文字，一段调用 API 的代码</td></tr>
+        <tr><th scope="row">训练的是什么</th><td>模型，GPT-J 6B</td><td>代表工具的向量</td><td>模型，LLaMA 7B</td><td>模型，LLaMA 7B</td></tr>
+        <tr><th scope="row">训练用的答案从哪来</th><td>模型自己造</td><td>标好的调用，或合成的调用</td><td>ChatGPT 的解题过程</td><td>GPT-4 照示范写出的要求</td></tr>
+        <tr><th scope="row">怎样学会什么时候用</th><td>留下让后文更好猜的调用</td><td>代表工具的向量</td><td>微调</td><td>微调</td></tr>
+        <tr><th scope="row">怎样学会调用什么</th><td>微调</td><td>看 prompt 里的示范</td><td>微调</td><td>微调</td></tr>
+        <tr><th scope="row">有多少工具</th><td>5 个工具</td><td>234 个工具</td><td>1.6 万个 API</td><td>1,600 个 API</td></tr>
       </tbody>
     </table>
   </figure>
-  <p>这四种都是靠学习的办法：让模型自己知道该用哪个 API、在哪里用、怎样取回结果。问题是新的 API 和工具每天都在出现。只要有人发布一个新的 API，之前训练好的模型就要重新训练，或者重新训练向量，代价很高，也不灵活。下一部分换一个方向：<a href="interface.html">模型不动，改的是工具的描述方式</a>。</p>
+  <p>四种办法都靠训练，让模型自己知道该用哪个 API、在哪里用。可是每天都有新的 API 出来。来一个就要重新训练一次，又贵又不灵活。</p>
+  <p>下一部分换一个方向：<a href="interface.html">模型不动，改的是工具的说明怎样写</a>。</p>
   <aside class="supp">
-    <p>有了新 API 就要重新训练这一点，ToolLLM 的论文报告的情况不一样：ToolLLaMA 只靠 API 文档就能用上训练时没见过的 API。Gorilla 靠检索文档能跟上已有 API 的改动，但它仍然是为一批特定的 API 训练的。</p>
+    <p>ToolLLM 的情况好一些。论文说，ToolLLaMA 只看文档，就能用上训练时没见过的 API。</p>
   </aside>
 </section>

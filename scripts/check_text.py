@@ -23,7 +23,9 @@ RULES = [
 errors = 0
 files = sorted((lecture / "content").glob("*.html")) + [lecture / "lecture.json"]
 for path in files:
-    for no, line in enumerate(path.read_text().splitlines(), 1):
+    # code excerpts are quoted as they are, so blank them but keep the line count
+    page = re.sub(r'<pre class="code">.*?</pre>', lambda m: "\n" * m.group().count("\n"), path.read_text(), flags=re.S)
+    for no, line in enumerate(page.splitlines(), 1):
         text = re.sub(r'href="[^"]*"', "", line)
         for pattern, why in RULES:
             for m in re.finditer(pattern, text):

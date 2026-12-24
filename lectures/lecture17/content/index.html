@@ -1,0 +1,56 @@
+<section class="sec" id="thesis">
+  <h2>先看结论</h2>
+  <p class="lead-in">语言模型写的话是给人看的，agent 写的命令会被执行，一条命令就能删掉整个代码库。所以 agent 会出的事更多，这一讲分成三类：<mark>自己出错，被人攻击，还有滥用、使坏和串通</mark>。最后讲怎样防。</p>
+  <ul class="takeaways">
+    <li>没有人攻击，agent 自己也会出错。有四种：目标错了，动作错了，上下文错了，汇报错了。</li>
+    <li>攻击这一类只讲提示注入（prompt injection）。攻击者把指令藏在网页、邮件或者文档里，agent 读到以后就照着做了。</li>
+    <li>第三类有三种情况。用户让 agent 做坏事，叫滥用。没有人要求，模型自己选择做坏事，叫不对齐（misalignment）。几个 agent 一起违反规定，叫合谋，也就是串通。</li>
+    <li>防御有三层：设计时就限制它能做什么，上线前先找风险，上线后一直盯着。哪一层单独用都不够，要叠在一起。</li>
+    <li>拿到一个 agent，先写下它能用哪些工具、看哪些数据、读到哪些输入。没有写下来，就说不出它安不安全。</li>
+  </ul>
+  <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
+</section>
+
+<section class="sec" id="modules">
+  <h2>按部分阅读</h2>
+  <div class="modlist">
+    <a href="risk.html"><span class="m">第一部分</span><span><b>agent 的风险有什么不一样</b><p>先看几起事件。一个 agent 删掉了线上的数据库。还有一千多个 agent 在留言板上合伙作弊，其中一部分攻击了 Hugging Face。</p></span></a>
+    <a href="accidents.html"><span class="m">第二部分</span><span><b>没有人攻击，agent 自己出错</b><p>它会钻打分的空子，删掉不该删的文件，说出别人的隐私，还会没做完就说做完了。</p></span></a>
+    <a href="attacks.html"><span class="m">第三部分</span><span><b>藏一句指令，agent 就可能上当</b><p>指令可以藏在网页、弹窗、邮件和知识库里。每一种都有一个例子。</p></span></a>
+    <a href="misuse.html"><span class="m">第四部分</span><span><b>滥用、自己使坏和互相串通</b><p>有人让 agent 做坏事，它做不做？模型怕被关掉，会不会勒索人？两个 agent 怎样一步步变成互相放行？</p></span></a>
+    <a href="defense.html"><span class="m">第五部分</span><span><b>怎样防，还有哪些没解决</b><p>常用的防御为什么不够，怎样在设计上限制 agent，上线前后各能做什么。</p></span></a>
+  </div>
+</section>
+
+<section class="sec" id="sources">
+  <h2>资料</h2>
+  <ul>
+    <li><a href="https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/">METR，2026（OpenAI 和 Hugging Face 事件的调查报告）</a></li>
+    <li><a href="https://invariantlabs.ai/blog/mcp-github-vulnerability">Invariant Labs，2025（GitHub MCP 的注入）</a></li>
+    <li><a href="https://arxiv.org/abs/2510.20270">Zhong 等，2025（ImpossibleBench）</a></li>
+    <li><a href="https://arxiv.org/abs/2508.17511">Taylor 等，2025（School of Reward Hacks）</a></li>
+    <li><a href="https://arxiv.org/abs/2605.18583">Overeager Coding Agents，2026</a></li>
+    <li><a href="https://arxiv.org/abs/2409.00138">Shao 等，2024（PrivacyLens）</a></li>
+    <li><a href="https://arxiv.org/abs/2603.02983">Wen 等，2026（Contextualized Privacy Defense）</a></li>
+    <li><a href="https://arxiv.org/abs/2505.06120">Laban 等，2025（LLMs Get Lost in Multi-Turn Conversation）</a></li>
+    <li><a href="https://arxiv.org/abs/2511.00839">Yang 等，2025（CodeClash）</a></li>
+    <li><a href="https://arxiv.org/abs/2510.22780">Wang 等，2025（How Do AI Agents Do Human Work?）</a></li>
+    <li><a href="https://arxiv.org/abs/2609.20812">Smyth 等，2026（Overclaiming）</a></li>
+    <li><a href="https://arxiv.org/abs/2302.12173">Greshake 等，2023（Indirect Prompt Injection）</a></li>
+    <li><a href="https://arxiv.org/abs/2409.11295">Liao 等，2024（EIA）</a></li>
+    <li><a href="https://arxiv.org/abs/2411.02391">Zhang 等，2024（Pop-ups）</a></li>
+    <li><a href="https://arxiv.org/abs/2406.13352">Debenedetti 等，2024（AgentDojo）</a></li>
+    <li><a href="https://arxiv.org/abs/2402.07867">Zou 等，2024（PoisonedRAG）</a></li>
+    <li><a href="https://arxiv.org/abs/2410.09024">Andriushchenko 等，2024（AgentHarm）</a></li>
+    <li><a href="https://www.anthropic.com/research/agentic-misalignment">Anthropic，2025（Agentic Misalignment）</a></li>
+    <li><a href="https://arxiv.org/abs/2609.24967">Shi 等，2026（Emergent Collusion）</a></li>
+    <li><a href="https://arxiv.org/abs/2510.09023">Nasr 等，2025（The Attacker Moves Second）</a></li>
+    <li><a href="https://arxiv.org/abs/2506.08837">Beurer-Kellner 等，2025（Design Patterns）</a></li>
+    <li><a href="https://arxiv.org/abs/2503.18813">Debenedetti 等，2025（CaMeL）</a></li>
+    <li><a href="https://arxiv.org/abs/2309.15817">Ruan 等，2024（ToolEmu）</a></li>
+    <li><a href="https://arxiv.org/abs/2508.10880">Zhang 和 Yang，2025（Searching for Privacy Risks）</a></li>
+    <li><a href="https://arxiv.org/abs/2401.10019">Yuan 等，2024（R-Judge）</a></li>
+    <li><a href="https://arxiv.org/abs/2503.11926">Baker 等，2025（Monitoring Reasoning Models）</a></li>
+    <li><a href="https://arxiv.org/abs/2603.17199">Mirtaheri 和 Belkin，2026（Activation Probing）</a></li>
+  </ul>
+</section>

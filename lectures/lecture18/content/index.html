@@ -1,0 +1,48 @@
+<section class="sec" id="thesis">
+  <h2>先看结论</h2>
+  <p class="lead-in">编程 agent 就是让模型在终端里干活：<mark>它发出一条命令，看输出，再发下一条</mark>。评测找出模型做不好的事，人们想办法让它做好，等它变强了，又要出更难的题。今天的编程 agent，就是这样一步步来的。</p>
+  <ul class="takeaways">
+    <li>让机器自动写程序，这个想法和编程语言差不多一样早。早期靠推导和搜索，2010 年代以后转向神经网络。</li>
+    <li>评测变了三次。先是从比代码像不像，改成运行代码看对不对。然后让模型在终端里反复改。再后来，题目换成了真实仓库里的 issue。</li>
+    <li>把模型直接接到终端上，做不好真实的任务。SWE-agent 在中间加了一层，给模型好用的命令和看得懂的反馈。这一层叫运行框架，英文是 harness 或者 scaffold。</li>
+    <li>后来运行框架又变简单了，只给 bash、大约 100 行就够。一种解释是，模型在很多种运行框架里训练过，原来要靠框架帮忙的事，自己就会做了。</li>
+    <li>修 GitHub issue 这类任务差不多做完了，评测开始考新的东西。比如用代码做出各种成品，训练模型，从头写一个代码库。也考网络安全，还考模型能不能自己找出该修的 bug。</li>
+  </ul>
+  <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
+</section>
+
+<section class="sec" id="modules">
+  <h2>按部分阅读</h2>
+  <div class="modlist">
+    <a href="definition.html"><span class="m">第一部分</span><span><b>什么是编程 agent</b><p>一个最精简的定义，用什么题来考它，再看一次真实运行的前三步。</p></span></a>
+    <a href="history.html"><span class="m">第二部分</span><span><b>会写代码的机器：一段简史</b><p>从编译器开始，到按要求和按例子自动写程序，再到用神经网络写代码。</p></span></a>
+    <a href="execution.html"><span class="m">第三部分</span><span><b>评测的前两次变化：运行代码，反复修改</b><p>代码像不像为什么不要紧，HumanEval 怎样打分，给模型一个终端能好多少。</p></span></a>
+    <a href="realwork.html"><span class="m">第四部分</span><span><b>评测的第三次变化：真实仓库里的 issue</b><p>真实的代码库难在哪里，SWE-bench 的题是怎样来的，模型做得怎么样。</p></span></a>
+    <a href="harness.html"><span class="m">第五部分</span><span><b>SWE-agent：在模型和终端之间加一层</b><p>为什么不能直接接终端，加的这一层改了哪三处，每一处有多大用处。</p></span></a>
+    <a href="scaffolds.html"><span class="m">第六部分</span><span><b>2024 年之后：运行框架从复杂回到简单</b><p>步骤由模型定还是由人定，当年的四个系统，后来为什么 100 行就够了。</p></span></a>
+    <a href="frontier.html"><span class="m">第七部分</span><span><b>修 issue 快做完了，接下来考什么</b><p>题目和模型怎样互相推动，SWE-bench 之后的评测在考哪些新东西。</p></span></a>
+  </div>
+</section>
+
+<section class="sec" id="sources">
+  <h2>资料</h2>
+  <ul>
+    <li><a href="https://arxiv.org/abs/2405.15793">Yang 等，2024（SWE-agent）</a></li>
+    <li><a href="https://arxiv.org/abs/2407.16741">Wang 等，2024（OpenHands）</a></li>
+    <li><a href="https://www.anthropic.com/engineering/claude-code-best-practices">Anthropic，2025（Claude Code: Best Practices for Agentic Coding）</a></li>
+    <li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Young，2025（Effective Harnesses for Long-Running Agents）</a></li>
+    <li><a href="https://arxiv.org/abs/2210.03629">Yao 等，2023（ReAct）</a></li>
+    <li><a href="https://ieeexplore.ieee.org/document/6227135">Hindle 等，2012（On the Naturalness of Software）</a></li>
+    <li><a href="https://arxiv.org/abs/2107.03374">Chen 等，2021（HumanEval）</a></li>
+    <li><a href="https://arxiv.org/abs/2306.14898">Yang 等，2023（InterCode）</a></li>
+    <li><a href="https://arxiv.org/abs/2310.06770">Jimenez 等，2023（SWE-bench）</a></li>
+    <li><a href="https://arxiv.org/abs/2404.05427">Zhang 等，2024（AutoCodeRover）</a></li>
+    <li><a href="https://arxiv.org/abs/2407.01489">Xia 等，2024（Agentless）</a></li>
+    <li><a href="https://arxiv.org/abs/2410.20285">Antoniades 等，2024（SWE-Search）</a></li>
+    <li><a href="https://github.com/SWE-agent/mini-swe-agent">Lieret 等，2025（mini-SWE-agent）</a></li>
+    <li><a href="https://arxiv.org/abs/2511.13646">Xia 等，2025（live-SWE-agent）</a></li>
+    <li><a href="https://arxiv.org/abs/2601.11868">Merrill 等，2026（Terminal-Bench）</a></li>
+    <li><a href="https://arxiv.org/abs/2605.03546">Yang 等，2026（ProgramBench）</a></li>
+    <li><a href="https://arxiv.org/abs/2611.35250">Lieret 等，2026（SWE-sweep）</a></li>
+  </ul>
+</section>

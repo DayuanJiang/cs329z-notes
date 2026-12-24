@@ -1,59 +1,65 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>有了工具，需要某种能力时可以交给外部的工具，底层的模型不必自己具备。</li>
-    <li>早期的做法是靠训练教模型用工具：Toolformer 教模型用 5 个工具，Gorilla 把范围扩大到 1,645 个 API。</li>
-    <li>一次工具调用分四步：选工具，填参数，校验，执行并把结果放回上下文。</li>
-    <li>MCP（Model Context Protocol）是连接 AI 应用和外部工具的标准协议，一个工具按它做成 MCP 服务器之后，任何 MCP 客户端都能用。</li>
+    <li>有了工具，模型自己不会的事，可以交给外面的工具去做。</li>
+    <li>早期靠训练教模型用工具。Toolformer 教了 5 个，Gorilla 扩大到 1,645 个 API。</li>
+    <li>用一次工具分四步：选工具，填参数，检查，运行以后把结果放回上下文。</li>
+    <li>MCP 是连接 AI 应用和工具的统一标准。一个工具按它做好以后，支持 MCP 的应用都能用。</li>
   </ul>
 </section>
 
 <section class="sec" id="why">
   <h2>工具这个部件</h2>
   {{fig 50 |}}
-  <p>部件图上用红框标出了工具，这一部分讲它。现在的 agent 可以用很多种工具，比如搜索和写代码。</p>
+  <p>这一部分讲红框里的部件：工具。现在的 agent 能用很多种工具，比如搜索和写代码。</p>
 </section>
 
 <section class="sec" id="toolformer">
-  <h2>Toolformer：让模型自己学会什么时候用工具</h2>
+  <h2>Toolformer：教模型什么时候用工具</h2>
   {{fig 51 |}}
-  <p>早期的做法是在模型生成文字的过程中触发工具调用。<a href="https://arxiv.org/abs/2302.04761">Toolformer</a> 训练语言模型学会四件事：调用哪个 API，什么时候调用，传什么参数，怎样把结果用到后面的生成里。它是最早教 LLM 用工具的工作之一，工具只有五个：计算器、问答系统、搜索引擎、翻译系统、日历。</p>
-  <p>右边是四个例子，彩色的部分是模型在句子中间插入的调用，方括号里是工具名和参数，箭头后面是工具返回的结果。看第一个例子：这句话说《新英格兰医学杂志》是某个机构的注册商标，写到该填机构名字的位置，模型插入一次对问答系统的调用，问「《新英格兰医学杂志》的出版方是谁」，得到「马萨诸塞州医学会」，再接着这个结果往下写。现在的 agent 能用的工具多得多，思路都来自这类做法。</p>
+  <p><a href="https://arxiv.org/abs/2302.04761">Toolformer</a> 是最早教模型用工具的研究之一。它的办法是让模型写句子写到一半，停下来用一次工具。</p>
+  <p>看右边第一个例子。这句话说，《新英格兰医学杂志》是某个机构的商标。</p>
+  <p>写到该填名字的地方，模型先去问一个问答系统：这本杂志是谁出版的？得到「马萨诸塞州医学会」，再接着往下写。</p>
+  <p>模型要学会四件事：用哪个工具，什么时候用，给它什么参数，拿到结果怎样接着写。</p>
+  <p>当时只有五个工具，比如计算器、搜索引擎和日历。现在的 agent 能用的多得多，思路都来自这类做法。</p>
   <aside class="supp">
-    <p>Toolformer 是 Meta 的研究者 2023 年 2 月发表的工作。难处在于没有现成的训练数据，它的办法是让模型自己造数据：照着人写的几个示范，在大量文本里插入工具调用并执行，只留下让后面的文字预测得更准的那些，再用这些文本对模型做 fine-tuning。</p>
+    <p>没有现成的训练数据，Toolformer 就让模型自己造。先在大量文字里试着插入工具，只留下能让后面的字猜得更准的那些，再拿来训练。</p>
   </aside>
 </section>
 
 <section class="sec" id="gorilla">
   <h2>Gorilla：从五个工具到上千个 API</h2>
   {{fig 52 |}}
-  <p>伯克利的 <a href="https://arxiv.org/abs/2305.15334">Gorilla</a> 教 LLM 使用上千个 API。左上是数据和训练：从 Torch Hub、TensorFlow Hub、Hugging Face 这三个机器学习模型的仓库收集 1,645 个 API 调用，让模型照着例子生成 16,450 对指令和 API，再用它们训练一个 70 亿参数的模型。左下是使用时的过程：用户说「想看几只猫跳舞庆祝」，检索器（Information Retriever）先找到相关的 API 文档，Gorilla 写出调用 Stable Diffusion 的代码，执行后得到一张图。底层的模型自己不必会生成图片，这件事交给了外部的工具。</p>
-  <p>右边两张图的纵轴是准确率，横轴是幻觉的比例，越靠左上越好。上面一张是不用检索器（0-shot，对应左下图里绕过检索器的那条线）时的结果，Gorilla 的位置最靠左上。下面一张配上了 BM25 检索器，Gorilla 和 GPT-3.5、GPT-4、Claude 的点靠得很近。</p>
+  <p>伯克利的 <a href="https://arxiv.org/abs/2305.15334">Gorilla</a> 教模型用上千个 API。它从 Hugging Face 等三个模型仓库里收集了 1,645 个，再让模型照着例子造出 16,450 组练习。用这些练习，训练出一个 70 亿参数的模型。</p>
+  <p>比如用户说「想看几只猫跳舞庆祝」。它先找到有关的 API 说明，再写代码去调用画图的 Stable Diffusion，得到一张图。模型自己不用会画图，交给外面的工具就行。</p>
+  <p>右边两张图，横着是编造的比例，竖着是做对的比例，越靠左上越好。上面那张是不查说明的成绩，Gorilla 最靠左上。下面那张是先查说明的成绩，它和 GPT-3.5、GPT-4、Claude 就很接近了。</p>
   <aside class="supp">
-    <p>Gorilla 发表在 2023 年 5 月。生成指令用的是 GPT-4，每个 API 写 10 条，训练是在 LLaMA-7B 上做 fine-tuning。这篇论文里的幻觉，指模型调用的 API 不在收集来的这 1,645 个当中，是凭空想出来的。不给例子、不带检索器时，在 Torch Hub 的测试请求上，GPT-4 的准确率是 38.70%，幻觉的比例是 36.55%；Gorilla 的准确率是 59.13%，幻觉的比例是 6.98%。</p>
+    <p>这里的编造，指模型用了一个收集来的 1,645 个里没有的 API，是它自己想出来的。</p>
   </aside>
 </section>
 
 <section class="sec" id="call">
-  <h2>一次工具调用里发生了什么</h2>
+  <h2>用一次工具，里面发生了什么</h2>
   {{fig 58 |}}
-  <p>从系统的角度看，一次工具调用分四步。图的上半是四步，下半是一个例子：用户问「test.py 里有什么」。</p>
+  <p>比如用户问「test.py 里有什么」，里面分四步：</p>
   <ul>
-    <li><b>选工具（Select）。</b>模型从上下文里的工具说明（schema）中选一个，例子里选中 <code>read_file</code>。</li>
-    <li><b>填参数（Arguments）。</b>按规定的字段和类型，从任务里找出要填的值，例子里是 <code>{"path": "test.py"}</code>。</li>
-    <li><b>校验（Validate）。</b>对照 schema 检查参数，有时还用约束解码（constrained decoding）让模型写不出格式不对的调用，例子里检查 <code>path</code> 是一个字符串。</li>
-    <li><b>执行（Execute）。</b>工具通常在沙箱（sandbox，和外界隔离的运行环境）里运行，结果回到上下文，例子里回来的是文件的内容。</li>
+    <li><b>选工具。</b>上下文里有每个工具的说明，英文叫 schema。模型看完，选了 <code>read_file</code>。</li>
+    <li><b>填参数。</b>要读哪个文件，模型从任务里找出来，填上 <code>{"path": "test.py"}</code>。</li>
+    <li><b>检查。</b>对照说明看参数对不对，比如 <code>path</code> 应该是一个字符串。有时还会限制模型，让它写不出格式错的调用，英文叫 constrained decoding。</li>
+    <li><b>运行。</b>通常在沙箱（sandbox，一个隔开的运行环境）里运行，再把文件的内容放回上下文。</li>
   </ul>
   <aside class="supp">
-    <p>前两步由模型完成，校验和执行由运行框架完成。所以交给模型哪些工具、一个调用要不要先经过人的批准，都在运行框架这一层控制。模型按规定的格式输出一个函数名和一组参数，这一步常被叫作 function calling（函数调用）。</p>
+    <p>前两步是模型做的，常叫 function calling。后两步是模型外面的程序做的。所以给模型哪些工具，用之前要不要先让人批准，都由那层程序来管。</p>
   </aside>
 </section>
 
 <section class="sec" id="mcp">
-  <h2>MCP：给工具定一个统一的接口</h2>
+  <h2>MCP：给工具定一个统一的接法</h2>
   {{fig 59 |}}
-  <p>如果每个 AI 应用都要为每个工具单独写一套对接的代码，规模就上不去。MCP 是让这种连接标准化的协议。图的左边是各种 AI 应用：聊天界面（如 Claude Desktop）、代码编辑器（如 Claude Code）和别的应用。右边是数据来源和工具：数据库和文件系统，开发工具，Slack、Google Maps 这类办公工具。MCP 在中间，两边的数据双向流动。一个工具按协议做成一个 MCP 服务器之后，任何 MCP 客户端都能接上去用。</p>
+  <p>要是每个 AI 应用都得为每个工具单独写一套连接的代码，工具一多就做不过来了。MCP（Model Context Protocol）就是给这种连接定的统一标准。</p>
+  <p>左边是各种 AI 应用，比如 Claude Desktop 和 Claude Code。右边是数据和工具，比如数据库、Git、Slack。把一个工具做成 MCP 服务器，支持 MCP 的应用就都能接上去用。</p>
   <aside class="supp">
-    <p><a href="https://modelcontextprotocol.io/docs/getting-started/intro">MCP</a> 是 Anthropic 在 2024 年 11 月 25 日开源的标准。3 个应用要接 5 个外部系统，每一对单独写是 15 套对接代码，按 MCP 各实现一次是 3 加 5 一共 8 份。MCP 和 function calling 是两个层次：function calling 说的是模型怎样输出一次调用，MCP 说的是应用怎样发现有哪些工具、怎样把调用送到工具那里并把结果取回来。</p>
+    <p>比如 3 个应用要接 5 个工具。一对一对地写，要 15 套代码。都按 MCP 来做，3 加 5，只要 8 份。</p>
+    <p><a href="https://modelcontextprotocol.io/docs/getting-started/intro">MCP</a> 是 Anthropic 在 2024 年 11 月开源的标准。</p>
   </aside>
 </section>

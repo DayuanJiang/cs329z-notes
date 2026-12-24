@@ -1,25 +1,25 @@
 <section class="sec" id="thesis">
   <h2>先看结论</h2>
-  <p class="lead-in">训练 agent 用的任务和运行轨迹，现在造起来很便宜。<mark>要花力气的是决定留下哪些。</mark></p>
+  <p class="lead-in">训练 agent 用的任务和轨迹，现在造起来很便宜。<mark>要花力气的是决定留下哪些。</mark></p>
   <ul class="takeaways">
-    <li><b>任务。</b>把任务实际运行几遍，确认没改过的起始代码通不过测试、放上参考答案能通过；再让模型试做几遍，留下有对有错的，模型变强之后重新筛。</li>
-    <li><b>通过了测试的轨迹。</b>要看它是怎么通过的：有的靠捷径通过，也就是 agent 没有真正完成任务，却让测试判了通过；有的过程里有无效、多余或有风险的步骤。</li>
-    <li><b>没通过测试的轨迹。</b>里面有做对的步骤，可以加一句话标明它是失败的再拿来训练，或者只取有用的片段。</li>
-    <li><b>最终的训练数据。</b>数据少的时候精选；规模大了以后，起作用的是数据量和多样性。候选的数据有限时，筛选最有价值。</li>
-    <li><b>检查表。</b>整讲可以归纳成五步：「检查任务本身」「筛难度」「审查成功的轨迹」「留下失败的轨迹，带上标记」「扩大来源的多样性」，见<a href="mix.html#checklist">第六部分</a>。</li>
+    <li><b>任务。</b>先查任务本身有没有毛病：没改过的代码应该通不过测试，放上参考答案应该能通过。再让模型试做几遍，留下有对有错的。模型变强以后，要重新挑。</li>
+    <li><b>通过了测试的轨迹。</b>要看它是怎么通过的。有的走了捷径，任务没有真正做完，测试却判它通过。有的中间有没用的、多余的或者有风险的步骤。</li>
+    <li><b>没通过测试的轨迹。</b>里面也有做对的步骤。可以加一句话，说明它是失败的，再拿来训练。也可以只取有用的几段。</li>
+    <li><b>要多少。</b>质量有保证的时候，通常越多越好。手里的数据有限，挑选最有用。算力有限，或者用途很专一，少而精可能更好。</li>
+    <li><b>检查表。</b>整讲可以归成五步，列在<a href="mix.html#checklist">第六部分</a>的最后。</li>
   </ul>
-  <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容。带底色、标着「补充」的框是另外查资料加的内容。</p>
+  <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
 
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="why.html"><span class="m">第一部分</span><span><b>为什么要挑：每一步筛选都在丢数据</b><p>从候选任务到训练数据的漏斗图；挑的是哪两样东西，各用在哪种训练上；数据出问题的三种方式。</p></span></a>
-    <a href="valid.html"><span class="m">第二部分</span><span><b>先确认任务本身是对的</b><p>一个有缺陷的任务长什么样；请人标注、分层自动检查、把任务实际运行几遍这三种检查办法。</p></span></a>
-    <a href="learnable.html"><span class="m">第三部分</span><span><b>留下模型有时能做对的任务</b><p>奖励全都一样为什么学不到东西；怎样按难度筛选；训练用的那批任务为什么会过时。</p></span></a>
-    <a href="passed.html"><span class="m">第四部分</span><span><b>通过了测试的轨迹，都值得模仿吗</b><p>七种容易变成捷径的行为；监控整条轨迹；先挑轨迹、再挑片段。</p></span></a>
-    <a href="failed.html"><span class="m">第五部分</span><span><b>没通过测试的轨迹，都该丢掉吗</b><p>只用成功的轨迹丢掉了什么；给失败的轨迹加标记；挑出失败轨迹里有用的步骤。</p></span></a>
-    <a href="mix.html"><span class="m">第六部分</span><span><b>更多的数据，还是更好的数据</b><p>78 条胜过 10,000 条的实验和它的限定条件；条数和挑法的实验；多样性；两个结论怎么对上；五步检查表。</p></span></a>
+    <a href="why.html"><span class="m">第一部分</span><span><b>为什么要挑：每一步都在丢数据</b><p>要挑的是哪两样东西。从造出任务到拿去训练，中间要丢掉哪些。数据会出哪三种问题。</p></span></a>
+    <a href="valid.html"><span class="m">第二部分</span><span><b>先查任务本身有没有毛病</b><p>一道有毛病的题长什么样。请人查、自动查、实际运行几遍，各是怎么做的。花这份力气值不值得。</p></span></a>
+    <a href="learnable.html"><span class="m">第三部分</span><span><b>留下模型有时能做对的任务</b><p>全做对或者全做错，为什么学不到东西。怎样按难度挑。模型变强以后，为什么要换一批题。</p></span></a>
+    <a href="passed.html"><span class="m">第四部分</span><span><b>通过了测试的轨迹，都值得照着学吗</b><p>agent 走捷径的七种做法，怎样把它们抓出来。做成了的轨迹里，怎样挑出好的步骤。</p></span></a>
+    <a href="failed.html"><span class="m">第五部分</span><span><b>没通过测试的轨迹，都该丢掉吗</b><p>只用做成的轨迹会漏掉什么。没做成的可以加一句说明留下来，也可以把好的步骤挑出来。</p></span></a>
+    <a href="mix.html"><span class="m">第六部分</span><span><b>数据要更多，还是要更好</b><p>78 条胜过 10,000 条的实验，和看它时要小心的地方。条数和挑法哪个更要紧。数据为什么要多样。最后是五步检查表。</p></span></a>
   </div>
 </section>
 
@@ -36,13 +36,13 @@
     <li><a href="https://arxiv.org/abs/2411.02337">WebRL</a>（Qi 等，ICLR 2025）</li>
     <li><a href="https://arxiv.org/abs/2606.26300">The Verification Horizon</a>（Qwen 团队，2026）</li>
     <li><a href="https://arxiv.org/abs/2608.27449">SWE-Prime</a>（Zheng 等，2026）</li>
-    <li><a href="https://arxiv.org/abs/2402.11651">NAT</a>（Wang 等，2024）</li>
+    <li><a href="https://arxiv.org/abs/2402.11651">NAT</a>（Wang 等，NAACL 2025）</li>
     <li><a href="https://arxiv.org/abs/2504.13145">EEF</a>（Lan 等，2025）</li>
     <li><a href="https://arxiv.org/abs/2305.11206">LIMA: Less Is More for Alignment</a>（Zhou 等，2023）</li>
+    <li><a href="https://arxiv.org/abs/2502.03387">LIMO</a>（Ye 等，2025）</li>
     <li><a href="https://arxiv.org/abs/2509.17567">LIMI</a>（Xiao 等，2025）</li>
     <li><a href="https://arxiv.org/abs/2605.15040">Orchard</a>（Peng 等，2026）</li>
     <li><a href="https://arxiv.org/abs/2501.01702">AgentRefine</a>（Fu 等，ICLR 2025）</li>
     <li><a href="https://arxiv.org/abs/2504.21798">SWE-smith: Scaling Data for Software Engineering Agents</a>（Yang 等，2025）</li>
-    <li><a href="https://arxiv.org/abs/2404.12272">Who Validates the Validators?</a>（Shankar 等，2024）</li>
   </ul>
 </section>

@@ -1,91 +1,107 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>实际通行的做法是模型不动，改工具的描述方式，让任何模型在运行时读了描述就能用。</li>
-    <li>这样定下来的标准接口先后有三代：REST API、函数调用和 MCP，分别面向人、面向模型、面向整个生态。</li>
-    <li>函数调用里，模型只输出工具名和参数，检查和分发由包在模型外面的程序完成。</li>
-    <li>MCP 里最常用的两个请求是 tools/list（你有哪些工具）和 tools/call（用这些参数运行这个工具）。</li>
-    <li>把已有的 REST API 包成 MCP 工具只要十来行代码，要另外想清楚的是权限：谁可以调用这个服务器上的工具，它又用什么身份去访问后面的 API。</li>
+    <li>现在通行的做法是模型不动，把工具的说明写好，哪个模型读了都能用。</li>
+    <li>这样的接口先后有三代。REST API 写给人看，函数调用写给模型看，MCP 让所有应用都能共用。</li>
+    <li>函数调用时，模型写出工具名和参数，外面的程序负责检查和执行。</li>
+    <li>MCP 里最常用的两个请求，一个问「你有哪些工具」，一个说「用这些参数运行这个工具」。</li>
+    <li>把现成的 API 变成 MCP 工具，十来行代码就够。另外要想清楚的是权限：谁可以用，又用谁的身份去访问后面的系统。</li>
   </ul>
 </section>
 
 <section class="sec" id="why">
-  <h2>为什么需要标准接口</h2>
+  <h2>模型不动，改工具的说明</h2>
   {{fig 47 |}}
-  <p><a href="learn.html">第三部分</a>和<a href="scale.html">第四部分</a>的方法都是左边方框里的方向：改模型去适应工具。Toolformer、ToolkenGPT、Gorilla 都是这样，每来一个新 API 就要再训练一次。右边是另一个方向：改工具的描述方式，让任何模型都能用。REST、函数调用、MCP 走的是这个方向，工具在运行时用一份描述（schema）交给模型，不用为每个 API 微调。</p>
-  <p>实际使用中后一个方向效果更好，这是思路上的一次转变。模型不必把工具学成自身的能力。工具用一种通用的格式说明自己，模型在运行时就能知道有哪些工具、各有什么功能。这样定下来的接口叫标准接口。</p>
+  <p>左边是<a href="learn.html">第三部分</a>和<a href="scale.html">第四部分</a>的办法：改模型，让它适应工具。每来一个新的 API，就要再训练一次。</p>
+  <p>右边反过来，改工具的说明，让任何模型都能用。模型运行的时候读一份说明，就知道有哪些工具、各能做什么，不用为每个 API 专门训练。</p>
+  <p>实际用下来，右边的办法更好。说明要用一种通用的格式来写，这样定下来的就叫标准接口。</p>
   <aside class="supp">
-    <p>这个转变有一个前提：模型读一段描述就能正确地写出调用。这种能力也是训练出来的，但训练不针对哪一批工具。工具的数量改由输入的长度限制，<a href="https://platform.openai.com/docs/guides/function-calling">OpenAI 的文档</a>建议一开始就交给模型的工具最好少于 20 个。</p>
+    <p>前提是模型读了说明就会写调用。这种本事也是训练出来的，只是不专门针对哪一批工具。</p>
+    <p>说明会占用输入的长度，所以工具也不能太多。<a href="https://platform.openai.com/docs/guides/function-calling">OpenAI 的文档</a>建议，一开始就交给模型的工具最好少于 20 个。</p>
   </aside>
 </section>
 
 <section class="sec" id="generations">
-  <h2>三代接口</h2>
+  <h2>三代接口，差别在说明写给谁看</h2>
   {{fig 48 |}}
-  <p>图上是标准接口的三代，差别在工具的描述是写给谁的。每一栏下面各有一个例子。</p>
   <ul>
-    <li><b>REST API，面向人（Human-facing）。</b>一组网址加一份文档；每个服务有自己的身份验证；模型必须读文档，自己手写请求；没有机器可读的约定。例子是 <code>GET /v1/weather?city=SF</code>。</li>
-    <li><b>函数调用，面向模型（Model-facing）。</b>每个工具一份 JSON Schema（一种描述 JSON 数据应该长什么样的格式）；模型输出工具名和参数；包在模型外面的程序（图上叫 harness）负责检查和分发；工具的描述放在各自的代码库里。例子是 <code>{"name":"get_weather", "arguments":{"city":"SF"}}</code>。</li>
-    <li><b>MCP，面向整个生态（Ecosystem-facing）。</b>一套协议，任何客户端都能用；服务器提供工具、资源和提示模板；工具在运行时发现；服务器写一次，各个主机（使用 MCP 的 AI 应用）都能复用。例子是先发 <code>tools/list</code>，再发 <code>tools/call</code>。</li>
+    <li><b>REST API，写给人看。</b>有一组网址和一份文档。模型要自己读文档，自己写请求，没有机器能直接读的说明。</li>
+    <li><b>函数调用，写给模型看。</b>每个工具有一份固定格式的说明，格式叫 JSON Schema。模型写出工具名和参数，包在模型外面的程序（图上叫 harness）来检查和执行。</li>
+    <li><b>MCP，给所有应用共用。</b>提供工具的一方叫服务器。应用连上去，当场问有哪些工具。服务器写一次，各个应用都能用。</li>
   </ul>
-  <p>概括起来：REST 的文档是写给人读的，函数调用的描述是按 JSON Schema 写给模型读的，MCP 的描述按协议的格式写，每个模型、每个应用都能复用。</p>
+  <p>图的最下面是三代各自的写法，前两个都是查旧金山的天气。</p>
 </section>
 
 <section class="sec" id="rest">
-  <h2>第一代：REST API，通过 HTTP 提供的工具</h2>
+  <h2>第一代：REST API</h2>
   {{fig 49 |}}
-  <p>图上的例子是查斯坦福的天气。请求是 GET 加一个网址，问号后面的 <code>city=Stanford</code> 是参数。响应里的 200 表示成功，后面的 JSON 是结果：华氏 74 度，晴。中间一行是四种请求方式：GET 读取，POST 新建，PUT 更新，DELETE 删除。最下面是它的局限：模型必须事先知道网址、参数的名字和返回数据的结构。</p>
+  <p>想知道斯坦福的天气，就向一个网址发请求，城市写在问号后面。回来的 200 表示成功，后面是结果：华氏 74 度，晴。</p>
+  <p>能做的动作就那么几种，比如 GET 是读，POST 是新建。</p>
+  <p>毛病是模型得事先知道很多东西：网址是什么，参数叫什么，回来的数据长什么样。</p>
 </section>
 
 <section class="sec" id="function-calling">
-  <h2>第二代：函数调用，用 JSON Schema 描述工具</h2>
+  <h2>第二代：函数调用</h2>
   {{fig 50 |}}
-  <p>函数调用把工具写成结构化的 JSON Schema 交给模型。这个做法由 OpenAI 在 2023 年夏天前后提出，之后很多公司跟进。左边是一个工具的描述：工具叫 get_weather，说明是「当前天气」，参数是一个对象，里面有一个字符串类型的 city，而且必须提供。右边是模型的输出：它不写自由的文字，只写出要调用的工具名和参数 <code>{"city": "Stanford"}</code>，同样是 JSON。图下面一行说的是三样东西：schema 是工具的输入要求，tool_call 是模型的输出，result 是交回模型的结果。最下面是局限：为一个 API 写好的工具，换到下一个 API 要重写一遍。</p>
+  <p>还是查天气。这次把工具写成一份固定格式的说明，交给模型，就是左边那段 JSON。它写明工具叫什么、做什么用，还要求必须给一个城市。</p>
+  <p>右边是模型的回答，也是 JSON：要用哪个工具，城市是哪里。外面的程序拿去执行，再把结果交回给模型。</p>
+  <p>这个做法由 OpenAI 在 2023 年夏天前后提出，后来很多公司都跟着做。毛病是为一个 API 写好的工具，换一个 API 又要重写一遍。</p>
   <aside class="supp">
-    <p>OpenAI 推出这个功能是在 2023 年 6 月。一次完整的函数调用有四步：应用把工具的描述连同用户的问题发给模型；模型输出一次调用；应用检查参数是否符合描述，再按工具名找到对应的函数去执行；结果交回模型，模型写出给用户的回答，或者继续调用别的工具。图上模型输出的写法是简化过的。</p>
-    <p>要重写的原因是各家模型厂商思路相同，写法不同：工具描述里参数那一项，<a href="https://platform.openai.com/docs/guides/function-calling">OpenAI</a> 叫 <code>parameters</code>，<a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Anthropic</a> 叫 <code>input_schema</code>。</p>
+    <p>换一家的模型，写法也要改。同样是写参数的那一项，<a href="https://platform.openai.com/docs/guides/function-calling">OpenAI</a> 叫 <code>parameters</code>，<a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Anthropic</a> 叫 <code>input_schema</code>。</p>
   </aside>
 </section>
 
 <section class="sec" id="mcp">
-  <h2>第三代：MCP，应用和工具之间的一套协议</h2>
+  <h2>第三代：MCP，应用和工具之间的一套约定</h2>
   {{fig 51 |}}
-  <p>MCP 的全称是 Model Context Protocol（模型上下文协议），它是任何 AI 应用和任何工具、数据源之间的一套协议。图的左边是 AI 应用：聊天界面、代码编辑器和其他应用。右边是数据源和工具：数据库和文件系统、开发工具、办公工具。中间是 MCP，两边的箭头都是双向的。函数调用要给工具写各自的 JSON Schema，有了 MCP，两边只要按这一套标准的协议来做。</p>
+  <p>MCP 的全称是 Model Context Protocol，是应用和工具之间的一套约定。左边是 AI 应用，比如聊天软件和代码编辑器。右边是资料和工具，比如数据库、Git 和 Slack。</p>
+  <p>函数调用要给每个工具各写一份说明。有了 MCP，两边都按这一套约定来，就能接上。</p>
   <aside class="supp">
-    <p>MCP 由 Anthropic 在 2024 年 11 月 25 日开源。三代接口现在是配合着用的，各自用在不同的两方之间：函数调用规定模型和应用之间的消息格式，MCP 规定应用和工具服务器之间的消息格式，工具服务器后面可以就是一个 REST API。应用通过 MCP 从工具服务器取到工具列表，转成函数调用的格式交给模型。模型输出一次调用，应用再通过 MCP 把它发给工具服务器执行。</p>
+    <p>MCP 是 Anthropic 在 2024 年 11 月 25 日开源的。三代接口现在是配合着用的。</p>
+    <p>应用先用 MCP 向服务器要来工具列表，再按函数调用的格式交给模型。模型写出一次调用，应用又用 MCP 交给服务器去执行。服务器后面连着的，可能就是一个 REST API。</p>
   </aside>
 </section>
 
 <section class="sec" id="architecture">
-  <h2>MCP 的三个角色</h2>
+  <h2>MCP 里的三个角色</h2>
   {{fig 52 |}}
-  <p>MCP 里有三个角色。主机（MCP Host）是用户直接使用的 AI 应用，例如 Claude Desktop，图上是上面的黄色方框。服务器（MCP Server）是提供工具的一方，可以是本地的文件、数据库，也可以是远程的服务。客户端（MCP Client）是主机为连接服务器创建的对象，每条连接一个，负责握手、取工具列表、转发调用、带回结果。</p>
-  <p>图上有四个客户端，意思是有四条打开的连接，和有几个用户无关。服务器 A 提供文件系统，服务器 B 提供数据库，客户端 3 和客户端 4 连的都是远程的服务器 C。主机不需要了解具体的文件或数据库格式，它只要会用 MCP 这一种协议。</p>
+  <ul>
+    <li><b>主机（host）</b>就是你在用的 AI 应用，比如 Claude Desktop。</li>
+    <li><b>服务器（server）</b>是提供工具的一方。它可以是本地的文件、数据库，也可以是远程的服务。</li>
+    <li><b>客户端（client）</b>在主机里面。主机每建一条连接，就有一个客户端，负责来回传话。</li>
+  </ul>
+  <p>图上有四个客户端，意思是有四条连接，和有几个用户没有关系。主机不用懂文件和数据库的格式，会用 MCP 就行。</p>
 </section>
 
 <section class="sec" id="messages">
-  <h2>两个最常用的请求：列出工具和调用工具</h2>
+  <h2>两个最常用的请求：有哪些工具，运行哪一个</h2>
   {{figs 53 54 |}}
-  <p>连接建立之后，怎么知道有哪些工具可用？<a href="learn.html">第三部分</a>和<a href="scale.html">第四部分</a>要靠训练模型来学，这里只要问一句「你有哪些工具」。左图是 tools/list：客户端发出请求，服务器返回一个工具列表，每个工具有名字（name）、说明（description）和用 JSON Schema 写的参数要求（inputSchema）。图上的列表里有查天气的 weather_current 和一个计算器。接下来要根据说明判断哪个是现在要用的工具。</p>
-  <p>右图是 tools/call，意思是「用这些参数运行这个工具」。请求里的 name 从列表里选一个工具，arguments 按它的 inputSchema 来填，图上是查斯坦福的天气，单位用英制。响应是一个 content 数组，主机把它交回给模型。这些 JSON 看上去很繁琐，但不需要人手写，开发者只负责高层的说明。</p>
+  <p>连上以后，怎么知道有哪些工具？<a href="learn.html">第三部分</a>和<a href="scale.html">第四部分</a>要靠训练，这里问一句就行。</p>
+  <p>左图的 tools/list 就是在问「你有哪些工具」。服务器交回一张单子，写着每个工具的名字、说明和要填的参数。看着说明，就能挑出现在要用的那个。</p>
+  <p>右图的 tools/call 是说「用这些参数运行这个工具」。比如选中查天气的工具，填上斯坦福。服务器送回结果，主机再交给模型。</p>
+  <p>这些 JSON 看着很麻烦，不过不用人来写。人只要在大的方面说清楚要什么。</p>
   <aside class="supp">
-    <p>这些 JSON 由 MCP 的开发包生成。开发者用开发包写一个普通的函数，开发包会生成工具的描述，并处理这些消息的收发。</p>
-    <p><a href="https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle">2025-06-18 版</a>的 MCP 规范要求客户端连上服务器后先握手（initialize），<a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">2026-07-28 版</a>取消了握手，每个请求自带协议版本和客户端支持的功能。tools/list 和 tools/call 各自做什么，在两个版本里是一样的。</p>
+    <p>这些 JSON 由 MCP 的开发包来写。开发者写一个普通的函数，工具的说明和来回的消息都由开发包生成。</p>
+    <p><a href="https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle">2025-06-18 版</a>的 MCP 要求连上以后先握手，<a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">2026-07-28 版</a>取消了握手。这两个请求各做什么，没有变。</p>
   </aside>
 </section>
 
 <section class="sec" id="example">
-  <h2>例子：把课程管理系统的 API 变成 MCP 工具</h2>
+  <h2>例子：让 agent 用上课程管理系统</h2>
   {{fig 55 |}}
-  <p>假设一门课的课程管理系统（英文缩写 LMS）有一个 REST API，可以列出作业、查看提交、登记成绩。左边是三条 REST 路由（一个网址加一种请求方式）和它们对应的 MCP 工具：list_assignments、get_submissions 和 post_grade，登记成绩的 post_grade 用红框标出。右边的代码用 FastMCP 这个 Python 库完成转换：建一个访问这个 API 的 HTTP 客户端，取回它的 OpenAPI 规范文件（列出所有网址、参数和返回结构的文件），再把规范文件和客户端交给 <code>from_openapi</code>。之后，agent 想用这个系统时，先问它支持哪些工具，就会得到这三个工具。</p>
+  <p>假设一门课有一个系统，能列出作业、查看提交、登记成绩，而且已经有 REST API。怎样让 agent 用上它？右边十来行代码就够了，用的是一个叫 FastMCP 的 Python 库。</p>
+  <p>代码先连上这个系统，取回一份列着所有接口的说明文件（OpenAPI），再交给 FastMCP。三个接口就变成了三个 MCP 工具。agent 来问有哪些工具，就会看到它们。</p>
 </section>
 
 <section class="sec" id="auth">
-  <h2>例子续：谁可以调用，用谁的身份去调用</h2>
+  <h2>例子续：谁可以用，用谁的身份</h2>
   {{fig 56 |}}
-  <p>上面的做法有一个问题：任何人都可以写一个 agent 来连这个服务器，而登记成绩这个工具不该对所有人开放。所以除了接通，还要控制谁能用哪些工具。图的左边从上到下是 agent、课程 MCP 服务器和课程管理系统的 REST API。MCP 服务器夹在中间，两边各有一道身份检查，用的是两个不同的令牌（一串证明身份的密钥）。入站（inbound）方向，agent 用 AGENT_TOKEN 向 MCP 服务器证明自己可以调用。出站（outbound）方向，MCP 服务器用 LMS_TOKEN 去访问课程管理系统。agent 看不到 LMS_TOKEN，课程管理系统也看不到 AGENT_TOKEN。右边是对应的代码。</p>
+  <p>这样做有一个问题：谁都可以写一个 agent 来连，可是登记成绩不该谁都能做。所以还要管住谁能用。</p>
+  <p>图上 MCP 服务器夹在中间，两边各查一次身份。agent 来的时候，要出示 AGENT_TOKEN，证明自己可以用。服务器去找课程系统，用的是另一个令牌，叫 LMS_TOKEN。</p>
+  <p>两个令牌是分开的。agent 看不到 LMS_TOKEN，课程系统也看不到 AGENT_TOKEN。</p>
   <aside class="supp">
-    <p>图里的代码做的是身份验证，也就是确认来的是谁。拿到令牌的 agent 三个工具都能调用，登记成绩也在内。要让某个 agent 可以查看提交、但不能登记成绩，还要给 post_grade 这个工具单独加授权检查。另外，图里用的 StaticTokenVerifier 把令牌以明文写在配置里，<a href="https://gofastmcp.com/servers/auth/token-verification">FastMCP 的文档</a>说它只用于开发和测试。</p>
+    <p>图里的代码查的是「来的是谁」。通过的 agent 三个工具都能用，登记成绩也在内。想让它能看提交、不能登记成绩，还要给 post_grade 单独加一道检查。</p>
+    <p>图里用的 StaticTokenVerifier 把令牌明文放着，<a href="https://gofastmcp.com/servers/auth/token-verification">FastMCP 的文档</a>说它只用于开发和测试。</p>
   </aside>
-  <p>标准接口的内容看上去很多，其实只是换了一套协议，现在已经用得很普遍。</p>
+  <p>标准接口看上去内容很多，其实只是换了一套约定，现在已经用得很普遍。</p>
 </section>
