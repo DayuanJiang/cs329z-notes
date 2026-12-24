@@ -4,7 +4,7 @@
     <li>CodeAct 让模型写一段代码来动手，一段代码里可以用好几个工具。这样更容易做成，来回的次数也更少。</li>
     <li>还有一种办法是先写好整份计划，再照着做。这时 agent 又变回了 workflow。</li>
     <li>ReWOO 就是这样做的，用的 token 更少，答对的更多。</li>
-    <li>LLMCompiler 还能让几步同时做，计划行不通就重写，所以更快。</li>
+    <li>LLMCompiler 还能让几步同时做，所以更快。计划行不通时，它会重写一份。</li>
     <li>今天，这些事主要靠一次发出几个工具调用，或者让模型直接写代码。计划本身仍然要做。</li>
   </ul>
 </section>
@@ -89,7 +89,7 @@
     <li><b>ReAct：</b>动手之前先想，仍然有用。</li>
     <li><b>Reflexion：</b>反思已经放进模型自己的思考过程里。</li>
     <li><b>CodeAct：</b>让模型写代码来动手，是个好办法。</li>
-    <li><b>ReWOO 和 LLMCompiler：</b>主要改成了一次发出几个工具调用，或者让模型直接写代码。写代码比写一份任务计划更灵活。</li>
+    <li><b>ReWOO 和 LLMCompiler：</b>主要改成了一次发出几个工具调用，或者让模型直接写代码。写代码比写一份任务计划更灵活。代码里也可以再调用模型，把它当成程序里的一步。</li>
   </ul>
   <p>计划这件事没有过时，agent 里仍然要做。workflow 有时也还在用。比如 Claude Code 可以临时生成一份 workflow，让子 agent 照着做。子 agent 是主 agent 派出去做一部分活的另一个 agent。</p>
 </section>

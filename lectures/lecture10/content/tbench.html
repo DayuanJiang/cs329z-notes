@@ -42,6 +42,7 @@
   <p><b>第一个是一场比赛。</b>它叫 <a href="https://andykonwinski.com/2024/12/12/konwinski-prize.html">K Prize</a>，奖金 100 万美元，用的是不断更新的 SWE-bench。SWE-bench 的每道题，都是让 agent 去修真实 GitHub 仓库里的一个问题。</p>
   <p>2024 年底，Alex Shaw 等人花了大约三个月筹备它，看了大量这样的题。看多了就开始问，一道题为什么一定要是 GitHub 上的一个问题？为什么不能是人想在电脑上做的任何一件事？</p>
   <p><b>第二个是对终端的信心。</b>Ludwig Schmidt 当时在 Stanford 任教，Andy Konwinski 是 Databricks 和 Perplexity 的联合创始人。两个人都认定，终端这一个工具能顶替电脑上的其他工具。</p>
+  <p>这个想法本身也许并不新奇，它做得却比别的题更认真：任务尽量通用，质量要求也高得多。在大家看重的一两个方面，做到别人没做到的程度，就已经很有用。</p>
   <aside class="supp">
     <p>Terminal-Bench 到现在出了六个版本，时间来自<a href="https://www.tbench.ai/news">官网的公告</a>。</p>
     <figure class="plate">
@@ -86,7 +87,7 @@
   {{fig 40 |}}
   <p><a href="https://www.harborframework.com/">Harbor</a> 是用来了解和改进 agent 的一套工具。图上的两栏就是第一部分讲的变化。以前看代码就知道软件会做什么，现在每次结果可能不同，要以评估为准。</p>
   <p>为什么要做工具？因为出题要靠真正懂那份工作的人，一个团队做不了太多。有了工具，懂那份工作的人就能自己出题。工具帮他们检查题目、运行任务、分析结果，也帮着防止 agent 钻空子。</p>
-  <p>这些人希望自己的题最后被稳定地做对，英文叫 saturated（饱和），因为那说明这份工作可以自动完成了。每个行业、每个产品功能都有这样一套题，合起来就接近对模型的全面评估。</p>
+  <p>这些人希望自己的题最后被稳定地做对，英文叫 saturated（饱和）。他们想要的，就是这份工作能自动完成。要是每个行业、每个产品功能都有一套，合起来就接近对模型的全面评估。</p>
   <aside class="supp">
     <p>Harbor 是开源的，2025 年 11 月和 Terminal-Bench 2.0 一起发布。2.0 的<a href="https://arxiv.org/abs/2601.11868">论文</a>说，作者已经把另外 26 个基准测试改写成了同样的格式。</p>
   </aside>
@@ -111,6 +112,6 @@
 <section class="sec" id="swebench">
   <h2>和 SWE-bench 有什么关系</h2>
   <p>从做法上看，SWE-bench 是 Terminal-Bench 的一个子集。SWE-bench 的任何一道题，都能写成 Terminal-Bench 的题，反过来就不行。</p>
-  <p>从内容上看，SWE-bench 集中在软件工程。它用的是真实的代码库，文件很大，agent 用掉的 token 明显更多。</p>
+  <p>从内容上看，SWE-bench 集中在软件工程。它用的是真实的代码库，文件很大，agent 用掉的 token 大概也多得多。</p>
   <p>Terminal-Bench 的种类多得多，写代码、调试、数据科学都有。不过，它的题直接取自真实数据的少一些。</p>
 </section>

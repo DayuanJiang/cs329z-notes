@@ -31,7 +31,7 @@
   <ul>
     <li><b>Activity</b> 是可能失败的一步，比如调用一次模型，图上是红点。</li>
     <li><b>Workflow</b> 把这些步骤连起来，图上是绿线。首字母大写的这个词，是 Temporal 自己的说法。</li>
-    <li><b>Worker</b> 是真正干活的进程。</li>
+    <li><b>Worker</b> 是真正干活的进程。图上分两种，红的做 Activity，绿的跑 Workflow，要做的活在服务端也分成两队。</li>
   </ul>
   <p>右边的服务端管安排和记录。下一步该做什么，由它派给 Worker。做过哪些步骤、结果是什么，也都存在它那里。</p>
   <aside class="supp">

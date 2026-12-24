@@ -4,7 +4,7 @@
     <li>现在通行的做法是模型不动，把工具的说明写好，哪个模型读了都能用。</li>
     <li>这样的接口先后有三代。REST API 写给人看，函数调用写给模型看，MCP 让所有应用都能共用。</li>
     <li>函数调用时，模型写出工具名和参数，外面的程序负责检查和执行。</li>
-    <li>MCP 里最常用的两个请求，一个问「你有哪些工具」，一个说「用这些参数运行这个工具」。</li>
+    <li>MCP 里用工具靠两个请求，一个问「你有哪些工具」，一个说「用这些参数运行这个工具」。</li>
     <li>把现成的 API 变成 MCP 工具，十来行代码就够。另外要想清楚的是权限：谁可以用，又用谁的身份去访问后面的系统。</li>
   </ul>
 </section>
@@ -45,6 +45,7 @@
   {{fig 50 |}}
   <p>还是查天气。这次把工具写成一份固定格式的说明，交给模型，就是左边那段 JSON。它写明工具叫什么、做什么用，还要求必须给一个城市。</p>
   <p>右边是模型的回答，也是 JSON：要用哪个工具，城市是哪里。外面的程序拿去执行，再把结果交回给模型。</p>
+  <p>为什么用 JSON？它的格式固定，处理起来容易得多。早些时候人们还发现，让模型按 JSON 回答，答对的机会也大一点。</p>
   <p>这个做法由 OpenAI 在 2023 年夏天前后提出，后来很多公司都跟着做。毛病是为一个 API 写好的工具，换一个 API 又要重写一遍。</p>
   <aside class="supp">
     <p>换一家的模型，写法也要改。同样是写参数的那一项，<a href="https://platform.openai.com/docs/guides/function-calling">OpenAI</a> 叫 <code>parameters</code>，<a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Anthropic</a> 叫 <code>input_schema</code>。</p>
@@ -74,7 +75,7 @@
 </section>
 
 <section class="sec" id="messages">
-  <h2>两个最常用的请求：有哪些工具，运行哪一个</h2>
+  <h2>用工具的两个请求：有哪些工具，运行哪一个</h2>
   {{figs 53 54 |}}
   <p>连上以后，怎么知道有哪些工具？<a href="learn.html">第三部分</a>和<a href="scale.html">第四部分</a>要靠训练，这里问一句就行。</p>
   <p>左图的 tools/list 就是在问「你有哪些工具」。服务器交回一张单子，写着每个工具的名字、说明和要填的参数。看着说明，就能挑出现在要用的那个。</p>

@@ -39,7 +39,7 @@
     "index": {
       "eyebrow": "第 1 讲 · 导论：什么是 agent 系统",
       "title": "agent 怎样做事：<br>想一步，做一步，看结果，再想",
-      "lede": "agent 是什么，由哪几个部件组成，和 workflow 差在哪里，搭好以后还有什么难题。"
+      "lede": "agent 是什么，由哪几个部件组成，和 workflow 差在哪里，还有什么难题没有解决。"
     },
     "history": {
       "eyebrow": "第一部分",
@@ -73,7 +73,7 @@
     },
     "challenges": {
       "eyebrow": "第七部分",
-      "title": "搭好以后<br>难在哪里",
+      "title": "做 agent <br>难在哪里",
       "lede": "agent 已经能做很多事，但还有五件难事没有解决。这一部分重点看可靠性和安全。"
     }
   }
