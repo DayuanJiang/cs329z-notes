@@ -67,7 +67,8 @@ All interactions will be structured in the following way, with the appropriate v
   <p>写的时候，你可能会问：</p>
   <ul>
     <li><b>模型怎么知道 date 要填什么？</b>它看字段的名字和类型。写了 <code>desc</code> 的话，再加上那句提示。</li>
-    <li><b>邮件里有两个日期怎么办？</b>把规则写进类开头的说明文字，比如「有多个日期时取第一个」。DSPy 会把这段文字当成 system prompt。</li>
+    <li><b>邮件里有两个日期怎么办？</b>把规则写进类开头的说明文字，比如「有多个日期时取第一个」。DSPy 会把这段文字当成 system prompt。平时这种说明只给人看，在这里它会发给模型。改了它，就等于改了 prompt。</li>
+    <li><b>邮件里还有别的要紧事，它会告诉我吗？</b>不会。它只填 signature 里列出的字段。</li>
     <li><b>说明文字要写多细？</b>看任务。必须做到的写上，细节可以留给优化器去补。你也可以自己写好整段 prompt，之后再用优化器，它会接着你写的往下改。</li>
   </ul>
 </section>

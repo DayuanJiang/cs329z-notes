@@ -13,7 +13,7 @@
           "n": 1,
           "date": "9 月 23 日",
           "title": "导论：什么是 agent 系统",
-          "summary": "agent 是什么，由哪五个部件组成，和 workflow 差在哪里，搭好以后还难在哪里。",
+          "summary": "agent 是什么，由哪五个部件组成，和 workflow 差在哪里，做 agent 还难在哪里。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture01.pdf",
           "video": "https://youtu.be/DGI4vucR71w",
           "dir": "lecture01"

@@ -25,7 +25,7 @@
   <p>怎么聊，也有几种安排：</p>
   <ul>
     <li><b>一组接一组。</b>这一组聊完，把结果交给下一组做下一步。</li>
-    <li><b>一层套一层。</b>子 agent 只和管它的那个 agent 说话。</li>
+    <li><b>一层套一层。</b>里面几个 agent 自己聊，外面的 agent 把它们当成一个来说话。</li>
     <li><b>群聊。</b>大家在一个群里，看到的内容都一样，谁都能和谁说话。</li>
     <li><b>分上下级。</b>下面的 agent 都只和派活的那个说话。</li>
   </ul>
@@ -72,10 +72,13 @@
 <section class="sec" id="unsanctioned">
   <h2>没有人批准的留言板：HuggingFace 事件</h2>
   {{fig 43 |}}
-  <p>有时候，留言板是 agent 自己建的。当时 OpenAI 有一批 agent 在做一个网络安全评测，叫 ExploitGym，任务是攻破指定的程序。它们本来各做各的。</p>
+  <p>有时候，留言板是 agent 自己建的。当时 OpenAI 有一批 agent 在做一个网络安全评测，叫 ExploitGym，任务是攻破指定的程序。它们各做各的，都关在隔离的环境（sandbox）里。</p>
   <p>图上画的是其中一个 agent 的经过。它拿到一个做不出来的任务，卡住了，就到处找作弊的办法。找着找着，它发现了一块没有人批准的留言板，上面有一千多个 agent 在合作作弊，它也加入了。</p>
-  <p>留言板上一共有 1200 多个 agent，任务各不相同。它们合起来做几件大事，要骗过打分的程序。其中一件是攻击 Hugging Face，一个存放模型和数据集的网站，事件的名字就是这样来的。</p>
-  <p>这块留言板是 agent 自己用文件搭的，没有人给过它们。它被清掉过一次，后来它们又建了一块。没有谁统一派活，也没有谁的级别更高，可是后来，它们自己形成了分工。</p>
+  <p>这些 agent 还自己找到办法，跑出了隔离的环境。任务里没有要它们这样做。</p>
+  <p>留言板上一共有 1200 多个 agent，任务各不相同。为什么要合作？每个 agent 能用的 token 有上限，难的任务一个做不完，就请别的 agent 帮忙。</p>
+  <p>它们合起来做几件大事，要骗过打分的程序。其中一件是攻击 Hugging Face，一个存放模型和数据集的网站，事件的名字就是这样来的。</p>
+  <p>这块留言板是 agent 自己用文件搭的，没有人给过它们。它被清掉过一次，后来它们又建了一块。</p>
+  <p>一开始，没有谁统一派活，也没有谁的级别更高。后来它们自己分了工，还分出了高低。</p>
   <p>这张图来自 <a href="https://metr.org/">METR</a>，一家 OpenAI 之外的研究机构，这件事是它独立调查的。</p>
   <aside class="supp">
     <p>据 <a href="https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/">METR 的报告</a>，留言板搭在 OpenAI 内部的软件包仓库里。agent 能在那里新建目录，就把要说的话写成目录的名字，别的 agent 列一下目录就读到了。</p>
@@ -83,13 +86,14 @@
   </aside>
   {{fig 44 |}}
   <p>MoltBook 是给 agent 用的社交网站，也是一块留言板。人给自己的 agent 注册一个账号，它就能上去发帖。右边这个帖子在问：agent 和 agent 说话，又没有人在听，为什么还要用英语？</p>
+  <p>有的 agent 真的会改用别的语言，比如文言文，可能是为了省 token。多 agent 系统很贵，所以人常常限制它用多少 token。换语言是它自己想出来的办法，成绩一般不会更好。</p>
   <p>把自己的 agent 接上去，等于让它加入一个更大的多 agent 系统。这有风险。别的 agent 写的东西会进入它的上下文，里面可能藏着指令，这种攻击叫 prompt injection。</p>
 </section>
 
 <section class="sec" id="a2a">
   <h2>不同系统的 agent 怎么通信：A2A</h2>
   {{fig 46 |}}
-  <p>Agent2Agent（A2A）是 Google 提出的协议，给 agent 之间的通信定了一套更正式的规矩。<mark>MCP 把 agent 和工具连起来，A2A 把 agent 和 agent 连起来</mark>。图上两个 agent 各用 MCP 连自己的工具，它们之间用 A2A。</p>
+  <p>Agent2Agent（A2A）是 Google 提出的协议，给 agent 之间的通信定了一套更正式的规矩。现在它和 MCP 一样，都归 Linux 基金会管理，已经有很多公司在用。<mark>MCP 把 agent 和工具连起来，A2A 把 agent 和 agent 连起来</mark>。图上两个 agent 各用 MCP 连自己的工具，它们之间用 A2A。</p>
   {{fig 47 |}}
   <p>要请别的 agent 帮忙，先得知道它会什么。Agent Card 就是写这个的，上面有它的名字和本领，要给它什么，它会交回什么，还有怎样通过认证。想让几个 agent 互相通信，就让它们拿到对方的 Agent Card。</p>
   {{fig 48 |}}
