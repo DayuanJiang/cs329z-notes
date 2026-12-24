@@ -1,16 +1,16 @@
 <section class="sec" id="thesis">
   <h2>先看结论</h2>
-  <p class="lead-in">判定 agent 交出的结果对不对的那段逻辑叫评分器。<mark>评分器本身是一个测量工具，它会判错，所以也要被检验</mark>。</p>
+  <p class="lead-in">agent 做完一件事，总要有个办法判断做得对不对。<mark>这个办法自己也会判错，所以要先检查它，再相信它给的分数</mark>。</p>
   <ul class="takeaways">
-    <li>评分器有三种：代码、人、语言模型评审（让一个语言模型来判断结果好不好）；能用代码检查的用代码，代码判不了的交给语言模型评审，人用在抽查和校准（拿评审的判定和人的判定对照，让两者保持一致）上。</li>
-    <li>评分器判错有两个方向：把对的判成错的，分数偏低；把错的判成对的，分数偏高。</li>
-    <li>用语言模型当评审的研究按被评的东西分成三个阶段：评一段生成的文字，判断人更喜欢哪个回答，评 agent 的动作和结果。</li>
-    <li>语言模型评审有总朝同一个方向的误差，叫偏差，它的判定要和人的判定对照过才可信。</li>
-    <li>agent 每次运行的结果不同，汇总办法有平均成功率、pass@k（k 次里至少成功一次的机会）和 pass^k（k 次全部成功的机会）三种，用哪一种要看任务的性质，报分数时要写明用哪种汇总办法、k 是多少、每个任务实际跑了几次。</li>
+    <li>来打分的可以是代码，可以是人，也可以是另一个语言模型。能用代码查的用代码，查不了的交给语言模型，人用来抽查。</li>
+    <li>打分会错在两个方向。把对的判成错，分数就偏低。把错的判成对，分数就偏高。</li>
+    <li>语言模型当评审，走过三个阶段：给一段文字打分，判断人更喜欢哪个回答，判断 agent 有没有把事做成。</li>
+    <li>它当评审会偏心，比如偏向排在前面的、写得长的回答。要拿人的判断来对照，才能相信它。</li>
+    <li>agent 每次做的结果不一样。报分数时要写明是怎么算的，每个任务跑了几次。</li>
   </ul>
-  <p>第 13 讲讲的是基准测试（benchmark，一组题目加一个报告成绩的办法）的一般概念和做法，这一讲专门看其中的验证：有哪些办法，各自怎么运作，怎样保证可靠和客观。</p>
+  <p>第 13 讲讲了基准测试（benchmark，一套题目加一个算成绩的办法）怎么做。这一讲只看其中的一步：做完以后，怎样判对错。</p>
   <aside class="supp">
-    <p>第七部分课程没有讲，取自 Anthropic 的文章：把任务交给 agent 去跑、调用评分器并汇总结果的那套程序叫评估的运行框架；分数低的时候先怀疑评估这一边，评分有没有判错，任务说明有没有歧义，agent 的运行框架（包在模型外面、给它工具的程序）有没有限制模型。</p>
+    <p>第七部分课程没有讲，取自 Anthropic 的文章，讲怎样从零搭一套评估。其中一条是：分数低的时候，先怀疑评估有没有出错。</p>
   </aside>
   <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
@@ -18,13 +18,13 @@
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="graders.html"><span class="m">第一部分</span><span><b>判分的办法有三种：代码、人、语言模型</b><p>代码检查可能覆盖不到什么，评分器判错的两个方向，三种评分器各自的做法、例子和缺点，以及怎么组合。</p></span></a>
-    <a href="metrics.html"><span class="m">第二部分</span><span><b>第一阶段：让语言模型代替文本指标</b><p>文本指标指用程序给一段文字自动算分的办法。这一部分讲 G-Eval、GPTScore，以及 Chiang 和 Lee 的问卷实验。</p></span></a>
-    <a href="preference.html"><span class="m">第三部分</span><span><b>第二阶段：判断人更喜欢哪一个回答</b><p>从人的比较里训练打分模型，直接让 GPT-4 当评审，训练开源的评审模型 Prometheus，以及单独打分和两两比较两种问法。</p></span></a>
-    <a href="actions.html"><span class="m">第四部分</span><span><b>第三阶段：评 agent 做了什么</b><p>WebVoyager 让模型看截图判断任务成败，Pan 等人把评审的判定用来改进 agent，Agent-as-a-Judge 让评审自己也成为 agent。</p></span></a>
-    <a href="bias.html"><span class="m">第五部分</span><span><b>评审的偏差，以及怎样对着人的判断校准</b><p>位置偏差、长度偏差和自我偏好，以及用少量人工标注自动生成评审的 AutoMetrics。</p></span></a>
-    <a href="variance.html"><span class="m">第六部分</span><span><b>同一个任务跑很多次，分数怎么报</b><p>pass@k 和 pass^k 怎么算，该用哪一种，报分数时要写明什么。</p></span></a>
-    <a href="infra.html"><span class="m">第七部分</span><span><b>评估的基础设施：运行框架和搭评估的路线</b><p>评估的运行框架要做到什么，从第 0 步到第 8 步搭评估的路线，分数低时为什么先怀疑评估。这一部分全是补充。</p></span></a>
+    <a href="graders.html"><span class="m">第一部分</span><span><b>谁来打分：代码、人，还是语言模型</b><p>三种打分的办法各有什么长处和短处，会怎样判错，又怎样合在一起用。</p></span></a>
+    <a href="metrics.html"><span class="m">第二部分</span><span><b>第一阶段：让语言模型给文字打分</b><p>一篇摘要写得好不好，以前靠数重合的词，现在让语言模型来评。讲三项 2023 年的研究。</p></span></a>
+    <a href="preference.html"><span class="m">第三部分</span><span><b>第二阶段：判断人更喜欢哪个回答</b><p>可以用人的选择训练一个评审，可以直接让 GPT-4 来选，也可以训练一个开源的评审。</p></span></a>
+    <a href="actions.html"><span class="m">第四部分</span><span><b>第三阶段：判断 agent 做成了没有</b><p>让评审看截图，或者让它自己进工作目录去查。它的结论还能用来改进 agent。</p></span></a>
+    <a href="bias.html"><span class="m">第五部分</span><span><b>评审会偏心，怎样发现和纠正</b><p>谁排在前面、谁写得长，都会影响结果。还有怎样用一小批人工标注做出自己的评审。</p></span></a>
+    <a href="variance.html"><span class="m">第六部分</span><span><b>同一个任务跑很多次，分数怎么算</b><p>pass@k 看有没有成功过，pass^k 看是不是每次都成功，什么时候用哪一个。</p></span></a>
+    <a href="infra.html"><span class="m">第七部分</span><span><b>从零搭一套评估，分数低了先查什么</b><p>跑评估的程序要做到什么，分哪九步来搭。这一部分全是补充。</p></span></a>
   </div>
 </section>
 

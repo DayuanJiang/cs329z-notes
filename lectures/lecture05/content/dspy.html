@@ -1,43 +1,47 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>DSPy 有三个核心概念：signature 严格规定模型的输入和输出，module 把 signature 和程序逻辑组合成可以调用的函数，optimizer 改进程序里的 prompt 或权重，它放在<a href="optimizer.html">第三部分</a>讲。</li>
-    <li>signature 里最少只要写出字段的名字，类型、字段描述和任务说明都可以按需要加上。</li>
-    <li>把 signature 变成 prompt 的转换是确定性的，不调用模型。</li>
-    <li>换一种推理方式只需要换 module，signature 不用改。</li>
-    <li>自定义的 module 里可以把几次模型调用和普通的 Python 代码写在一起，编排的逻辑都在代码里，这样的程序就是一个 workflow。</li>
+    <li>用 DSPy，你写的是给模型什么、要它交回什么，这叫 signature。</li>
+    <li>prompt 由普通的代码照着 signature 拼出来，这一步不调用模型。</li>
+    <li>模型怎样去做，由 module 决定，比如直接回答，或者先想一想再回答。换一种做法，signature 不用改。</li>
+    <li>几次模型调用可以和普通的 Python 代码写在一起。步骤都写在代码里，这就是一个 workflow。</li>
   </ul>
 </section>
 
 <section class="sec" id="three">
   <h2>三个概念：signature、module、optimizer</h2>
   {{fig 20 |}}
-  <p>现在讲到这条线中间的位置：写 workflow 和复合 AI 系统的框架。先讲 DSPy，再讲 LangGraph。</p>
+  <p>先看红框里的这一段：写 workflow 的框架，也就是把几次模型调用按定好的步骤串起来。先讲 DSPy，再讲 LangGraph。</p>
   {{fig 22 |}}
-  <p>DSPy 有三个核心概念。signature 回答「要什么」：严格规定语言模型的输入和输出。module 回答「怎么做」：把 signature 和程序逻辑组合成可以调用的函数，决定模型用什么方式得到这些输出。optimizer（优化器）改进程序里的 prompt 或权重（模型里经过训练得到的参数），让度量的分数尽量高。</p>
-  <p>后面的演示都围绕一个小的日历应用 tinycal。它有一个网页界面，并提供添加、删除、移动日程这样的函数，充当程序要调用的外部工具。演示默认用的模型是 gpt-5.4-nano。同一个小程序会用 DSPy、LangGraph、Temporal 各写一遍：读一封邮件，里面提到日程的话，提取它的名称、日期、开始时间和时长，挑一个表情符号，再加到日历上。下面把它叫作日历程序。</p>
+  <p>用 DSPy 要记住三个概念：</p>
+  <ul>
+    <li><b>signature 说的是要什么。</b>给模型什么，要它交回什么，都写清楚。</li>
+    <li><b>module 说的是怎么做。</b>让模型直接回答，还是先想一想。几步要拼在一起，也写在这里。</li>
+    <li><b>optimizer 让它做得更好。</b>它中文叫优化器，会自动改 prompt 或者模型的参数，让得分尽量高，放在<a href="optimizer.html">第三部分</a>讲。</li>
+  </ul>
+  <p>下面就用它来写那个小任务：读一封邮件，里面有日程的话，挑一个表情符号，再加到日历上。日历是一个很小的网页程序，叫 tinycal。演示默认用的模型是 gpt-5.4-nano。</p>
+  <p>这个任务后面还要用 LangGraph 和 Temporal 重写。可以留意两个地方：「没有日程就停下」写在哪里，某一步失败了由谁来管。</p>
 </section>
 
 <section class="sec" id="string">
-  <h2>最简单的 signature：一个字符串</h2>
+  <h2>最简单的 signature：一行字</h2>
   {{fig 25 |}}
-  <p>signature 最简单的写法是一个字符串，箭头左边是输入字段，右边是输出字段。这里输入是 message，输出是 response，三行代码就是一个能对话的程序。<code>dspy.Predict</code> 是最简单的 module，它按 signature 给模型一个 prompt。调用时传入的参数名 <code>message</code> 和取结果用的属性名 <code>response</code>，都和 signature 里写的字段名一致。最下面一行是模型的回答。</p>
+  <p>最简单的 signature 就是一行字：给它 message，要它交回 response。连同调用一共三行代码，就能和模型对话了。</p>
+  <p><code>dspy.Predict</code> 是最简单的 module。它把 signature 变成 prompt，发给模型，再把回答取回来。</p>
   {{fig 26 |}}
-  <p>signature 适合做有结构的输入输出。把输出字段改名叫 sentiment，就得到一个情感分类器，不用另外写 prompt 去说明回答的格式。三句话的输出依次是 positive、Negative、negative，红字指出的问题是三个输出的格式不统一，这里是大小写不一致。「情感」有哪些取值也由模型自己决定，因为这个 signature 没有严格规定输出该是什么样子。</p>
+  <p>把 response 改名叫 sentiment，就得到一个判断情绪的程序，不用另外写 prompt。</p>
+  <p>不过看一下输出：一个是 Negative，一个是 negative，大小写不统一。情绪分成哪几种，也是模型自己定的。因为 signature 里没有说清楚输出该是什么样。</p>
 </section>
 
 <section class="sec" id="typed">
-  <h2>给字段加上类型</h2>
+  <h2>给字段写上类型</h2>
   {{fig 27 |}}
-  <p>解决办法是给字段标上类型。这里 message 是字符串，sentiment 限定为 positive、negative、neutral 三个取值之一，后面多要一个浮点数 confidence 表示把握有多大。三句话的结果依次是 positive 和 0.98，negative 和 0.9，negative 和 0.86，都装在 DSPy 返回的 <code>Prediction</code> 对象里。</p>
+  <p>办法是写上类型。现在 sentiment 只能从 positive、negative、neutral 里选一个。后面还多要了一个小数，表示它有多大把握。这样三个结果的格式就统一了。</p>
   <h3 id="prompt">signature 变成了什么 prompt</h3>
-  <p>把 signature 变成 prompt 的部件叫 adapter（适配器）。它生成的 prompt 先列出输入字段和输出字段，再规定每次交互的格式：每个字段有一个标记，值填在标记下面。模型按这个格式回答，DSPy 检查格式对不对，再把回答解析成 <code>Prediction</code>。</p>
-  <ul>
-    <li>这个转换是确定性的，由普通的代码完成，不经过语言模型。</li>
-    <li>模型没有按格式回答时，DSPy 有后备的办法：先用聊天格式的 adapter，失败了换成要求输出 JSON 的 adapter，也可以加自己写的 adapter，都不行才报错。</li>
-  </ul>
+  <p>DSPy 里有一个部件叫 adapter，专门把 signature 变成 prompt。它先列出有哪些字段，再规定每个字段的内容写在哪个标记下面。模型照着写，DSPy 检查格式，再把答案取出来。</p>
+  <p>这个转换由普通的代码完成，不经过模型。要是模型没有按格式写，DSPy 会改成要求 JSON 格式再试，都不行才报错。</p>
   <aside class="supp">
-    <p>上面那个带类型的 signature 实际发给模型的内容，开头部分节选如下。调用 <code>dspy_llm.inspect_history(n=1)</code> 可以把它打印出来。</p>
+    <p>上面那个 signature 实际发给模型的内容，开头是这样的。想看自己的，可以调用 <code>dspy_llm.inspect_history(n=1)</code>。</p>
     <pre class="code"><code>Your input fields are:
 1. `message` (str):
 Your output fields are:
@@ -55,33 +59,37 @@ All interactions will be structured in the following way, with the appropriate v
 </section>
 
 <section class="sec" id="class">
-  <h2>用类来写 signature</h2>
+  <h2>第一步：从邮件里找出日程</h2>
   {{fig 28 |}}
-  <p>字段一多，字符串就不好读了，signature 也可以写成一个类。图上的 <code>ExtractEvent</code> 就是日历程序里提取日程的那一步：输入是邮件，输出是日程的名称、日期、开始时间和以分钟计的时长。类型可以写得相当自由，日期和时间直接用 Python 的 <code>datetime</code> 类型，<code>| None</code> 表示邮件里没有这一项时可以留空。<code>desc</code> 是给字段的提示，比如开始时间用 24 小时制，它也会进到 prompt 里。下半部分是一封会议邮件的提取结果：名称 meeting，日期 2026 年 10 月 9 日，开始时间 10:00，时长为空。</p>
-  <p>关于这种写法，有四点要知道。</p>
+  <p>字段一多，一行字就不好读了，可以写成一个类。这是小任务的第一步：给模型一封邮件，要它找出日程叫什么、在什么时候、有多长。</p>
+  <p><code>| None</code> 的意思是，邮件里没写的可以空着。<code>desc</code> 是给模型的提示，比如「用 24 小时制」，它也会写进 prompt。</p>
+  <p>下面是一封会议邮件的结果。日期和时间都找到了，邮件没说开多久，时长就空着。</p>
+  <p>写的时候，你可能会问：</p>
   <ul>
-    <li>模型凭什么知道 date 这个字段填什么：凭字段名和类型，加了 <code>desc</code> 的话还有这句描述。</li>
-    <li>模型能不能多输出一点：不能。输出有哪些字段由 signature 规定。</li>
-    <li>邮件里有两个日期怎么办：把规则写进类开头的文档字符串（docstring），比如「有多个日期时取第一个」。DSPy 把文档字符串用作 system prompt（对话开头给模型的总说明）。</li>
-    <li>文档字符串要写多细：取决于任务。可以把关键的、必须遵守的要求写上，细节留给优化器去补。自己手写完整的 prompt 也可以，之后再用优化器，它会从你写的这一版出发继续改。</li>
+    <li><b>模型怎么知道 date 要填什么？</b>它看字段的名字和类型。写了 <code>desc</code> 的话，再加上那句提示。</li>
+    <li><b>邮件里有两个日期怎么办？</b>把规则写进类开头的说明文字，比如「有多个日期时取第一个」。DSPy 会把这段文字当成 system prompt。</li>
+    <li><b>说明文字要写多细？</b>看任务。必须做到的写上，细节可以留给优化器去补。你也可以自己写好整段 prompt，之后再用优化器，它会接着你写的往下改。</li>
   </ul>
 </section>
 
 <section class="sec" id="module">
-  <h2>module：换一种推理方式</h2>
+  <h2>让模型先想一想再回答</h2>
   {{fig 30 |}}
-  <p>有时想换一种推理方式，不用默认的 <code>Predict</code>。图上的 signature 还是 <code>ExtractEvent</code>，只把 module 换成了 <code>dspy.ChainOfThought</code>。结果里多了一个排在最前面的字段 reasoning，内容是模型的推理，后面四个字段和之前一样。<code>ChainOfThought</code> 做的事只是加上这个输出字段。字段的顺序在这里有用：模型先写出推理，再填后面的答案。</p>
+  <p>想让模型先想一想，把 <code>Predict</code> 换成 <code>ChainOfThought</code> 就行，signature 还是原来那个。</p>
+  <p>它做的事很简单：在最前面多要一个字段，叫 reasoning。模型先在这里写出理由，再填后面的答案，所以这个字段要排在前面。</p>
 </section>
 
 <section class="sec" id="compose">
-  <h2>把 module 和 Python 代码组合起来</h2>
+  <h2>第二步：挑表情符号，再把两步拼起来</h2>
   {{fig 31 |}}
-  <p>日历程序还要第二次模型调用：给日程挑一个表情符号。图上为它写了一个 signature，名叫 <code>PickEmoji</code>，输入是日程名称，输出是正好一个表情符号。输入 Dentist（牙医），模型选了一颗牙齿。</p>
+  <p>小任务的第二步也是调用一次模型：给它日程的名称，要它交回一个表情符号。输入 Dentist（牙医），它选了一颗牙齿。</p>
   {{fig 32 |}}
-  <p>module 可以组合，里面可以写普通的 Python 逻辑。图上的 <code>UpdateCalendarFromEmail</code> 模仿 PyTorch 的写法：在 <code>__init__</code> 里声明要用的两个 module，在 <code>forward</code> 里写执行的过程。先提取日程；名称、日期、开始时间缺了任何一样，就返回 no event found in email；都有的话挑一个表情符号，再调用 tinycal 的 <code>add_event</code> 把日程加到日历。中间的 <code>if</code> 是普通的 Python，这条规则是写程序的人定的，和 DSPy 无关。时长可以缺，tinycal 在没有时长时按 1 小时算。</p>
+  <p>现在把两步拼成一个 module。上半段写明要用哪两个 module，下半段写先做什么、后做什么。这种写法是跟 PyTorch 学的。</p>
+  <p>中间的 <code>if</code> 就是「没有日程就停下」。名称、日期、开始时间缺了一样，就返回「没有找到日程」。这是普通的 Python，规则由写程序的人来定。</p>
+  <p>时长可以缺，tinycal 会当成 1 小时。</p>
   {{fig 33 |}}
-  <p>拿两封邮件试这个 module。会议邮件返回加进日历的日程和 added to calendar。另一封只是道谢的邮件返回 no event found in email。</p>
+  <p>拿两封邮件试一下。说要开会的那封，加进了日历。只是道谢的那封，返回「没有找到日程」。</p>
   {{fig 34 |}}
-  <p>运行之后的 tinycal 界面上，10 月 9 日星期五多了一个 10:00 到 11:00 的 Meeting。</p>
-  <p>这个 module 就是一个 workflow：编排的逻辑全部写在 Python 代码里，模型只在规定的两处被调用。</p>
+  <p>打开日历看，10 月 9 日多了一个会，从 10:00 到 11:00。</p>
+  <p>先做什么、后做什么都写在 Python 代码里，模型只在两个地方被叫到。这就是一个 workflow。</p>
 </section>

@@ -1,80 +1,87 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>LangGraph 把程序写成一张图：state（状态）是整张图共用的工作区，node（节点）是读写状态的函数，edge（边）规定控制流。</li>
-    <li>有些边带条件，由一个普通的 Python 函数来判断走哪条路，有了它，图就能表达带分支的 workflow。</li>
-    <li>agent 也可以写成一张很小的 LangGraph 图：模型节点和工具节点之间循环，状态可以是消息的历史，用 <code>create_agent</code> 两行就能建出来。</li>
-    <li>DSPy 和 LangGraph 能解决同样的问题，提供的抽象不同，两者可以组合。</li>
-    <li>控制流由人设计，由人选择在哪些位置让模型来做决定。</li>
+    <li>LangGraph 把程序写成一张图。每一步是一个点，做完去哪里由连线决定，数据放在一份共用的状态里。</li>
+    <li>走哪条路可以看情况，由一个普通的 Python 函数来判断。</li>
+    <li>agent 也是一张图，只有模型和工具两个点，来回走，直到决定结束。用 <code>create_agent</code> 两行就能搭出来。</li>
+    <li>同一个任务，DSPy 和 LangGraph 都写得出来，也可以合在一起用。</li>
   </ul>
 </section>
 
 <section class="sec" id="concepts">
   <h2>三个概念：状态、节点、边</h2>
   {{figs 55 56 |}}
-  <p>这两张图是一个 LangGraph workflow 的轮廓。蓝色的框是状态：整张图共用的工作区，可以把它想成一个会被图修改的对象，比如一组对整个流程都有用的变量。每张图都要有一个起点 Start 和一个终点 End。左图的红色圆是节点：节点是函数，从共用的状态里读，往状态里写，比如更新其中一个变量，或者读状态来决定做什么。右图的连线是边，边规定控制流。虚线是带条件的边：从一个节点出来，可能去另一个节点，也可能直接去终点，到那时再决定。</p>
+  <p>一张图由三样东西组成：</p>
+  <ul>
+    <li><b>状态（state）</b>是整张图共用的一份数据，可以想成一组变量，每一步都能读，也能改。</li>
+    <li><b>节点（node）</b>就是一步，写成一个函数，图上是红色的圆点。</li>
+    <li><b>边（edge）</b>是连线，决定做完这一步去哪里。画成虚线的，要到时候看情况才知道走不走。</li>
+  </ul>
+  <p>另外，每张图都要有一个起点和一个终点。</p>
   {{fig 58 |}}
-  <p>一个 LangGraph agent 是一张很简单的图：一个模型节点（LLM）和一个工具节点（Tools），两者之间可以循环任意多次，直到决定结束。状态可以是消息的历史。</p>
+  <p>agent 画出来很简单，只有模型和工具两个点。模型用一次工具，看到结果，再决定接着用还是结束，来回多少次都行。这时的状态，可以就是对话的记录。</p>
 </section>
 
 <section class="sec" id="simple">
-  <h2>最简单的图：一个节点</h2>
-  <p>下面用 LangGraph 把日历程序重写一遍，先只做提取日程这一步。</p>
+  <h2>先画一张最简单的图</h2>
+  <p>还是那个小任务，先写第一步：从邮件里找出日程。</p>
   {{fig 61 |}}
-  <p>LangGraph 里也能让模型的输出有固定的结构。图上用 Pydantic（一个用类来声明数据格式的 Python 库）写了一个类 <code>ExtractEvent</code>，字段和 DSPy 版本一样：日程名称、日期、开始时间、时长。再用 <code>with_structured_output</code> 把模型 <code>langchain_llm</code> 和这个类绑在一起，得到 <code>extract_llm</code>。</p>
+  <p>先说清楚要模型交回什么。这个类里的字段和 DSPy 那一版一样，再用 <code>with_structured_output</code> 让模型照着它来填。图上的 Pydantic 是一个 Python 库，用类来写明数据的格式。</p>
   {{fig 62 |}}
-  <p>先定义状态。它有两个字段：邮件原文 email，和提取出来的日程 details。</p>
+  <p>再定状态里放什么。这里放两样：邮件，和找出来的日程。</p>
   {{fig 63 |}}
-  <p>再定义节点。节点读入状态，做一些计算，返回它改动的那一部分。这个节点从状态里读邮件，调用 <code>extract_llm</code>，把结果写进 details。LangGraph 看到节点只动了 details，就只更新这一个字段。</p>
+  <p>然后写节点，它就是一个函数。它从状态里拿出邮件，交给模型，再把结果交回来。它交回哪一项，LangGraph 就更新哪一项。</p>
   {{fig 64 |}}
-  <p>然后搭图：建一个 <code>StateGraph</code>，登记 extract 节点，加上从起点到 extract、从 extract 到终点的两条边，最后编译。右边是 LangGraph 画出来的图，只有一条路，没有条件。</p>
+  <p>最后把图搭起来：起点连到 extract，extract 连到终点。右边是 LangGraph 画出来的样子，从头到尾只有一条路。</p>
   {{fig 65 |}}
-  <p>用一封会议邮件调用这张图，返回的是跑完之后的状态：email 还是那封邮件，details 是提取出的日程，名称 Meeting，日期 2026 年 10 月 9 日，开始时间 10:00。</p>
+  <p>给它一封会议邮件，拿回来的是跑完以后的状态。邮件还在里面，旁边多了找出来的日程。</p>
 </section>
 
 <section class="sec" id="conditional">
-  <h2>带条件的边：让图能分支</h2>
-  <p>完整的日历程序有一个分支：邮件里有日程才继续，没有就结束。</p>
+  <h2>有日程才往下走</h2>
+  <p>完整的任务要分两种情况：有日程，就接着挑表情符号、写日历。没有日程，就到此为止。</p>
   {{fig 67 |}}
-  <p>新的图要一个新的状态 <code>CalendarState</code>，它在原来的状态上加了 emoji 和 status 两个字段。</p>
+  <p>状态里要多放两样：表情符号，和最后办得怎么样。</p>
   {{fig 68 |}}
-  <p>再加两个节点。<code>pick_emoji</code> 调用一次模型，prompt 是手写的一句话，要求只回复一个表情符号。<code>add_to_calendar</code> 调用 tinycal 的 <code>add_event</code>，把日程加到日历。</p>
+  <p>再加两个节点，一个让模型挑表情符号，一个把日程写进日历。挑表情符号的 prompt 是自己手写的一句话。在 DSPy 那一版里，它是照着 signature 拼出来的。</p>
   {{fig 69 |}}
-  <p>带条件的边要配一个函数。它读入状态，返回下一个节点的名字：名称、日期、开始时间都有，就去 pick_emoji，否则直接去终点。这条规则和 DSPy 版本里的 <code>if</code> 是同一条，做判断的是普通的 Python。</p>
+  <p>走哪条路，由这个函数决定。名称、日期、开始时间都有，就去挑表情符号，否则直接去终点。规则和 DSPy 那一版的 <code>if</code> 是同一条，都是普通的 Python。</p>
   {{fig 70 |}}
-  <p>搭图时登记三个节点，再连边：起点到 extract；用 <code>add_conditional_edges</code> 让 route 这个函数决定 extract 之后去哪里；pick_emoji 到 add_to_calendar；add_to_calendar 到终点。右边画出来的图里，从 extract 出来有两条虚线，一条去 pick_emoji，一条直接去终点。</p>
+  <p>把三个节点连起来，就是右边的图。extract 下面有两条虚线，一条去挑表情符号，一条直接到终点。在 DSPy 那一版里，这个分支写在代码中间，在这里它画在了图上。</p>
   {{fig 71 |}}
-  <p>拿两封邮件试这张图。上面是一封确认牙医预约的邮件，三个节点都走了，返回的状态里有提取出的日程、一颗牙齿的表情符号和 added to calendar。下面是一封通知 OpenRouter 额度到账的邮件，提取出的四项都是空的，图在 extract 之后直接结束，返回的状态里没有 emoji 和 status。</p>
+  <p>拿两封邮件试一下。确认牙医预约的那封，三步都走了，加进了日历。</p>
+  <p>通知额度到账的那封没有日程，做完第一步就结束了。所以它的结果里，连表情符号这一项都没有。</p>
   {{fig 72 |}}
-  <p>日历上 10 月 7 日星期三多了 11:00 到 12:00 的 Dentist Appointment。</p>
+  <p>打开日历看，10 月 7 日多了牙医的预约，11:00 到 12:00。</p>
 </section>
 
 <section class="sec" id="agent">
-  <h2>在 LangGraph 里搭一个 agent</h2>
+  <h2>用 LangGraph 搭一个 agent</h2>
   {{fig 74 |}}
-  <p>和 DSPy 类似，这里也只要两行就能建一个 agent：从 <code>langchain.agents</code> 导入 <code>create_agent</code>，给它模型和一组工具。LangChain 和 LangGraph 是相关联的两个库。右边是建出来的图：从起点到 model，model 和 tools 之间有带条件的循环，最后到终点。它在底下做的很可能是和<a href="optimizer.html#react">第三部分</a>的 ReAct 类似的循环。</p>
+  <p>这里也只要两行：给 <code>create_agent</code> 一个模型和一组工具。画出来就是前面那张图，在模型和工具之间来回走。它在底下做的，很可能和<a href="optimizer.html#react">第三部分</a>的 ReAct 差不多。</p>
+  <p>代码里写的是 LangChain，它和 LangGraph 是有关联的两个库。</p>
   <aside class="supp">
-    <p>这张图和上一节的 workflow 用的是同一套部件，差别在带条件的边由谁来判断。workflow 里是 route 这样一个规则由人事先写定的函数。agent 里看的是模型刚才的回答：回答里要求调用工具，就去工具节点；没有要求调用工具，就结束。</p>
+    <p>它和刚才的 workflow 都有虚线，差别在谁来判断。workflow 里是人事先写好的函数。agent 里看模型的回答：它要用工具，就去工具那里，不用了就结束。</p>
   </aside>
   {{fig 75 |}}
-  <p>给这个 agent 一个请求：把 10 月 7 日和 John 的咖啡往后挪 30 分钟。返回的状态是一串消息，记下了 agent 做过的每个动作。日历上的 Coffee with John 从 15:00 到 15:30 变成了 15:30 到 16:00。</p>
+  <p>让它把 10 月 7 日和 John 的咖啡往后挪 30 分钟。日历上原来是 15:00 开始，现在变成了 15:30。它交回来的是一串消息，做过的每个动作都记在里面。</p>
 </section>
 
 <section class="sec" id="compare">
   <h2>DSPy 和 LangGraph 怎么选</h2>
   {{fig 76 |}}
-  <p>LangGraph 归纳成五点：它在一张图上操作共用的状态；节点读写状态；边规定节点之间的控制流；有些边带条件，用来写带分支的 workflow；它有现成的 <code>create_agent</code> 用来建 agent。</p>
-  <p>两个框架怎么选，有下面几点。</p>
+  <p>LangGraph 的用法就是这些：一份共用的状态，读写它的节点，把节点连起来的边。要搭 agent，有现成的 <code>create_agent</code>。</p>
+  <p>同一个小任务，两边都写得出来。差别在它们替你管什么：</p>
   <ul>
-    <li><b>各自的长处。</b>人们选 DSPy，多是想用 Python 直接写控制流，并让优化器改进 prompt。LangGraph 的长处在图的编排：可以重试某个节点，便于观测，比较稳健，每个节点可以放在不同的机器上运行，适合大规模的分布式并行任务。把问题想成状态机（有限的几个状态，加上状态之间的转移规则）有时也很有用。</li>
-    <li><b>两者可以组合。</b>LangGraph 的节点里可以调用 DSPy 的 module：prompt 由 DSPy 来写和优化，大规模的编排交给 LangGraph。</li>
-    <li><b>结构化输出上两者差别不大。</b>两边都做得不错。两者适合的问题相近，选哪个也有一部分是个人偏好。</li>
-    <li><b>节点里是自由的代码。</b>不同的节点可以用不同的模型。</li>
-    <li><b>LangGraph 很可能没有自带的优化器。</b></li>
+    <li><b>DSPy 替你管 prompt。</b>步骤用 Python 自己写，prompt 由它来拼，还能自动改好。</li>
+    <li><b>LangGraph 替你管流程。</b>某一步失败了可以单独重试，跑到哪里也容易看清。每一步还能放到不同的机器上，很大的任务可以分开同时跑。</li>
   </ul>
+  <p>两个也可以合着用：LangGraph 管流程，其中某一步交给 DSPy 去做。要模型按固定的格式回答，两边都做得不错。剩下的，有一部分就是个人喜好了。</p>
+  <p>LangGraph 里很可能没有自动改 prompt 的优化器。</p>
   <aside class="supp">
-    <p>LangGraph 的<a href="https://docs.langchain.com/oss/python/langgraph/overview">官方概览</a>写明它不规定 prompt 怎么写，LangChain 公司把 prompt 优化的功能放在别的项目里。</p>
+    <p>LangGraph 的<a href="https://docs.langchain.com/oss/python/langgraph/overview">官方介绍</a>写明，它不管 prompt 怎么写。</p>
   </aside>
   {{fig 77 |}}
-  <p>写 workflow 的框架归纳成四点。workflow 把模型调用、工具和程序逻辑组合成一个更大的 AI 系统。不同的框架提供不同的抽象：DSPy 用 signature 和 module，LangGraph 用状态、节点和边。控制流由人设计，由人选择在哪些位置让模型来做决定。改进系统需要数据和评估，DSPy 通过优化器把这一点做成了显式的步骤，手工改系统时同样需要这两样。图的右边除了 DSPy 和 LangGraph，还有 LlamaIndex 和 CrewAI 两个框架的标志。</p>
+  <p>不管用哪个框架，写 workflow 都是把调用模型、使用工具和普通的代码拼成一个系统。步骤由人来设计，哪几处交给模型判断，也由人来选。图上的 LlamaIndex 和 CrewAI，是另外两个这样的框架。</p>
+  <p>想把系统改得更好，要有数据和评估。DSPy 的优化器会直接向你要这两样，自己动手改的时候也一样需要。</p>
 </section>

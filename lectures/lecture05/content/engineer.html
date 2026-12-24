@@ -1,53 +1,78 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>框架把底层系统的一部分细节包起来，换成几个更容易使用的概念，这些概念叫作抽象，这一讲学的就是它们。</li>
-    <li>只有系统这一样也能搭出一个 AI 系统，把它当工程来做则要数据、系统、评估三样齐备。</li>
-    <li>按控制流由谁决定，系统排成一条线：单个模型是更大的系统里的一小部分，workflow 的逻辑和编排（安排多个步骤按什么顺序执行、中途出错怎么办）写在程序里，agent 的控制流由模型决定。</li>
-    <li>这条线的每个位置都有现成的框架或工具，另有两类工具对整条线都适用：一类管可靠性（系统出了错还能把任务做完），一类管可观测性。</li>
+    <li>框架把底下的麻烦事包起来，让你用几个简单的概念来写程序。</li>
+    <li>光有系统，也能跑起来。要当成工程来做，还要有数据和评估。</li>
+    <li>下一步做什么，由谁决定？固定的流程里由程序决定，agent 里由模型决定。</li>
+    <li>两种都有现成的框架。另外还有两类工具：一类让系统出了错能接着跑，一类让人看到里面发生了什么。</li>
   </ul>
 </section>
 
 <section class="sec" id="abstraction">
-  <h2>框架是什么：从 PyTorch 说起</h2>
+  <h2>框架替你省了什么事</h2>
   {{fig 4 |}}
-  <p>这张图是同一件事的两种写法，做的是反向传播，也就是训练神经网络时算出损失（衡量预测离正确答案有多远的一个数）对每个参数的导数的那一步。左边只用 Python 和 NumPy（一个做数值计算的 Python 库），导数的公式要自己一行一行写出来。右边用 PyTorch（一个训练神经网络的 Python 框架），只写出怎样从输入算出预测值和损失，然后调用 <code>loss.backward()</code>。求导的数学照样全部要做，现在由 PyTorch 在底下完成。这些数学仍然值得弄懂，只是不必每次都手写。</p>
+  <p>左右两段代码做的是同一件事。训练模型时，要算出每个参数对误差有多大影响，才知道怎样调整它。这一步叫反向传播，英文是 backpropagation。</p>
+  <p>左边全靠自己写，求导的公式要一行一行推出来。右边用 PyTorch，只要写清怎样算出预测和误差，再调用一句 <code>loss.backward()</code>。那些数学照样要算，只是由 PyTorch 来算。</p>
+  <p>这些数学仍然值得弄懂，但不必每次都手写。</p>
   {{fig 5 |}}
-  <p class="lead-in">框架做的就是这件事：<mark>把底层系统的一部分细节包起来，换成几个更容易使用的概念</mark>。这些概念叫作抽象。这门课其余各讲要实现和弄懂的是底层的细节，这一讲的目标是学会这些抽象。</p>
+  <p class="lead-in">框架做的就是这件事：<mark>把底下的细节包起来，让你用几个简单的概念写程序</mark>。这样的概念英文叫 abstraction，中文常译作「抽象」。</p>
+  <p>这门课的其他各讲，都要弄懂底下的细节。这一讲学的是怎样用这些概念。</p>
   {{fig 6 |}}
-  <p>学完这一讲要能做到三件事：认识 agent 工程里常用的框架；把这些框架引入的抽象和前面各讲讨论的底层系统设计对应起来；判断不同的工具在编排和可靠性上各有什么用。</p>
+  <p>学完以后，你应该认得常用的框架，知道它们的概念对应前面讲过的哪些东西。遇到一个新工具，也能判断它能不能让 agent 更靠得住。</p>
   {{fig 8 |}}
-  <p>这一讲的代码都在 GitHub 仓库 <a href="https://github.com/cs329z/lecture5-frameworks">cs329z/lecture5-frameworks</a> 里，其中有一个 notebook，也就是把代码和运行结果放在一起的文档。模型通过 OpenRouter（一个用同一套接口转接多家模型的服务）调用，把整个 notebook 跑一遍，花费大约 1 美元或者更少。</p>
+  <p>想跟着动手，代码都在 <a href="https://github.com/cs329z/lecture5-frameworks">cs329z/lecture5-frameworks</a> 里。从头跑一遍，调用模型大约花 1 美元或者更少。</p>
+  <p>里面一直用同一个小任务：读一封邮件，有日程就加到日历上。后面会用 DSPy、LangGraph 和 Temporal 各写一遍，正好比一比它们差在哪里。</p>
 </section>
 
 <section class="sec" id="pillars">
-  <h2>三根支柱：数据、系统、评估</h2>
+  <h2>要有三样东西：数据、系统、评估</h2>
   {{figs 11 12 |}}
-  <p>图上的三栏是 AI 系统的三根支柱。数据一栏列出训练数据、rollout（让系统把任务完整跑一遍得到的记录）、示范（演示任务该怎么做的例子）和人的反馈。系统一栏列出语言模型、复合 AI 系统（由多次模型调用和其他部件配合而成的系统）或 workflow、agent。评估一栏列出通过率、精确匹配（输出和标准答案完全一致才算对）、让语言模型当评审、花费和延迟（从发出调用到拿到结果用了多久）。</p>
-  <p>左图只亮着系统一栏，下面写着 AI System：只搭出系统，不用任何数据和评估，也能得到一个能跑的 AI 系统。右图三栏都亮着，下面写着 AI System Engineering：把它当工程来做，三样都要有。后面讲的框架里，这三样都有对应的部件。</p>
+  <p>左图只有中间一栏亮着：只把系统搭出来，它也能跑。右图三栏全亮：要当成工程来做，数据和评估也得有。</p>
+  <p>拿上面的小任务来说。系统是读邮件的程序，数据是一批标好了正确答案的邮件，评估是看它找出的日期和时间对不对。后面讲 DSPy 的时候，这三样都会用到。</p>
+  <p>图上每一栏还列了别的例子。比如评估，可以看答案和标准答案是不是完全一样，也可以让另一个模型来打分，还可以看花了多少钱。</p>
   {{fig 13 |}}
-  <p>这张表按支柱给整门课的各讲着色：绿色是系统或模型，蓝色是数据，红色是评估，粉色是新兴的话题。这一讲在绿色的部分，讲的仍然是怎样搭系统，数据和评估在后面的各讲。</p>
+  <p>整门课也是按这三样来分的。绿色的各讲讲系统，蓝色讲数据，红色讲评估，粉色是新的话题。这一讲还在讲系统。</p>
 </section>
 
 <section class="sec" id="spectrum">
-  <h2>一条线：控制流由谁决定</h2>
+  <h2>下一步做什么，由谁决定</h2>
   {{fig 14 |}}
-  <p>这张图按控制流由谁决定，把 AI 系统排成一条线，箭头的方向是自主程度越来越高。左端是模型，它是一个更大的系统里的一小部分。中间是 workflow 或复合 AI 系统：多次模型调用串在一起完成一个任务，可以有循环和分支，逻辑和编排都写在程序里，比如要调用模型三次、哪种情况交给哪个模型，都由写程序的人定。右端是 agent：人只给出任务，要用哪个工具、要不要再调用一次模型，由模型决定。</p>
-  <p>每个位置下面是对应的框架或工具。调用模型有 OpenAI API、Anthropic API 和 <a href="https://github.com/BerriAI/litellm">LiteLLM</a>。把多次模型调用串成 workflow 有 <a href="https://dspy.ai/">DSPy</a> 和 <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph</a>，它们也能用来搭 agent。专门用来搭 agent 的有 SWE-agent 和 OpenHands。</p>
+  <p>这条线越往右，模型自己做主的地方越多：</p>
+  <ul>
+    <li><b>最左边是单独的模型。</b>它只是一个更大的系统里的一小块。</li>
+    <li><b>中间是固定的流程，英文叫 workflow。</b>要调用几次模型，什么情况走哪条路，都由写程序的人定好。图上的 Compound AI System 在这里说的也是它。</li>
+    <li><b>最右边是 agent。</b>你只说要做什么。用哪个工具，要不要再调用一次模型，都由模型决定。</li>
+  </ul>
+  <p>同样是管日历，两种都用得上。「把每封邮件里的日程加到日历上」，步骤很清楚，写成 workflow 就行。「当一个管日历的助手」，说不清有哪些步骤，就可能要用 agent。</p>
+  <p>线的下面是现成的框架，每一段都有：</p>
+  <ul>
+    <li>调用模型，可以用 OpenAI 和 Anthropic 的 API，或者 <a href="https://github.com/BerriAI/litellm">LiteLLM</a>。</li>
+    <li>写 workflow，有 <a href="https://dspy.ai/">DSPy</a> 和 <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph</a>。它们也能用来搭 agent。</li>
+    <li>专门搭 agent 的，有 SWE-agent 和 OpenHands。</li>
+  </ul>
 </section>
 
 <section class="sec" id="landscape">
-  <h2>框架和工具的全景，和这一讲的路线</h2>
+  <h2>还有两类工具，整条线都用得上</h2>
   {{fig 16 |}}
-  <p>图的最上面多了一行对整条线都适用的工具：管可靠性的 <a href="https://temporal.io/">Temporal</a>，管可观测性的 <a href="https://langfuse.com/">Langfuse</a> 和 <a href="https://mlflow.org/">MLflow</a>。可靠性的工具保证系统能长时间运行并保持可用。可观测性的工具让人看到系统运行时内部发生了什么：有没有报错，trace（一次运行从头到尾的完整记录）是什么样。</p>
-  <p>红圈标出这一讲的三块内容。Part 1 是 workflow 的框架，在<a href="dspy.html">第二</a>到<a href="langgraph.html">第四部分</a>。Part 2 是开源的运行框架，在<a href="harness.html">第五部分</a>。Part 3 是可靠性和可观测性的工具，在<a href="orchestration.html">第六部分</a>。怎样直接调用模型的 API 不展开。</p>
-  <p>在实际的工具里，可靠性和可观测性常常混在一起。可以这样区分：可观测性的工具把正在发生的事和错误呈现给你，由你去修。可靠性的工具这些事也做，另外在出错时自动处理，比如崩溃之后让系统重新运行起来。</p>
+  <p>图的最上面多了一行工具，分成两类：</p>
+  <ul>
+    <li><b>让系统靠得住，英文叫 reliability。</b>比如 <a href="https://temporal.io/">Temporal</a>，它让系统能跑很久，崩溃了也能重新跑起来。</li>
+    <li><b>让人看到里面发生了什么，英文叫 observability。</b>比如 <a href="https://langfuse.com/">Langfuse</a> 和 <a href="https://mlflow.org/">MLflow</a>，有没有报错，每一步做了什么，都能查到。</li>
+  </ul>
+  <p>实际的工具常常两样都做一点。可以这样分：出了错，第一类先自动处理，你事后再看。第二类把错误摆出来，由你去修。</p>
+  <p>红圈标出了后面要讲的三块：</p>
+  <ul>
+    <li>Part 1 是写 workflow 的框架，在<a href="dspy.html">第二</a>到<a href="langgraph.html">第四部分</a>。</li>
+    <li>Part 2 是别人已经搭好的 agent，在<a href="harness.html">第五部分</a>。</li>
+    <li>Part 3 是最上面这一行工具，在<a href="orchestration.html">第六部分</a>。</li>
+  </ul>
   {{fig 17 |}}
-  <p>这些框架在业界确实有人用。图的左边是三个项目在 GitHub 上的收藏数：dspy 38.5k，langgraph 42.8k，temporal 23.5k。右边是两条招聘搜索的结果，一条是旧金山的 DSPy 开发职位，一条是 Indeed 网站上的 LangGraph 职位。在一些 agent 工程职位的招聘启事里，DSPy 和 LangGraph 被列为要求掌握或者建议掌握的技能。</p>
+  <p>这些框架真的有人用。图的左边是三个项目在 GitHub 上的收藏数，都超过两万。有些招 agent 工程师的启事，也要求或者建议会用 DSPy 和 LangGraph。</p>
 </section>
 
 <section class="sec" id="recap">
   <h2>小结</h2>
   {{fig 18 |}}
-  <p>这一部分归纳成四点：做 AI 系统的工程要数据、系统、评估三样；按自主程度，系统从模型到 workflow 再到 agent 排成一条线；线上每个位置都有框架；另有一些框架专门用来提高 agent 的可靠性和可观测性。</p>
+  <p>要认真做一个 AI 系统，数据、系统、评估都要有。从模型到 workflow 再到 agent，每一段都有现成的框架。另外有一些框架，专门让 agent 更靠得住，也更容易看清。</p>
 </section>

@@ -1,27 +1,26 @@
 <section class="sec" id="thesis">
   <h2>先看结论</h2>
-  <p class="lead-in">用多个 agent 有得有失：<mark>付出协调的成本，换来并行、专门化和更集中的上下文</mark>。工作能拆开时，这样做更可能划算；工作互相牵连得紧时，协调的成本更容易把好处抵消掉。划不划算，最后要和只用一个 agent 的做法比过才知道。</p>
-  <p>专门化指的是各个 agent 按自己的职责用不同的指令、模型和工具，工具是 agent 可以调用的外部功能，例如搜索网页或运行代码。上下文是模型这一次能读到的全部内容。</p>
-  <p>决定用多个 agent 之后，有三件事要设计，最后还要知道系统会怎样失败。</p>
+  <p class="lead-in">多用几个 agent，很多事可以同时做，每个 agent 也能专心做自己的一份。代价是它们要花时间和 token 来配合。<mark>工作能拆开，才更可能划算</mark>。到底划不划算，要和只用一个 agent 比过才知道。</p>
+  <p>决定要用以后，有三件事要定好，还要知道它会怎样出错：</p>
   <ul class="takeaways">
-    <li><b>编排</b>定的是谁分派任务、谁做决定。两个选择组合出独立、集中、去中心、混合四种方式，它们的开销差好几倍，选哪种要看任务。</li>
-    <li><b>通信</b>定的是谁看到什么。传得少省 token（模型处理文字的最小单位），但可能漏掉对方需要的上下文。</li>
-    <li><b>协调</b>管的是每件事归谁、谁先谁后、冲突了怎么办。靠 agent 互发消息来商量谁做哪一部分，不能当作依靠。</li>
-    <li><b>失败</b>分成三类，占比最高的一类出在系统设计上，另外两类是 agent 之间不一致和任务验证的问题。多个 agent 的想法还会趋同，目标冲突时会互相破坏。这些结果来自规模不大的实验，说的是按现在的做法哪里会出问题。</li>
+    <li><b>谁来派活。</b>可以由一个 agent 统一派活，也可以让大家自己找活干。基本的办法有四种，花的钱差好几倍，选哪种要看任务。</li>
+    <li><b>怎么通信。</b>要定好谁能看到什么。传得少，省 token，但是对方可能缺了要用的信息。</li>
+    <li><b>怎么协调。</b>要定好每件事归谁，先做哪件，冲突了怎么办。光靠 agent 互相发消息来商量，还是会出错。</li>
+    <li><b>怎样出错。</b>一项研究把失败分成三类，最多的一类出在系统设计上。一群 agent 的想法还容易一样，目标冲突时会互相破坏。</li>
   </ul>
-  <p>学完这一讲，应该能做到三件事：区分单 agent 和多 agent 系统；认出编排、通信和协调的常见方式；比较多 agent 系统的失败方式。</p>
+  <p>讲出错的那些结果，来自规模不大的实验。它们说的是现在的做法会在哪里出问题。</p>
   <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
 
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="sas_vs_mas.html"><span class="m">第一部分</span><span><b>要不要用多个 agent</b><p>多个 agent 换来什么、付出什么，单 agent 有时成绩更好的证据，什么时候用哪一种，以及哪种方式适合哪种任务。</p></span></a>
-    <a href="orchestration.html"><span class="m">第二部分</span><span><b>编排：谁分派任务，谁做决定</b><p>四种编排方式，每种方式的代价，以及按任务动态组队的做法。</p></span></a>
-    <a href="communication.html"><span class="m">第三部分</span><span><b>通信：谁看到什么</b><p>三类通信通道，agent 自己搭出来的留言板，以及跨系统通信的协议。</p></span></a>
-    <a href="coordination.html"><span class="m">第四部分</span><span><b>协调：每件事归谁，谁先谁后</b><p>系统可以提供的三样东西，以及 agent 自己商量出来的三种做法。</p></span></a>
-    <a href="failures.html"><span class="m">第五部分</span><span><b>失败：哪里会出问题</b><p>失败怎样分类，协调的代价，想法趋同和目标冲突，以及验证。</p></span></a>
-    <a href="case_study.html"><span class="m">案例</span><span><b>一组并行的 agent 写出一个 C 编译器</b><p>这个项目怎样编排、协调和通信，以及六条经验。</p></span></a>
+    <a href="sas_vs_mas.html"><span class="m">第一部分</span><span><b>要不要用多个 agent</b><p>多用几个 agent 有什么好处和代价，为什么一个 agent 有时做得更好，什么时候该用哪一种。</p></span></a>
+    <a href="orchestration.html"><span class="m">第二部分</span><span><b>谁来派活</b><p>四种安排 agent 的办法，各有什么长短，各花多少钱，以及怎样按任务来组队。</p></span></a>
+    <a href="communication.html"><span class="m">第三部分</span><span><b>agent 之间怎么通信</b><p>共用一个群聊，把活交给另一个 agent，或者写在留言板上。还有一套让不同系统的 agent 互相通信的协议。</p></span></a>
+    <a href="coordination.html"><span class="m">第四部分</span><span><b>怎么协调：每件事归谁，先做哪件</b><p>要先搭好的三样东西，以及 agent 自己商量出来的三种分工。</p></span></a>
+    <a href="failures.html"><span class="m">第五部分</span><span><b>会怎样出错</b><p>14 种失败，两个 agent 合作为什么不如一个 agent，以及想法太像和目标冲突带来的问题。</p></span></a>
+    <a href="case_study.html"><span class="m">案例</span><span><b>一群 agent 写出一个 C 编译器</b><p>一个真实的项目：活怎么分，话怎么留，以及六条经验。</p></span></a>
   </div>
 </section>
 

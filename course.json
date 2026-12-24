@@ -2,7 +2,7 @@
   "hero": {
     "eyebrow": "Stanford CS329Z: Engineering AI Agents · 2026 年秋季",
     "title": "CS329Z 中文学习笔记",
-    "lede": "这门课讲怎样搭建、优化和评估 AI agent 系统，由 Diyi Yang、Michael Ryan 和 John Yang 讲授。这里按课程的顺序，把每一讲的内容写成中文。每一讲有一条主线，数字都对照论文原文核对过。"
+    "lede": "这门课讲怎样搭一个 agent，怎样让它变得更好，又怎样知道它好不好。讲课的是 Diyi Yang、Michael Ryan 和 John Yang。有配图的每一讲，都按原来的顺序写成了中文。另外查资料补的内容，都放在标着「补充」的框里。"
   },
   "footer": "<section class=\"sec\" id=\"about\">\n  <div class=\"sec-head\"><h2>关于这些内容</h2></div>\n  <p>内容根据课程主页 <a href=\"https://cs329z.stanford.edu/\">cs329z.stanford.edu</a> 公开的材料整理，配图来自课程材料，版权属于课程的作者。每张配图点击可以看大图。</p>\n  <p>第 14 讲是和 Andrew Ng 的对谈，第 16 讲是 SWE-bench 作者的嘉宾讲座。这两次只有视频、没有配图，所以没有整理成页面，课程目录里给出了视频的链接。</p>\n</section>",
   "modules": [
@@ -13,7 +13,7 @@
           "n": 1,
           "date": "9 月 23 日",
           "title": "导论：什么是 agent 系统",
-          "summary": "agent 的组成：LLM、推理、记忆、工具和环境；复合 AI 系统；workflow 和 agent 的区别；可靠性、训练、安全和评估这几个难题。",
+          "summary": "agent 是什么，由哪五个部件组成，和 workflow 差在哪里，搭好以后还难在哪里。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture01.pdf",
           "video": "https://youtu.be/DGI4vucR71w",
           "dir": "lecture01"
@@ -22,7 +22,7 @@
           "n": 2,
           "date": "9 月 28 日",
           "title": "给搭建者讲的 LLM",
-          "summary": "解码策略、注意力和上下文长度、从预训练到后训练的流程、推理时的扩展、结构化输入输出和约束解码、上下文工程。",
+          "summary": "模型怎样一个词一个词地写出文字，为什么上下文一长就贵，怎样让它写的东西能被程序读懂。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture02.pdf",
           "video": "https://youtu.be/Vr1NzH8bT44",
           "dir": "lecture02"
@@ -36,7 +36,7 @@
           "n": 3,
           "date": "9 月 30 日",
           "title": "检索增强生成（RAG）",
-          "summary": "检索为什么有用；从建索引、检索、重排到生成的整条流程；agentic RAG；常见的失败方式。",
+          "summary": "先查资料，再让模型照着回答。资料怎么存、怎么找，又会在哪里出错。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture03.pdf",
           "video": "https://youtu.be/psLc-46GqY0",
           "dir": "lecture03"
@@ -45,7 +45,7 @@
           "n": 4,
           "date": "10 月 5 日",
           "title": "工具使用和函数调用",
-          "summary": "LLM 为什么需要工具、怎样学会用工具；从 REST、函数调用到 MCP 的标准接口；工具使用的评测和常见失败。",
+          "summary": "算不准的数、不知道的天气，可以交给外面的程序。怎样让模型用上工具，又怎样检查它用得对不对。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture04.pdf",
           "video": "https://youtu.be/s0S38lz6O7M",
           "dir": "lecture04"
@@ -59,7 +59,7 @@
           "n": 5,
           "date": "10 月 7 日",
           "title": "框架与编排",
-          "summary": "agent 工程的数据、系统、评估三根支柱；DSPy 和 LangGraph 的现场演示；开源的 agent 运行框架；Temporal 和可观测性工具。",
+          "summary": "同一个小任务，用 DSPy、LangGraph 和 Temporal 各写一遍，看它们各替你做了什么。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture05.pdf",
           "video": "https://youtu.be/q0Q-Hy8TTps",
           "dir": "lecture05"
@@ -67,8 +67,8 @@
         {
           "n": 6,
           "date": "10 月 12 日",
-          "title": "agent 的设计模式和脚手架",
-          "summary": "五种可组合的 workflow 模式；ReAct、Reflexion、CodeAct、ReWOO；上下文管理的几种模式；Pi 的案例。",
+          "title": "agent 的设计模式和运行框架",
+          "summary": "下一步由谁决定，模型怎样想、怎样动手，每次给它看什么。这三件事都有现成的做法。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture06.pdf",
           "video": "https://youtu.be/JC_pLC5EX_w",
           "dir": "lecture06"
@@ -82,7 +82,7 @@
           "n": 7,
           "date": "10 月 14 日",
           "title": "agent 的记忆架构",
-          "summary": "四种记忆；技能库、MemGPT 式的分层、反思式整理、记忆维护四种架构；记忆的评测和没解决的问题。",
+          "summary": "模型自己记不住事。怎样给 agent 加上记忆：记什么，怎么存，怎么知道记得好不好。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture07.pdf",
           "video": "https://youtu.be/qh5tP6PBZ6U",
           "dir": "lecture07"
@@ -91,7 +91,7 @@
           "n": 8,
           "date": "10 月 19 日",
           "title": "多 agent 系统",
-          "summary": "什么时候用多个 agent；编排、通信、协调怎么设计；多 agent 系统为什么失败；16 个 agent 写 C 编译器的案例。",
+          "summary": "什么时候值得多用几个 agent，怎样派活、传话和分工，又会在哪里出错。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture08.pdf",
           "dir": "lecture08",
           "video": "https://youtu.be/TlX_ft_PQIM"
@@ -105,7 +105,7 @@
           "n": 9,
           "date": "10 月 21 日",
           "title": "优化",
-          "summary": "优化 prompt 和上下文的方法、优化模型权重的方法、让 agent 自己做优化，以及该优化 prompt 还是权重。",
+          "summary": "准备好数据和打分的办法，让算法去改 prompt 或者训练模型。两种办法各适合什么时候用。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture09.pdf",
           "dir": "lecture09",
           "video": "https://youtu.be/e_m99aR7_3Q"
@@ -114,7 +114,7 @@
           "n": 10,
           "date": "10 月 26 日",
           "title": "嘉宾讲座：Terminal-Bench",
-          "summary": "Terminal-Bench 的两位作者 Ryan Marten 和 Alex Shaw 讲怎样评测 agent 在终端里完成真实任务的能力。",
+          "summary": "Terminal-Bench 的两位作者讲怎样给 agent 出题：一道题怎么写，怎么跑，怎么一直修下去。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture10.pdf",
           "dir": "lecture10",
           "video": "https://youtu.be/7GW-9ug2nvw"
@@ -128,7 +128,7 @@
           "n": 11,
           "date": "10 月 28 日",
           "title": "agent 需要什么数据",
-          "summary": "运行记录、示范和反馈；用于优化的数据和用于评估的数据；数据飞轮；合成数据；从人和 agent 的互动里收集数据。",
+          "summary": "训练 agent 的数据是什么样子，从哪里来，还会顺带教给模型哪些没打算教的事。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture11.pdf",
           "dir": "lecture11",
           "video": "https://youtu.be/HbgZFwWj4vY"
@@ -137,7 +137,7 @@
           "n": 12,
           "date": "11 月 2 日",
           "title": "数据的挑选和质量",
-          "summary": "找出信息量最大的数据；筛选策略；小而有针对性的评测集；标注和质量评估；用 agent 的运行记录做数据集。",
+          "summary": "训练数据现在可以成批地造。造出来以后留下哪些，是越多越好，还是越精越好。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture12.pdf",
           "dir": "lecture12",
           "video": "https://youtu.be/y2cwbmOy12U"
@@ -151,7 +151,7 @@
           "n": 13,
           "date": "11 月 4 日",
           "title": "评估基础与基准测试设计",
-          "summary": "基准测试是什么、为什么重要；agent 基准测试由任务定义和评估协议组成；什么样的基准测试算好；什么样的分数可信。",
+          "summary": "基准测试是什么，给 agent 用的由哪几块组成。怎样的题算好，怎样的分数可信。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture13.pdf",
           "dir": "lecture13",
           "video": "https://youtu.be/_iVIugwpiUI"
@@ -160,14 +160,14 @@
           "n": 14,
           "date": "11 月 9 日",
           "title": "对谈：Andrew Ng",
-          "summary": "和 Andrew Ng 的一次对谈，由 Diyi Yang 主持。这一次只有视频，没有配图。",
+          "summary": "Diyi Yang 和 Andrew Ng 的一次对谈。这次课只有视频，没有配图。",
           "video": "https://youtu.be/aDHf1r6ZZRA"
         },
         {
           "n": 15,
           "date": "11 月 11 日",
-          "title": "用 LLM 当评审和评估的基础设施",
-          "summary": "三种评分器；评审 prompt 的设计和已知的偏差；成对比较和单独打分；pass@k 和 pass^k；评估框架的设计。",
+          "title": "用语言模型当评审，以及评估的基础设施",
+          "summary": "agent 做得对不对，可以让另一个语言模型来判。判得准不准，偏心了怎么办，跑很多次时分数怎么算。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture15.pdf",
           "dir": "lecture15",
           "video": "https://youtu.be/J61-q-mk9y0"
@@ -176,7 +176,7 @@
           "n": 16,
           "date": "11 月 16 日",
           "title": "嘉宾讲座：SWE-bench",
-          "summary": "SWE-bench 的作者 Carlos Jimenez 和 Alexander Wettig 讲编程能力评测的演变和今后的方向。这一次只有视频，没有配图。",
+          "summary": "SWE-bench 的作者 Carlos Jimenez 和 Alexander Wettig 讲怎样考模型写代码。这次课只有视频，没有配图。",
           "video": "https://youtu.be/heiGKFgvJvk"
         }
       ]
@@ -188,7 +188,7 @@
           "n": 17,
           "date": "11 月 18 日",
           "title": "agent 的安全和护栏",
-          "summary": "agent 为什么带来新的风险；事故、攻击、滥用和合谋这三类风险；提示注入；设计上约束、部署前找风险、部署中监视这三层防御。",
+          "summary": "agent 会自己出错，也会被网页里藏的一句话骗到。它会怎样出事，又可以怎样防。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture17.pdf",
           "video": "https://youtu.be/svGRZtwuUs4",
           "dir": "lecture17"
@@ -202,7 +202,7 @@
           "n": 18,
           "date": "11 月 30 日",
           "title": "编程 agent 和软件 agent",
-          "summary": "编程 agent 的定义和简史；评测的三次转变，从 HumanEval 到 SWE-bench；SWE-agent 在模型和终端之间加的接口；运行框架从复杂回到简单；修 issue 之后的新评测。",
+          "summary": "编程 agent 的一段历史：题目怎样一步步变难，agent 又怎样一步步跟着变强。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture18.pdf",
           "video": "https://youtu.be/kx6314HoVPI",
           "dir": "lecture18"
@@ -211,7 +211,7 @@
           "n": 19,
           "date": "12 月 2 日",
           "title": "主动式 agent",
-          "summary": "为什么现在做得出主动式 agent；一直开着的循环；通用用户模型（GUM）；预测用户的下一步动作；什么时候该帮忙、怎样评判帮得好不好；隐私问题。",
+          "summary": "有的 agent 不等人吩咐，自己就来帮忙。它怎样看人在做什么，怎样挑时机，又带来哪些隐私问题。",
           "slides": "https://web.stanford.edu/class/cs329z/slides/lecture19.pdf",
           "video": "https://youtu.be/qGPH0rxoBwE",
           "dir": "lecture19"

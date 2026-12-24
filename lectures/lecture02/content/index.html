@@ -1,12 +1,14 @@
 <section class="sec" id="thesis">
   <h2>先看结论</h2>
-  <p class="lead-in">大语言模型（LLM）是一个根据前面的 token 预测下一个 token 的概率模型，token 是模型处理文字的最小单位，大致是一个词或半个词。<mark>它的结构、训练方式和推理方式各自带来一些限制，搭 agent 时怎样规定输出格式、怎样安排上下文，都是在这些限制里做选择。</mark>推理指使用训练好的模型生成输出，上下文指调用一次模型时放进去的那组 token。</p>
+  <p class="lead-in">大语言模型做的事，是看着前面的文字，猜下一个 token 是什么。token 是它读写文字的最小单位，大致是一个词或半个词。<mark>它怎样算、怎样训练、怎样写出回答，都会带来一些限制，也就决定了搭 agent 时该怎样用它。</mark></p>
   <ul class="takeaways">
-    <li>每一步，模型输出的是所有可能的 token 上的一个概率分布，所以输出有随机性，可以用 temperature（调节输出多样性的参数）这类设置去调（<a href="lm.html">第一部分</a>）。</li>
-    <li>注意力是模型里让每个 token 用到前面各个 token 的信息的那一层计算：标准注意力让每个 token 直接去看前面所有的 token，计算量随长度的平方增长，长上下文很贵；线性注意力省计算，但更难从长上下文里找回信息，所以选模型时要看它用的是哪一种（<a href="transformer.html">第二部分</a>、<a href="linear.html">第三部分</a>）。</li>
-    <li>模型的能力来自训练它用的数据和任务：模型调用工具、分很多步完成任务做得好不好，和训练时有没有专门练过关系很大，训练的方式也会带来问题，比如模型爱奉承、说话过分肯定（<a href="training.html">第四部分</a>）。</li>
-    <li>读输入时所有 token 并行算，写输出时一次只出一个 token，所以输入 token 便宜，输出 token 贵而且慢；让模型为一道题多生成一些 token，成绩通常更好（<a href="inference.html">第五部分</a>、<a href="scaling.html">第六部分</a>）。</li>
-    <li>agent 里模型的输出必须是程序能解析的格式；上下文越长，模型用好其中信息的能力越差，所以上下文要小而精；上下文的开头保持不变、新内容只往后加，算过的中间结果才能接着用（<a href="structured.html">第七部分</a>、<a href="context.html">第八部分</a>）。</li>
+    <li>模型每一步都给所有可能的 token 各算一个概率，再挑一个。所以同一个问题，每次的回答可能不一样。有多随机，可以用 temperature 这个参数来调（<a href="lm.html">第一部分</a>）。</li>
+    <li>每个 token 都要去看前面所有的 token，这一步叫注意力。文字长一倍，这一步的计算量就变成四倍，所以长上下文很贵（<a href="transformer.html">第二部分</a>）。</li>
+    <li>有一种省计算的注意力，但是更难从长上下文里找回信息。挑模型时，要看它用的是哪一种（<a href="linear.html">第三部分</a>）。</li>
+    <li>模型用工具、分很多步做事做得好不好，和训练时有没有专门练过关系很大。训练也会带来毛病，比如爱奉承（<a href="training.html">第四部分</a>）。</li>
+    <li>读输入时，所有 token 一起算。写回答时，一次只能写一个 token（<a href="inference.html">第五部分</a>）。让它为一道题多写一些 token，通常答得更好（<a href="scaling.html">第六部分</a>）。</li>
+    <li>agent 里的模型，写出来的东西要让程序读得懂（<a href="structured.html">第七部分</a>）。</li>
+    <li>上下文越长，模型越用不好里面的内容，所以要少而精。开头不要改，新内容往后面加，前面算过的才能接着用（<a href="context.html">第八部分</a>）。</li>
   </ul>
   <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
@@ -14,14 +16,14 @@
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="lm.html"><span class="m">第一部分</span><span><b>语言模型是什么，怎么从它生成文字</b><p>三层技术的划分；算概率的公式；生成式和判别式；greedy、top-k、top-p；temperature；束搜索。</p></span></a>
-    <a href="transformer.html"><span class="m">第二部分</span><span><b>Transformer 怎么算出下一个 token 的概率</b><p>之前的几代语言模型；词向量和位置向量；注意力层一步一步算；多头注意力；整个模型；和循环神经网络的比较。</p></span></a>
-    <a href="linear.html"><span class="m">第三部分</span><span><b>线性注意力、混合结构和上下文长度</b><p>换一个相乘的顺序；不断更新的状态；快在哪里，弱在哪里；上下文长度的上限从哪来；混合结构；Kimi K3。</p></span></a>
-    <a href="training.html"><span class="m">第四部分</span><span><b>一个模型是怎么训练出来的</b><p>交叉熵损失；从网页到训练集；数据配比；中期训练；后训练的三类做法；为 agent 造任务。</p></span></a>
-    <a href="inference.html"><span class="m">第五部分</span><span><b>推理的时间花在哪里</b><p>GPU 和屋顶线模型；prefill 和 decode；KV cache；两个指标和价格；推测解码。</p></span></a>
-    <a href="scaling.html"><span class="m">第六部分</span><span><b>推理时多花算力，换更好的答案</b><p>chain of thought；推理模型；思考强度的档位和它的训练办法；同一道题做很多遍再挑；自洽性。</p></span></a>
-    <a href="structured.html"><span class="m">第七部分</span><span><b>让模型的输出能被程序解析</b><p>复合 AI 系统；约束解码；DSPy 的 signature；分类头；System One 模型；调用工具。</p></span></a>
-    <a href="context.html"><span class="m">第八部分</span><span><b>上下文工程：往上下文里放什么，怎么放</b><p>上下文里有什么；context rot；四条做法；compaction 和一起事故；递归语言模型。</p></span></a>
+    <a href="lm.html"><span class="m">第一部分</span><span><b>语言模型是什么，怎样写出文字</b><p>它在算什么，怎样挑出下一个 token，temperature 有什么用。</p></span></a>
+    <a href="transformer.html"><span class="m">第二部分</span><span><b>模型里面怎样算出下一个 token</b><p>拿四个 token 走一遍 Transformer，看它为什么快，又为什么贵。</p></span></a>
+    <a href="linear.html"><span class="m">第三部分</span><span><b>上下文一长就贵，怎样省一点</b><p>线性注意力怎样省计算，代价是什么。</p></span></a>
+    <a href="training.html"><span class="m">第四部分</span><span><b>一个模型是怎样训练出来的</b><p>数据从哪里来，三个阶段各练什么，怎样教它做 agent 的活。</p></span></a>
+    <a href="inference.html"><span class="m">第五部分</span><span><b>模型回答你时，时间花在哪里</b><p>读 prompt 和写回答为什么不一样，KV cache 是什么，怎样写得更快。</p></span></a>
+    <a href="scaling.html"><span class="m">第六部分</span><span><b>多花一些 token，换更好的答案</b><p>先想再答，调它想多久，同一道题做很多遍再挑。</p></span></a>
+    <a href="structured.html"><span class="m">第七部分</span><span><b>让模型写的东西能被程序读懂</b><p>强制格式，用 DSPy，在几个选项里选一个，还有调用工具。</p></span></a>
+    <a href="context.html"><span class="m">第八部分</span><span><b>上下文里放什么，怎么放</b><p>为什么不能全放，四条做法，太长了怎么办。</p></span></a>
   </div>
 </section>
 

@@ -1,86 +1,85 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>Pi 是一个极简的 agent 运行框架，没有子 agent、权限检查、计划模式、待办清单和后台运行命令，这些功能靠扩展来加。</li>
-    <li>它默认只开 read、bash、edit、write 四个工具，别的工具能做的事都可以用 bash 来做。</li>
-    <li>它的循环是 ReAct 式的，上下文靠事件日志、渐进式披露和 compaction 来管理。</li>
-    <li>Pi 没有内置任何保护，可以把它看成永远开着自动模式。</li>
-    <li>模型越好，需要的运行框架越简单；模型差一些，运行框架就要多做一些事。</li>
+    <li>Pi 是一个极简的运行框架，也就是包在模型外面的那个程序。别家有的很多功能它都没有，想要就自己加扩展。</li>
+    <li>它默认只给模型四个工具：read、bash、edit、write。</li>
+    <li>它也是先想再做，和 ReAct 一样。上下文靠日志、skill 和写摘要来管。</li>
+    <li>它没有任何保护，动手之前不会问你。</li>
+    <li>模型越好，需要的运行框架越简单。模型差一些，运行框架就要更好。</li>
   </ul>
 </section>
 
 <section class="sec" id="what">
-  <h2>Pi 是什么，故意没有做什么</h2>
+  <h2>Pi 是什么，少了什么</h2>
   {{fig 78 |}}
-  <p><a href="https://pi.dev/">Pi</a> 对自己的介绍是图上的第一句话：<mark>Pi 是一个极简的 agent 运行框架。由 Pi 来适应你的工作方式，你不用去适应它</mark>。它本身极其基础，使用者在它上面做了大量的扩展，把别的主流运行框架有的功能一样一样补上去。</p>
-  <p>图上列出 Pi 没有的五样东西：子 agent，权限检查，计划模式，agent 的待办清单，后台运行 bash。命令都要在当前的会话里执行。</p>
+  <p><a href="https://pi.dev/">Pi</a> 这样介绍自己：<mark>它是一个极简的运行框架，让 Pi 来适应你的做法，你不用去适应它</mark>。它本身非常基础，别家有的功能，大家用扩展一样一样补上去。</p>
+  <p>图上列了五样它没有的东西。它不会派子 agent，不检查权限，也没有计划模式。它不记待办清单，也不能把命令放到后台去跑。</p>
   <aside class="supp">
-    <p>Pi 是 Mario Zechner 写的编程 agent 运行框架，在命令行里使用，代码开源。因为容易扩展，很多开源的 agent 是在它上面搭起来的。下表是他在 2025 年 11 月的<a href="https://mariozechner.at/posts/2025-11-30-pi-coding-agent/">文章</a>里给这五样功能建议的替代做法。tmux 是一个可以在后台保持多个终端会话的工具。</p>
+    <p>Pi 是 Mario Zechner 写的，在命令行里用，代码开源。少了这五样怎么办？他在<a href="https://mariozechner.at/posts/2025-11-30-pi-coding-agent/">一篇文章</a>里给了替代的做法。表里的 tmux 是一个能让终端在后台一直开着的工具。</p>
     <figure class="plate">
       <table class="tbl">
-        <thead><tr><th scope="col" class="nw">没有内置的功能</th><th scope="col">这个功能在别的运行框架里是什么</th><th scope="col">替代做法</th></tr></thead>
+        <thead><tr><th scope="col" class="nw">没有的功能</th><th scope="col">在别家是什么</th><th scope="col">用什么代替</th></tr></thead>
         <tbody>
-          <tr><th scope="row">子 agent</th><td>主 agent 把一部分工作交给另一个 agent 去做，只拿回结果</td><td>让 Pi 用 bash 工具再启动一个 Pi 来做这部分工作</td></tr>
-          <tr><th scope="row">权限检查</th><td>执行命令或改文件之前弹出提示，等人同意</td><td>不放心就把 Pi 放进容器里运行</td></tr>
-          <tr><th scope="row">计划模式</th><td>先只读不改，和人商量出一份计划，再动手</td><td>把计划写进一个 PLAN.md 文件。要强制只读，就在启动时只开只读的工具</td></tr>
-          <tr><th scope="row">待办清单</th><td>agent 内部维护一份任务列表，做完一项就把它标成已完成</td><td>写进一个 TODO.md 文件，用复选框记录做完了哪些</td></tr>
-          <tr><th scope="row">后台运行命令</th><td>启动一个开发服务器之类的长时间进程，同时继续做别的</td><td>用 tmux，人也可以随时连上那个终端会话去看</td></tr>
+          <tr><th scope="row">子 agent</th><td>把一部分活交给另一个 agent，只拿回结果</td><td>用 bash 再启动一个 Pi</td></tr>
+          <tr><th scope="row">权限检查</th><td>跑命令、改文件之前，先等人同意</td><td>不放心就放进容器里运行</td></tr>
+          <tr><th scope="row">计划模式</th><td>先和人商量好计划，再动手</td><td>把计划写进 PLAN.md 文件</td></tr>
+          <tr><th scope="row">待办清单</th><td>列出要做的事，做完一项勾掉一项</td><td>写进 TODO.md 文件</td></tr>
+          <tr><th scope="row">后台运行命令</th><td>开着一个开发服务器，同时做别的</td><td>用 tmux</td></tr>
         </tbody>
       </table>
     </figure>
-    <p>扩展（extension）是加载进 Pi 进程的 TypeScript 模块。它可以注册工具，可以拦截或修改工具调用，可以在每次调用模型前改写上下文，也可以替换 compaction 的做法。</p>
+    <p>扩展是用 TypeScript 写的。它可以加工具，也可以拦下工具调用，改写上下文，或者换掉写摘要的办法。</p>
   </aside>
 </section>
 
 <section class="sec" id="tools">
   <h2>工具：默认只开四个</h2>
   {{fig 79 |}}
-  <p>左边的表是 Pi <a href="https://docs.pi.dev/latest/cli">内置的全部工具</a>：read 读文本文件和支持的图片格式，bash 运行 shell 命令，powershell 在 Windows 上运行 PowerShell 命令，edit 在一个已有的文件里把一段文字精确地替换成另一段，write 新建或覆盖一个文件，grep 搜索文件内容，find 按通配符找路径，ls 列出目录的内容。默认只打开 read、bash、edit、write 四个，工具带来的负担很小。别的工具能做的事都是 bash 的子集，因为模型可以写代码在终端里执行。</p>
+  <p>Pi <a href="https://docs.pi.dev/latest/cli">自带八个工具</a>，默认只打开四个。read 读文件，bash 跑命令，edit 改文件，write 新建或者覆盖文件。</p>
+  <p>为什么四个就够？别的工具能做的事，模型在 bash 里写命令也都能做。</p>
   <aside class="supp">
-    <p>工具少，每次调用模型时工具说明占的 token 就少。作者在上面那篇文章里说，当时 Pi 的 system prompt 加上工具说明，合起来不到 1,000 个 token。</p>
+    <p>工具少，每次发给模型的说明就短。作者在上面那篇文章里说，当时 system prompt 加上工具说明，还不到 1,000 个 token。</p>
   </aside>
 </section>
 
 <section class="sec" id="loop">
-  <h2>循环：ReAct 式，历史存成一棵树</h2>
+  <h2>循环：先想再做，还能退回去重来</h2>
   {{fig 80 |}}
-  <p>Pi 的循环是 ReAct 式的：先推理，再发出 JSON 格式的工具调用。不过 bash 工具的参数可以是一整段脚本，所以一次 bash 调用也可以做<a href="acting.html#codeact">第五部分</a>里 CodeAct 那样的事。</p>
-  <p>上下文存成一棵树。图上每个圆点是会话里的一条记录，箭头从上一条指向下一条，从中间某一条可以分出新的分支：可以把对话退回到之前的某一点，从那里另起一条线接着做。</p>
+  <p>Pi 的循环和 ReAct 一样，先想一步，再用 JSON 发出一个工具调用。不过 bash 可以跑一整段脚本，所以它也能做<a href="acting.html#codeact">第五部分</a>里 CodeAct 那样的事。</p>
+  <p>它把对话存成一棵树。你可以退回到前面的某一点，从那里另走一条路，图上分叉的地方就是这样。</p>
   <aside class="supp">
-    <p>模型的回复里不再有工具调用，也没有使用者中途发来、还在排队的消息，运行就结束。从根到当前这条记录的路径叫当前分支，发给模型的历史只来自当前分支，原来的分支仍然保留。</p>
+    <p>原来那条路还留着，只是不再发给模型。</p>
   </aside>
 </section>
 
 <section class="sec" id="context">
-  <h2>上下文管理：三种模式一起用</h2>
+  <h2>上下文：日志、skill 和写摘要</h2>
   {{fig 81 |}}
-  <p>Pi 用三样东西管理上下文：把事件日志转换成 LLM 的输入，用 skill 文件做渐进式披露，以及 compaction。它的 compaction 是标准的做法：定一个切分点，从 firstKeptEntryId 这条记录起的内容原样保留，之前的内容交给 LLM 写成摘要。下面的深色框是之后 LLM 看到的内容，从左到右是 system prompt、摘要、原样保留的消息，其中 usr 是用户消息，ass 是模型的回复，tool 是工具结果。</p>
+  <p><a href="context.html#patterns">上一部分</a>讲过的办法，Pi 用了三种：从日志里拼出给模型的内容，用到时才读 skill 文件，还有写摘要。</p>
+  <p>下面的黑框，是写完摘要以后模型看到的内容。最前面是 system prompt，接着是摘要，再后面是最近的消息，原样没动。</p>
   <aside class="supp">
-    <ul>
-      <li><b>事件日志。</b>会话文件只追加，不修改。消息、工具调用和结果、切换模型、compaction，都是往文件末尾加一条记录。被总结掉的消息仍然在会话文件里，只是以后不再发给模型。</li>
-      <li><b>skill。</b>启动时，Pi 只把每个 skill 的名字、一句描述和所在路径放进 system prompt。任务用得上某个 skill 时，模型自己用 read 工具去读它的 <code>SKILL.md</code>。</li>
-      <li><b>compaction。</b>切分点是从最新的消息往回数，累计到 <code>keepRecentTokens</code>（默认 20,000 个 token）为止。之前已经有一份摘要时，在它的基础上更新。做完往会话文件里加一条 <a href="https://docs.pi.dev/latest/compaction">compaction 记录</a>。</li>
-      <li><b>没有内置的两种。</b>把信息存到记忆里和屏蔽旧的观察结果，Pi 官网把对应的功能列为可以用扩展实现的：长期记忆，和过滤消息历史。</li>
-    </ul>
+    <p>最近的消息留多少？从最新的一条往回数，默认留 20,000 个 token 左右，更早的才<a href="https://docs.pi.dev/latest/compaction">写成摘要</a>。原来的消息还在文件里，只是不再发给模型。</p>
+    <p>skill 是这样读的：启动的时候，Pi 只把每个 skill 的名字、一句描述和存放的位置告诉模型。用得上的时候，模型自己用 read 去读正文。</p>
+    <p>存进记忆和删旧的工具结果，Pi 没有自带。官网说，这类功能可以用扩展来做。</p>
   </aside>
 </section>
 
 <section class="sec" id="safety">
-  <h2>安全：执行工具之前不征求同意</h2>
+  <h2>安全：动手之前不会问你</h2>
   {{fig 82 |}}
-  <p>有的运行框架会在执行危险的命令之前征求同意，或者分手动和自动两种模式。Pi 都没有：<mark>它以启动它的那个进程的权限运行，不弹出提示征求同意</mark>，可以把它看成永远开着自动模式，没有任何保护。</p>
+  <p>有的运行框架要跑危险的命令，会先问你同不同意。Pi 不会。<mark>启动它的程序有什么权限，它就有什么权限，中间不会弹出提示来问你</mark>。可以当它一直开着自动模式，没有任何保护。</p>
   <aside class="supp">
-    <p>风险高的场合，把 Pi 整个放进容器、虚拟机或沙箱（都是和主机隔开的运行环境）里运行。<a href="https://docs.pi.dev/latest/security">Pi 文档的安全一页</a>说，这通常是实际可行的做法里保护最强的一种。</p>
+    <p>风险高的时候，就把它整个放进容器或者虚拟机里运行。<a href="https://docs.pi.dev/latest/security">Pi 的文档</a>说，在实际可行的办法里，这通常是保护最强的一种。</p>
   </aside>
 </section>
 
 <section class="sec" id="why-works">
-  <h2>小结：这么简单，为什么够用</h2>
+  <h2>小结：这么简单，为什么还好用</h2>
   {{fig 83 |}}
-  <p>Pi 被设计成一个极简的运行框架，社区给它做了不少扩展。默认的工具是 bash、read、write、edit。它是 ReAct 式的 agent，上下文靠事件日志、渐进式披露和 compaction 来管理，没有内置任何保护。</p>
-  <p>这么简单的运行框架为什么好用？一种解释是底层的模型已经足够好，在它外面搭很多复杂的东西变得没有必要。先做简单的，再只为自己需要的东西写扩展，本身就是一个不错的设计模式。安全可能是 Pi 明显做得不好的一个方面，风险有多大要看用在什么地方。</p>
-  <p>想省钱时，也可以用一个差一些的模型配一个更好的运行框架：最好的模型只需要很简单的运行框架，差一些的模型需要更好的运行框架。两种搭配哪个更合算，可以自己测。</p>
+  <p>Pi 这么简单，又没有保护，为什么还好用？一种解释是，模型自己已经够好了，外面不用再搭很多复杂的东西。先做简单的，缺什么再自己加，这本身就是个好办法。</p>
+  <p>安全可能是它明显做得不好的地方，有多危险，要看你用它做什么。</p>
+  <p>想省钱的话，能不能用差一些的模型，配一个更好的运行框架？可以。最好的模型只要很简单的运行框架，差一些的模型需要更好的。哪一种更划算，可以自己测一测。</p>
   <aside class="supp">
-    <p>Pi 的作者的解释是：前沿模型在训练阶段已经被大量地训练成能当编程 agent 用，本来就熟悉 read、write、edit、bash 这几种工具的用法，所以不需要很长的 system prompt 去教。</p>
+    <p>Pi 的作者的解释是，最前沿的模型在训练的时候，已经大量练过怎样当编程 agent。read、bash 这几种工具它们本来就会用，不需要很长的说明去教。</p>
   </aside>
 </section>

@@ -1,44 +1,47 @@
 <section class="sec" id="key">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>一个 agent 可以拆成五个部件：LLM 核心、规划和推理、记忆、工具、环境。</li>
-    <li>agent 观察环境里发生的事，再对环境做出动作，这样一轮一轮循环下去。</li>
-    <li>agent 建立在大语言模型之上，一般来说模型越强，agent 越好。</li>
-    <li>agent 的拆法有别的版本，用词不同，指的是同一个结构。</li>
+    <li>一个 agent 有五个部件。模型、规划和推理、记忆、工具是它自己的，环境在它外面。</li>
+    <li>agent 看环境里发生了什么，做一个动作，再看结果，一轮一轮做下去。</li>
+    <li>agent 靠大语言模型来想，所以一般来说，模型越强，agent 越好。</li>
+    <li>别人的拆法用词不一样，说的是同一个东西。</li>
   </ul>
 </section>
 
 <section class="sec" id="example">
-  <h2>从一条运行轨迹看起</h2>
+  <h2>先看一个 agent 做完一件事</h2>
   {{fig 29 |}}
-  <p>左边是 <a href="https://arxiv.org/abs/2210.03629">ReAct</a> 论文里的一条运行轨迹（trajectory，agent 每一步的动作和看到的结果的完整记录），任务是把一个胡椒瓶放进抽屉。右边把轨迹里的每一种内容对应到 agent 的一个部件。</p>
+  <p>这个例子来自 <a href="https://arxiv.org/abs/2210.03629">ReAct</a> 的论文，任务是把一个胡椒瓶放进抽屉。左边是 agent 每一步想了什么、做了什么、看到什么，这样的记录英文叫 trajectory。</p>
+  <p>只看这一段记录，就能找出五个部件：</p>
   <ul>
-    <li>写出这些文字的模型，是 LLM 核心（LLM Core）。</li>
-    <li>Think 后面的内容是规划和推理（Planning &amp; Reasoning），比如「要先找到胡椒瓶，它更可能在橱柜或台面上」。</li>
-    <li>当前这一步上面的全部记录是记忆（Memory）。</li>
-    <li>Act 后面的内容是工具（Tools），比如去 1 号橱柜、拿起胡椒瓶。</li>
-    <li>Obs 后面的内容来自环境（Environment），是每个动作之后 agent 从环境里看到的东西。</li>
+    <li><b>模型。</b>想什么、做什么，都是它写出来的。图上叫 LLM Core。</li>
+    <li><b>规划和推理。</b>Think 后面的话，比如「要先找到胡椒瓶，它更可能在橱柜或台面上」。</li>
+    <li><b>记忆。</b>到这一步为止的全部记录。</li>
+    <li><b>工具。</b>Act 后面的动作，比如去 1 号橱柜，拿起胡椒瓶。</li>
+    <li><b>环境。</b>Obs 后面的话，是做完一个动作以后，agent 从环境里看到的东西。</li>
   </ul>
-  <p>这个简单的例子里至少有五个部件。</p>
   <aside class="supp">
-    <p>这个例子的环境是 ALFWorld，一个用文字描述的家居环境：agent 用文字发出动作，环境用文字告诉它看到了什么。前两个部件说的是同一个模型做的事，规划和推理指 LLM 核心生成的文字里先于动作写出来的分析和打算。</p>
+    <p>这里的房子是用文字描述出来的，叫 ALFWorld。agent 用文字说要做什么，环境再用文字告诉它看到了什么。</p>
   </aside>
 </section>
 
 <section class="sec" id="five">
   <h2>五个部件</h2>
   {{fig 30 |}}
-  <p>这张图是 agent 的骨架。左边的方框组成 agent：最上面是规划和推理、记忆，中间是 LLM 核心，下面是工具，图上列的工具有检索（Retrieval，从存好的资料里找出有关的内容）、计算器、代码、搜索、文件操作。最下面一行是 agent 的三种动作：调用工具（tool call）、交互（interaction）、回复用户（response to users）。右边是环境，也就是外部世界，图上举的例子有桌面操作系统、网页浏览器、手机应用、游戏、数据库。agent 观察（observe）环境里发生的事，再对环境做出动作（act）。这只是一种画法，箭头的方向不必细究。</p>
+  <p>五个部件画在一起，就是这张图。左边是 agent，右边是环境，比如浏览器、手机应用、数据库。</p>
+  <p>agent 先看环境里发生了什么，再动手做一件事，图上写的是 observe 和 act。这只是一种画法，箭头的方向不必细究。</p>
+  <p>agent 自己的四个部件，各管一件事：</p>
   <ul>
-    <li><b>LLM 核心。</b>agent 建立在大语言模型之上，一般来说模型越强，agent 越好。所以一直有争论：该去为 agent 专门训练模型，还是把力气花在运行框架（harness，包在模型外面的那层程序）和别的改进上。</li>
-    <li><b>规划和推理。</b>任务很大时，agent 要把它拆成小块，也可以交给子 agent 分别处理。</li>
-    <li><b>记忆。</b>agent 在一个任务上工作两个多小时之后，仍然要知道前面发生过什么，并把它当作上下文来推理。</li>
-    <li><b>工具。</b>一个能解很难的数学题的模型，被问到「今天的讲座在校园的哪间教室」时很可能答不出来。给它检索的工具，它就可以去学校的网站查。GPT-4 有一段时间连三位数乘三位数也算不对。有了工具，agent 的动作才更符合事实，前后也更一致。</li>
+    <li><b>模型。</b>一般来说，模型越强，agent 越好。所以一直有争论：该专门为 agent 训练模型，还是去改进模型外面的那层程序（英文叫 harness）？</li>
+    <li><b>规划和推理。</b>任务很大，agent 就要把它拆小，也可以交给别的 agent 分头去做。</li>
+    <li><b>记忆。</b>一个任务做了两个多小时，它还要知道前面发生过什么。</li>
+    <li><b>工具。</b>模型会做很难的数学题，却答不出「今天在哪间教室上课」。给它搜索的工具，它就能去学校的网站上查。</li>
   </ul>
-  <p>图上的每个方框都有不同的配置可以调，所以后面运行框架和优化很重要。</p>
+  <p>工具还能补上模型的短处。GPT-4 有一段时间，连三位数乘三位数都算不对。有了工具，agent 做的事才更符合事实，前后也更一致。</p>
+  <p>图上每个方框都有不同的做法可以选。怎样选出最好的搭配，后面会变得很重要。</p>
   <aside class="supp">
-    <p>2023 年的一篇论文测过，不给例子、直接提问时，三位数乘三位数的乘法，GPT-4 只做对了 59%（<a href="https://arxiv.org/abs/2305.18654">Dziri 等，2023</a>）。</p>
-    <p>五个部件靠一个循环连在一起：想一步，做一步，看结果，再想。这个循环叫 agent loop，写成代码不到十行。</p>
+    <p>三位数乘三位数，直接问 GPT-4，它只做对了 59%，见 <a href="https://arxiv.org/abs/2305.18654">Dziri 等，2023</a>。</p>
+    <p>把五个部件连起来的是一个循环，英文叫 agent loop。写成代码不到十行：</p>
     <pre class="code"><code>history = [task]                               # memory: everything so far
 while True:
     step = llm(instructions, tools, history)   # LLM core: reason, then decide
@@ -47,16 +50,15 @@ while True:
         return step.text                       # action: respond to the user
     result = run_tool(step.tool, step.args)    # action: act on the environment
     history.append(result)                     # observation goes into memory</code></pre>
-    <p><code>llm(…)</code> 是 LLM 核心，每一轮调用一次。<code>history</code> 是最简单的一种记忆，每一步做了什么、看到了什么都追加在后面。<code>run_tool(…)</code> 是工具，模型只负责写出用哪个工具、参数是什么，真正去执行的是模型外面的程序。什么时候给出最终回答、让循环停下，也由模型自己决定。</p>
+    <p>每一轮，先让模型想下一步。它要是给出了最后的回答，循环就停。要是选了一个工具，就去运行，把结果记进 <code>history</code>，再来一轮。</p>
+    <p>有一点容易看错：模型只写出用哪个工具、参数是什么，真正去运行的是模型外面的程序。</p>
   </aside>
 </section>
 
 <section class="sec" id="definitions">
-  <h2>别的拆法：用词不同，结构相同</h2>
+  <h2>别的拆法：用词不同，说的是一回事</h2>
   {{fig 31 |}}
-  <p>五个部件只是一种拆法，不同的研究者用的词不一样。左边是 <a href="https://lilianweng.github.io/posts/2023-06-23-agent/">Lilian Weng</a> 2023 年的图：agent 在中间，周围是工具、记忆、规划，下面是动作。右边是认知语言 agent（<a href="https://arxiv.org/abs/2309.02427">Cognitive Language Agents</a>）的图：方框里有记忆和推理，检索从记忆里读，学习（Learning）往记忆里写，方框外是环境，两者之间是观察和动作。</p>
-  <p>两种画法用的词不同，指向的是同一个结构：<mark>一个 LLM 在它的环境里，循环地推理、记忆、使用工具并行动</mark>。</p>
-  <aside class="supp">
-    <p>右边的框架叫 CoALA。它把推理、检索、学习都算作对内的动作，也就是只更新 agent 自己的状态、不影响环境的动作，对外的动作作用在环境上。</p>
-  </aside>
+  <p>五个部件只是一种拆法，别人用的词不一样。左边是 <a href="https://lilianweng.github.io/posts/2023-06-23-agent/">Lilian Weng</a> 2023 年画的，agent 连着工具、记忆、规划和动作。</p>
+  <p>右边的图来自 <a href="https://arxiv.org/abs/2309.02427">Cognitive Language Agents</a>，里面也有记忆和推理。它还画出了怎样从记忆里取，怎样往记忆里存。</p>
+  <p>词不一样，结构是同一个：<mark>一个大语言模型在它的环境里，一轮一轮地推理、记忆、用工具做事</mark>。</p>
 </section>

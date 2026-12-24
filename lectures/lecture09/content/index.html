@@ -1,11 +1,11 @@
 <section class="sec" id="thesis">
   <h2>先看结论</h2>
   <ul class="takeaways">
-    <li>优化就是<mark>用数据和评估说明你想要什么，再让算法去改系统</mark>。评估指给输出打分的办法，后面几部分也写作评估指标。做优化要同时有数据、一个可以改的系统和一个能打分的评估。</li>
-    <li>能改的东西之一是 prompt，也就是每次调用时放进模型输入里的全部文字。只改 prompt、不动模型本身的一类叫上下文优化，改的主要是示例（做好了的例子）和指令（用文字说明任务的那一段）。代表的办法有：让要优化的系统自己生成示例，再试很多套不同的示例，留下分数最高的一套；让语言模型来写新的指令，再用数据检验。</li>
-    <li>能改的另一样是模型的权重，也就是模型内部的参数。改权重的一类叫权重优化，这种在已有模型上继续训练的做法叫 fine-tuning（微调）。监督微调让学生模型照着教师模型的运行轨迹学：教师模型是一个更强的、已经能把任务做好的模型，学生模型是照着它学的那个模型，运行轨迹是把系统在一道题上从头到尾跑一次时每一步的动作和看到的结果的完整记录，后面也简称轨迹。强化学习让学生自己做任务，按结果给奖励，算法有 PPO 和 GRPO。on-policy 蒸馏也让学生自己做任务，由教师模型给学生写下的每个 token 打分：token 是模型处理文字的最小单位，大致是一个词或半个词，蒸馏指让学生模型学习教师模型的行为，on-policy 指训练用的数据由学生模型自己产生。</li>
-    <li>优化的过程也可以交给 agent 来执行。agent 是能自己调用工具、分很多步去完成任务的语言模型系统。给它一个可以读结果、改代码、跑实验的环境，任何写成代码的东西它都可以拿来优化。</li>
-    <li>改 prompt 需要的运行次数少、跑得快，对只能通过 API 调用的模型也能用。改权重需要的数据多，数据多了还能继续提高。两者可以搭配着用。把优化交给 agent 之后，指标和评估成了最需要控制的部分。</li>
+    <li>优化就是<mark>用数据和打分的办法说明你想要什么，再让算法去改系统</mark>。所以要先有三样东西：数据，一个能改的系统，一个打分的办法。</li>
+    <li>一种改法是改 prompt，模型本身不动。可以替它挑几个好例子，也可以让语言模型来改写指令，改完都用数据检验。</li>
+    <li>另一种改法是接着训练模型，改它内部的参数，也就是权重。可以让它照着更强的模型学，也可以让它自己做任务，再给它反馈。</li>
+    <li>优化这件事本身也可以交给 agent。让它自己看结果、改代码、跑实验，写成代码的东西它都能拿来优化。这时候，最要管好的是怎样打分。</li>
+    <li>改 prompt 跑得快，要跑的次数少，只能通过 API 调用的模型也能用。改权重，要的数据多，数据多了还能继续变好。两种可以一起用。</li>
   </ul>
   <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
@@ -13,13 +13,13 @@
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="when.html"><span class="m">第一部分</span><span><b>什么时候值得做优化</b><p>优化是什么，要有哪三样东西，模型变强之后为什么仍然有用，能带来什么。</p></span></a>
-    <a href="fewshot.html"><span class="m">第二部分</span><span><b>优化示例：放哪些例子，按什么顺序放</b><p>示例的顺序怎样挑，带推理过程的示例怎样让系统自己生成，再怎样搜出最好的一套。</p></span></a>
-    <a href="instructions.html"><span class="m">第三部分</span><span><b>优化指令：让语言模型看着结果改 prompt</b><p>四种让语言模型改写指令的方法：OPRO、MIPROv2、TextGrad 和 GEPA。</p></span></a>
-    <a href="sft.html"><span class="m">第四部分</span><span><b>监督微调：让学生模型照着教师的轨迹学</b><p>训练目标是什么，怎样用教师的运行轨迹训练学生，例子是 OpenThoughts-Agent 和 FireAct 两项研究。</p></span></a>
-    <a href="rl.html"><span class="m">第五部分</span><span><b>强化学习和 on-policy 蒸馏：让学生自己做，再给它反馈</b><p>PPO 和 GRPO 两种强化学习算法，用 GRPO 训练的 DeepSeek-R1，以及 on-policy 蒸馏。</p></span></a>
-    <a href="agents.html"><span class="m">第六部分</span><span><b>让 agent 来当优化器</b><p>三个让 agent 自己读结果、改代码、跑实验的系统：Darwin Gödel Machine、Meta-Harness 和 autoresearch。</p></span></a>
-    <a href="choose.html"><span class="m">第七部分</span><span><b>改 prompt 还是改权重：怎么选</b><p>两类优化搭配着用的实验，各需要多少数据，以及选择的理由。</p></span></a>
+    <a href="when.html"><span class="m">第一部分</span><span><b>什么时候值得做优化</b><p>优化是什么，要准备哪三样东西，模型变强以后为什么还有用。</p></span></a>
+    <a href="fewshot.html"><span class="m">第二部分</span><span><b>给模型看例子：放哪几个，按什么顺序</b><p>怎样让模型自己写出带推理的例子，再挑出最好的一组。</p></span></a>
+    <a href="instructions.html"><span class="m">第三部分</span><span><b>改指令：让语言模型看着结果来改 prompt</b><p>四种办法：OPRO、MIPROv2、TextGrad 和 GEPA。</p></span></a>
+    <a href="sft.html"><span class="m">第四部分</span><span><b>监督微调：让学生模型照着教师的做法学</b><p>怎样用一个强模型做任务的记录，去训练另一个模型。</p></span></a>
+    <a href="rl.html"><span class="m">第五部分</span><span><b>强化学习和蒸馏：让学生自己做，再给它反馈</b><p>PPO 和 GRPO 两种算法，DeepSeek-R1 的例子。还有 on-policy 蒸馏：学生自己写，教师来打分。</p></span></a>
+    <a href="agents.html"><span class="m">第六部分</span><span><b>让 agent 自己来做优化</b><p>三个例子：Darwin Gödel Machine、Meta-Harness 和 autoresearch。</p></span></a>
+    <a href="choose.html"><span class="m">第七部分</span><span><b>改 prompt 还是改模型：怎么选</b><p>两种怎样一起用，各要多少数据，什么情况选哪一种。</p></span></a>
   </div>
 </section>
 

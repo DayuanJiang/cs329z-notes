@@ -1,12 +1,12 @@
 <section class="sec" id="thesis">
   <h2>先看结论</h2>
-  <p class="lead-in">编程 agent 是在终端里运行的 ReAct 循环：<mark>模型发出 bash 命令，读命令的输出，再发下一条</mark>。agent 指能自己调用工具、分多步完成任务的语言模型系统，ReAct 是一种让模型交替给出动作、接收观察结果的提示方式，bash 是 Linux 上最常用的命令行解释器。今天以语言模型为基础的编程系统，是评测和 agent 的设计互相推动、一步步演变出来的：评测找出模型做不好的任务，新的设计和训练把模型补上去，模型变强以后又需要更难的评测。</p>
+  <p class="lead-in">编程 agent 就是让模型在终端里干活：<mark>它发出一条命令，看输出，再发下一条</mark>。评测找出模型做不好的事，人们想办法让它做好，等它变强了，又要出更难的题。今天的编程 agent，就是这样一步步来的。</p>
   <ul class="takeaways">
-    <li>让机器自动写程序的想法和编程语言差不多一样早：早期的系统是符号式的，从形式化的规格推导出程序，或者从输入输出的例子搜索出程序；2010 年代以后转向神经网络，用模型直接生成代码。</li>
-    <li>评测先后变了三次：起初比的是生成的代码和参考答案在文字上有多像；HumanEval 改成运行代码，用单元测试判对错；InterCode 让模型在终端里多轮修改；SWE-bench 把题目换成真实代码仓库里的 issue（用户提交的问题报告）。</li>
-    <li>把模型直接接到终端上，做不好真实的任务，SWE-agent 在模型和终端之间加了一层接口，给模型更好用的编辑、搜索命令和整理过的反馈；这层包在模型外面、给它工具并管理多轮对话的程序叫运行框架（harness，也叫 scaffold）。</li>
-    <li>一种解释是，模型在很多种运行框架上做过后训练（post-training，基础的训练之后再针对用途做的训练）以后，运行框架补的那些弱点成了模型自己的能力，运行框架于是又可以做得很简单：只用 bash，大约 100 行。</li>
-    <li>修 GitHub issue 这类任务差不多做完以后，评测转向新的任务：用代码做出各种成品，让模型训练模型，从头写一个代码库，网络安全，让模型自己找出该修的 bug。</li>
+    <li>让机器自动写程序，这个想法和编程语言差不多一样早。早期靠推导和搜索，2010 年代以后转向神经网络。</li>
+    <li>评测变了三次。先是从比代码像不像，改成运行代码看对不对。然后让模型在终端里反复改。再后来，题目换成了真实仓库里的 issue。</li>
+    <li>把模型直接接到终端上，做不好真实的任务。SWE-agent 在中间加了一层，给模型好用的命令和看得懂的反馈。这一层叫运行框架，英文是 harness 或者 scaffold。</li>
+    <li>后来运行框架又变简单了，只给 bash、大约 100 行就够。一种解释是，模型在很多种运行框架里训练过，原来要靠框架帮忙的事，自己就会做了。</li>
+    <li>修 GitHub issue 这类任务差不多做完了，评测开始考新的东西。比如用代码做出各种成品，训练模型，从头写一个代码库。也考网络安全，还考模型能不能自己找出该修的 bug。</li>
   </ul>
   <p class="muted small legend">各部分的页面按课程的顺序放课程的原图，图下面的文字讲图上的内容和讲解时说的话。带底色、标着「补充」的框是另外查资料加的内容。</p>
 </section>
@@ -14,13 +14,13 @@
 <section class="sec" id="modules">
   <h2>按部分阅读</h2>
   <div class="modlist">
-    <a href="definition.html"><span class="m">第一部分</span><span><b>什么是编程 agent</b><p>从 ReAct 得到编程 agent 的定义，用什么任务评测它，一次真实运行的前三步。</p></span></a>
-    <a href="history.html"><span class="m">第二部分</span><span><b>会写代码的机器：一段简史</b><p>编译器，从规格和从例子自动生成程序的两类做法，把自然语言当规格，早期用神经网络处理代码的几项工作。</p></span></a>
-    <a href="execution.html"><span class="m">第三部分</span><span><b>评测的前两次转变：运行代码，多轮交互</b><p>代码像不像并不重要，HumanEval 改用单元测试打分，InterCode 给模型一个终端，多轮比单轮好多少。</p></span></a>
-    <a href="realwork.html"><span class="m">第四部分</span><span><b>评测的第三次转变：真实的软件工程任务</b><p>真实的代码库难在哪里，SWE-bench 怎样把 issue 和修复它的代码提交变成任务，模型最初的成绩。</p></span></a>
-    <a href="harness.html"><span class="m">第五部分</span><span><b>SWE-agent：模型和终端之间的接口</b><p>检索加生成的基线，模型为什么不能直接用终端，编辑、搜索、上下文三处设计，每项设计起多大作用，对运行记录的分析。</p></span></a>
-    <a href="scaffolds.html"><span class="m">第六部分</span><span><b>2024 年之后：运行框架从复杂回到简单</b><p>让模型自己定步骤和预先定好步骤两条路线，AutoCodeRover、OpenHands、Agentless、SWE-Search，mini-SWE-agent 和 live-SWE-agent。</p></span></a>
-    <a href="frontier.html"><span class="m">第七部分</span><span><b>修 issue 接近做完之后，评测往哪里走</b><p>评测和能力的循环，SWE-bench 的后续，Terminal-Bench，训练模型、从头写代码库、网络安全、自己找 bug 四个方向。</p></span></a>
+    <a href="definition.html"><span class="m">第一部分</span><span><b>什么是编程 agent</b><p>一个最精简的定义，用什么题来考它，再看一次真实运行的前三步。</p></span></a>
+    <a href="history.html"><span class="m">第二部分</span><span><b>会写代码的机器：一段简史</b><p>从编译器开始，到按要求和按例子自动写程序，再到用神经网络写代码。</p></span></a>
+    <a href="execution.html"><span class="m">第三部分</span><span><b>评测的前两次变化：运行代码，反复修改</b><p>代码像不像为什么不要紧，HumanEval 怎样打分，给模型一个终端能好多少。</p></span></a>
+    <a href="realwork.html"><span class="m">第四部分</span><span><b>评测的第三次变化：真实仓库里的 issue</b><p>真实的代码库难在哪里，SWE-bench 的题是怎样来的，模型做得怎么样。</p></span></a>
+    <a href="harness.html"><span class="m">第五部分</span><span><b>SWE-agent：在模型和终端之间加一层</b><p>为什么不能直接接终端，加的这一层改了哪三处，每一处有多大用处。</p></span></a>
+    <a href="scaffolds.html"><span class="m">第六部分</span><span><b>2024 年之后：运行框架从复杂回到简单</b><p>步骤由模型定还是由人定，当年的四个系统，后来为什么 100 行就够了。</p></span></a>
+    <a href="frontier.html"><span class="m">第七部分</span><span><b>修 issue 快做完了，接下来考什么</b><p>题目和模型怎样互相推动，SWE-bench 之后的评测在考哪些新东西。</p></span></a>
   </div>
 </section>
 
